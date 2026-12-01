@@ -38,6 +38,7 @@
   #bar{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:7;
     background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:none;box-shadow:0 10px 30px #0008}
   #bar.show{display:block}
+  body.ro #fab{display:none !important}
   #bar .nm{font-weight:800;font-size:14px;margin-bottom:9px;display:flex;align-items:center;gap:7px;word-break:break-word}
   #bar .nm input{flex:1;font:inherit;font-size:14px;font-weight:700;background:#0f1420;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px}
   #bar .btns{display:flex;gap:6px;flex-wrap:wrap}
@@ -120,9 +121,10 @@
   <div class="dh">메뉴</div>
   <div class="menu">
     <button id="miRefresh"><span class="e">↻</span><span>새로고침<small>서버에서 최신 내용 다시 불러오기</small></span></button>
-    <button id="miShare"><span class="e">🔗</span><span>이 맵 공유<small>같은 맵을 함께 수정 (링크 복사)</small></span></button>
+    <button id="miShare"><span class="e">🔗</span><span>편집자 링크 공유<small>같이 수정 가능</small></span></button>
+    <button id="miView"><span class="e">👁</span><span>뷰어 링크 공유<small>보기만 가능 (수정 불가)</small></span></button>
+    <button id="miNew"><span class="e">👥</span><span>각자 개인용으로 나눠주기<small>받는 사람마다 자기 맵이 따로 생김 (세 갈래 예시 포함)</small></span></button>
     <button id="miCopy"><span class="e">📄</span><span>복사본 만들어 공유<small>이 맵을 한 번 복제 (받는 사람들끼리 같이 수정)</small></span></button>
-    <button id="miNew"><span class="e">👥</span><span>각자 개인용으로 나눠주기<small>받는 사람마다 자기만의 빈 맵이 따로 생김</small></span></button>
     <button id="miPw"><span class="e">🔒</span><span>암호 설정·해제<small>열 때 암호 한 겹</small></span></button>
     <button id="miExport"><span class="e">📋</span><span>검토 요청 복사<small>채팅에 붙여넣어 검토 요청</small></span></button>
     <button id="miReset"><span class="e">🗑</span><span>이 맵 비우기<small>전부 지우고 빈 맵으로</small></span></button>
@@ -159,6 +161,8 @@
     }
   })();
   var LKEY='workmap_cache_'+DOC;
+  var ROLE=qs('r')||'e'; var readOnly=(ROLE==='v');
+  if(readOnly) document.body.classList.add('ro');
 
   var STATUS=[['미검토','#64748b'],['진행중','#3b82f6'],['가능','#10b981'],['조건부','#f59e0b'],['어려움','#ef4444'],['보류','#9ca3af'],['완료','#a855f7']];
   function scol(k){for(var i=0;i<STATUS.length;i++)if(STATUS[i][0]===k)return STATUS[i][1];return '#64748b';}
@@ -166,6 +170,11 @@
   function uid(){return 'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
   function nd(t,o){o=o||{};return {id:uid(),text:t,memo:o.memo||'',status:o.status||'미검토',comment:o.comment||'',collapsed:false,children:o.children||[]};}
   function blankSeed(){ return {id:'root',text:'주제',center:true,collapsed:false,children:[]}; }
+  function exampleSeed(){ return {id:'root',text:'업무 아이디어',center:true,collapsed:false,children:[
+    {id:'mcc',text:'MCC',rootKey:'MCC',status:'진행중',memo:'',comment:'',collapsed:false,children:[]},
+    {id:'one',text:'원모바일',rootKey:'원모바일',status:'진행중',memo:'',comment:'',collapsed:false,children:[]},
+    {id:'hm',text:'하이마트',rootKey:'하이마트',status:'진행중',memo:'',comment:'',collapsed:false,children:[]}
+  ]}; }
 
   var data=null, pw='', dirty=false, saving=false, lastTs=0, saveTimer=null, pollTimer=null, unlocked=true;
 
@@ -180,7 +189,7 @@
   function cacheLoad(){ try{ var d=JSON.parse(localStorage.getItem(LKEY)); if(d){pw=d.pw||'';return d.data;} }catch(e){} return null; }
 
   function templateData(tid){
-    if(tid==='blank'||!tid) return Promise.resolve(blankSeed());
+    if(tid==='blank'||!tid) return Promise.resolve(exampleSeed());
     return fetch(SB_URL+'/rest/v1/mindmap_docs?id=eq.'+encodeURIComponent(tid)+'&select=data',{headers:H}).then(function(r){return r.json();}).then(function(j){ return (j&&j.length)?JSON.parse(JSON.stringify(j[0].data)):blankSeed(); }).catch(function(){return blankSeed();});
   }
   async function init(){
@@ -215,7 +224,7 @@
     try{ var j=await sbGet(); if(j&&j.length){ var ts=+new Date(j[0].updated_at||0); if(ts>lastTs){ data=j[0].data; pw=j[0].pw||''; lastTs=ts; cacheSave(); render(); setSync('동기화됨','on'); } } }catch(e){}
   },18000); }
 
-  function scheduleSave(){ dirty=true; cacheSave(); setSync('저장 중…',''); clearTimeout(saveTimer); saveTimer=setTimeout(pushNow,700); }
+  function scheduleSave(){ if(readOnly)return; dirty=true; cacheSave(); setSync('저장 중…',''); clearTimeout(saveTimer); saveTimer=setTimeout(pushNow,700); }
   async function pushNow(){
     saving=true;
     var row={id:DOC,data:data,pw:pw,title:curName,updated_at:new Date().toISOString()};
@@ -226,7 +235,7 @@
 
   // ── 이름 ──
   var curName='아이디어 맵';
-  function setName(t){ curName=t; $('mapName').textContent=t; }
+  function setName(t){ curName=t; $('mapName').textContent=t+(readOnly?' 👁보기':''); }
 
   // ── 레이아웃 ──
   var R=165;
@@ -308,8 +317,11 @@
   // ── 선택 액션바 ──
   var barNode=null;
   function openBar(n){ barNode=n; $('barName').textContent=n.text; $('barName').style.display=''; $('barInput').style.display='none';
-    $('bDel').style.display=(n.center||n.rootKey)?'none':''; $('bCollapse').style.display=(n.children&&n.children.length&&!n.center)?'':'none';
+    var ro=readOnly;
+    $('bAdd').style.display=ro?'none':''; $('bRename').style.display=ro?'none':''; $('bStatus').style.display=ro?'none':'';
+    $('bDel').style.display=(ro||n.center||n.rootKey)?'none':''; $('bCollapse').style.display=(n.children&&n.children.length&&!n.center)?'':'none';
     $('bCollapse').textContent=n.collapsed?'⊞ 펼치기':'⊟ 접기';
+    $('bMemo').textContent=ro?'📄 내용 보기':'📝 메모·검토';
     $('bar').classList.add('show'); }
   function closeBar(){ $('bar').classList.remove('show'); selId=null; barNode=null; render(); }
   $('bClose').onclick=closeBar;
@@ -321,17 +333,18 @@
   $('bStatus').onclick=function(){ if(!barNode||barNode.center)return; var i=0;for(var k=0;k<STATUS.length;k++)if(STATUS[k][0]===barNode.status)i=k; barNode.status=STATUS[(i+1)%STATUS.length][0]; $('bStatus').innerHTML='<i style="background:'+scol(barNode.status)+'"></i>'+barNode.status; scheduleSave(); render(); };
   $('bCollapse').onclick=function(){ if(!barNode)return; barNode.collapsed=!barNode.collapsed; $('bCollapse').textContent=barNode.collapsed?'⊞ 펼치기':'⊟ 접기'; scheduleSave(); render(); };
   $('bDel').onclick=function(){ if(!barNode||barNode.center||barNode.rootKey)return; var f=findParent(barNode.id,data,null); if(f&&f.parent){var a=f.parent.children;a.splice(a.indexOf(barNode),1);} scheduleSave(); closeBar(); };
-  $('bMemo').onclick=function(){ if(!barNode)return; $('memoTitle').textContent=barNode.text; $('mMemo').value=barNode.memo||''; $('mComment').value=barNode.comment||''; $('memoDlg').showModal(); };
+  $('bMemo').onclick=function(){ if(!barNode)return; $('memoTitle').textContent=barNode.text; $('mMemo').value=barNode.memo||''; $('mComment').value=barNode.comment||''; var ro=readOnly; $('mMemo').readOnly=ro; $('mComment').readOnly=ro; $('mSave').style.display=ro?'none':''; $('memoDlg').showModal(); };
   $('mSave').onclick=function(){ if(barNode){barNode.memo=$('mMemo').value.trim();barNode.comment=$('mComment').value.trim();scheduleSave();render();} $('memoDlg').close(); };
   $('mCancel').onclick=function(){$('memoDlg').close();};
 
   $('fab').onclick=function(){ var tgt=barNode|| (selId&&findParent(selId,data,null)||{}).node || data; tgt.collapsed=false; var c=nd('새 아이디어'); tgt.children.push(c); scheduleSave(); selId=c.id; render(); openBar(c); setTimeout(doRename,50); };
 
   // ── 메뉴 ──
-  $('menuBtn').onclick=function(){$('menuDlg').showModal();};
+  $('menuBtn').onclick=function(){ if(readOnly){['miShare','miView','miNew','miCopy','miPw','miReset','miExport'].forEach(function(id){$(id).style.display='none';});} $('menuDlg').showModal(); };
   $('miClose').onclick=function(){$('menuDlg').close();};
   $('miRefresh').onclick=async function(){ $('menuDlg').close(); try{var j=await sbGet();if(j&&j.length){data=j[0].data;pw=j[0].pw||'';lastTs=+new Date(j[0].updated_at||0);cacheSave();render();toast('최신 내용을 불러왔습니다');setSync('동기화됨','on');}}catch(e){toast('불러오기 실패');} };
-  $('miShare').onclick=function(){ $('menuDlg').close(); var link=location.origin+location.pathname+'#d='+DOC; copy(link); toast('공유 링크 복사됨 — 같은 맵을 함께 수정'+(pw?' (암호 필요)':'')); };
+  $('miShare').onclick=function(){ $('menuDlg').close(); var link=location.origin+location.pathname+'#d='+DOC; copy(link); toast('편집자 링크 복사됨 — 같이 수정 가능'+(pw?' (암호 필요)':'')); };
+  $('miView').onclick=function(){ $('menuDlg').close(); var link=location.origin+location.pathname+'#d='+DOC+'&r=v'; copy(link); toast('뷰어 링크 복사됨 — 받는 사람은 보기만 가능'); };
   $('miCopy').onclick=async function(){ $('menuDlg').close(); var nid='m'+Math.random().toString(36).slice(2,9); var copyData=JSON.parse(JSON.stringify(data)); try{ await sbUpsert({id:nid,data:copyData,pw:'',title:curName+' (복사본)',updated_at:new Date().toISOString()}); var link=location.origin+location.pathname+'#d='+nid; copy(link); toast('복사본 링크 복사됨 — 남이 따로 수정'); }catch(e){toast('복사본 생성 실패');} };
   $('miNew').onclick=function(){ $('menuDlg').close(); var link=location.origin+location.pathname+'#new'; copy(link); toast('개인용 배포 링크 복사됨 — 받는 사람마다 자기 맵이 생깁니다'); };
   $('miPw').onclick=async function(){ $('menuDlg').close(); var v=prompt(pw?'새 암호 (빈칸=해제)':'설정할 암호 입력'); if(v===null)return; if(v.trim()===''){pw='';toast('암호 해제됨');} else {pw=await sha(v.trim());toast('암호 설정됨 — 공유 시 암호도 함께 전하세요');} dirty=true; pushNow(); };
