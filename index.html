@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>하이마트 개통실적관리</title>
+<style>
+  :root{--bg:#f4f5f7;--card:#fff;--line:#e2e5ea;--ink:#1c2230;--sub:#6b7385;--red:#d0021b;--kakao:#fee500;--ok:#12805c;--blue:#1d4ed8}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px}
+  .wrap{max-width:480px;margin:0 auto;padding:14px}
+  h1{font-size:17px;margin:4px 0 12px;display:flex;align-items:center;gap:8px}
+  h1 .tag{font-size:11px;color:#fff;background:var(--red);padding:2px 7px;border-radius:9px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:#eceef2;border-radius:10px;padding:4px;gap:4px}
+  .seg button{border:0;background:transparent;padding:10px;border-radius:8px;font:inherit;font-weight:700;color:var(--sub);cursor:pointer}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .date{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .date input{flex:1;font:inherit;padding:9px;border:1px solid #cfd4dc;border-radius:8px}
+  .sec-t{font-size:13px;font-weight:700;color:var(--sub);margin:0 0 8px}
+  textarea{width:100%;font:inherit;font-size:15px;padding:12px;border:1px solid #cfd4dc;border-radius:10px;resize:vertical}
+
+  textarea:focus{outline:2px solid var(--ink);border-color:transparent}
+  .parsed{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .parsed div{background:#f6f7fa;border-radius:10px;padding:8px 6px;text-align:center}
+  .parsed div small{display:block;font-size:13px;font-weight:800;margin-bottom:4px}
+  .parsed input{width:100%;min-width:0;font:inherit;font-size:24px;font-weight:800;text-align:center;padding:10px 4px;border:1px solid #cfd4dc;border-radius:9px;background:#fff}
+  .parsed input:focus{outline:2px solid var(--ink);border-color:transparent}
+  .parsed div i{display:block;font-style:normal;font-size:11px;color:var(--blue);font-weight:600;min-height:14px;margin-top:4px}
+  .sum{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:12px 14px;background:#fff7e6;border-radius:10px;font-weight:700}
+  .sum .v{font-size:22px;text-align:right}
+  .sum .v small{display:block;font-size:12px;color:var(--blue)}
+  body:not(.end) .end-only{display:none!important}
+  .preview{background:#b2c7da;border-radius:12px;padding:14px}
+  .bubble{background:#fff;border-radius:4px 14px 14px 14px;padding:12px 14px;line-height:1.6;font-size:14px;white-space:pre-wrap;word-break:keep-all}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+  .btn.kakao{background:var(--kakao);color:#191919}
+  .btn.sub{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:14px;padding:11px;margin-top:8px}
+  .btn.sm{display:inline-block;width:auto;padding:9px 14px;font-size:13px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .hint{font-size:12px;color:var(--sub);margin-top:6px;line-height:1.5}
+  .hint.warn{color:#b45309}
+  details summary{cursor:pointer;font-weight:700;font-size:14px}
+  .basebox{margin-top:10px}
+  .basebox textarea{min-height:80px;font-size:14px}
+  .row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  .row input[type=date]{font:inherit;padding:8px;border:1px solid #cfd4dc;border-radius:8px}
+  .status{font-size:13px;margin-top:8px;padding:8px 10px;border-radius:8px;background:#eef3ff;color:var(--blue)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2230;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="nojs" style="background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.55"><b>⚠ 지금은 미리보기 화면이라 작동하지 않습니다.</b><br>아이폰: 오른쪽 위 공유(□↑) → <b>「Safari로 열기」</b> 또는 받은 <b>링크</b>로 열어주세요.</div>
+  <h1><span class="tag">HIMART</span>개통실적관리</h1>
+
+  <div class="card">
+    <div class="seg">
+      <button id="m15" class="on">15시 실적</button>
+      <button id="mEnd">마감 실적</button>
+    </div>
+    <div class="date"><span>📅</span><input type="date" id="date"></div>
+  </div>
+
+  <div class="card">
+    <p class="sec-t">✏️ 수량 입력</p>
+    <div class="parsed" id="parsed"><div><small style="color:#2563eb">SKT</small><input data-k="SKT" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off"><i class="end-only" data-c="SKT"></i></div><div><small style="color:#ef4444">KT</small><input data-k="KT" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off"><i class="end-only" data-c="KT"></i></div><div><small style="color:#db2777">LGU+</small><input data-k="LGU+" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off"><i class="end-only" data-c="LGU+"></i></div><div><small style="color:#8b5cf6">유선</small><input data-k="유선" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off"><i class="end-only" data-c="유선"></i></div></div>
+    <div class="sum"><span>✅ 합계</span><span class="v"><span id="total">0건</span><small class="end-only" id="totalCum"></small></span></div>
+    <button class="btn sub" id="clear">입력 지우기</button>
+    <details style="margin-top:10px">
+      <summary style="font-size:13px;color:var(--sub)">받은 회신 붙여넣기 (선택)</summary>
+      <textarea id="qty" placeholder="받은 카톡 회신을 붙여넣으면 위 칸에 자동으로 채워집니다&#10;예) SKT 40 / KT 30 / LG 20 / 유선 5" style="margin-top:8px;min-height:90px"></textarea>
+      <div class="hint" id="msg">여러 명 회신을 한꺼번에 붙여넣으면 통신사별로 더해집니다.</div>
+    </details>
+  </div>
+
+  <div class="card">
+    <p class="sec-t">📊 대시보드 이미지</p>
+    <img id="dashImg" alt="개통실적" style="width:100%;border-radius:10px;border:1px solid var(--line);display:block">
+    <div style="height:10px"></div>
+    <button class="btn kakao" id="copyImg">📋 이미지 복사</button>
+    <div class="hint" style="text-align:center">복사 후 카톡 대화창에 붙여넣기 하세요. 버튼이 안 되면 위 이미지를 길게 눌러(PC는 우클릭) 「이미지 복사」</div>
+    <button class="btn sub" id="copyReq">🙏 실적 요청 문구 복사</button>
+    <details style="margin-top:10px">
+      <summary style="font-size:13px;color:var(--sub)">텍스트 문구 보기</summary>
+      <div class="preview" style="margin-top:8px"><div class="bubble" id="out"></div></div>
+      <button class="btn sub" id="copy">텍스트 문구 복사</button>
+    </details>
+  </div>
+
+  <div class="card">
+    <details id="baseDetails">
+      <summary>📅 월 누적 시작값 설정</summary>
+      <div class="basebox">
+        <div class="hint">월 누적은 매월 1일부터 다시 쌓입니다. 이 도구를 <b>월 중간부터</b> 쓰기 시작하거나 다른 기기에서 열었을 때, <b>어제 카톡에 올린 마감실적 문구</b>를 붙여넣으면 그 누적값부터 이어서 계산합니다.</div>
+        <textarea id="basePaste" placeholder="어제 올린 마감실적 문구를 그대로 붙여넣기&#10;([11/30(월) 마감실적] 누적/금일 ... )"></textarea>
+        <div class="row">
+          <span class="hint" style="margin:0">기준일(이 날 마감까지의 누적)</span>
+          <input type="date" id="baseDate">
+          <button class="btn sub sm" id="baseApply" style="margin:0">누적 기준 적용</button>
+        </div>
+        <div class="hint" id="baseMsg"></div>
+        <div class="status" id="baseStatus"></div>
+        <div class="row"><button class="btn sub sm" id="baseReset" style="margin:0">누적 기준 지우기</button></div>
+      </div>
+    </details>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/*__CORE_START__*/
+var CORE=(function(){
+  var KEYS=['SKT','KT','LGU+','유선'];
+  var WD=['일','월','화','수','목','금','토'];
+  function pad(n){ return (n<10?'0':'')+n; }
+  function label(d){ var p=d.split('-'); var dt=new Date(+p[0],+p[1]-1,+p[2]); return (+p[1])+'/'+(+p[2])+'('+WD[dt.getDay()]+')'; }
+  function addDays(d,n){ var p=d.split('-'); var dt=new Date(+p[0],+p[1]-1,+p[2]+n); return dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate()); }
+  function ym(d){ return d.slice(0,7); }
+  function num(v){ var n=parseInt(String(v==null?'':v).replace(/[^\d]/g,''),10); return isNaN(n)?0:n; }
+  function keyOf(s){
+    s=s.toLowerCase();
+    if(/^(skt|sk텔레콤|sk|에스케이)$/.test(s)) return 'SKT';
+    if(/^(kt|케이티)$/.test(s)) return 'KT';
+    if(/^(lgu\+|lg유플러스|lg|엘지|유플러스|u\+)$/.test(s)) return 'LGU+';
+    if(/^(유선|인터넷)$/.test(s)) return '유선';
+    return null;
+  }
+  // 수량 텍스트 파싱: "SKT 40" / "SKT : 380/40"(누적/금일) / 여러 줄·여러 명 합산. 합계·소계 줄은 무시
+  function parse(text){
+    var cur={}, cum={}, hits=0, cumHits=0, unknown=[], date=null;
+    var src=String(text||'');
+    var hd=src.match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\([일월화수목금토]\)/); if(hd) date={m:+hd[1],d:+hd[2]};
+    var re=/(skt|sk텔레콤|에스케이|sk|kt|케이티|lgu\+|lg유플러스|lg|엘지|유플러스|u\+|유선|인터넷)\s*(?:건)?\s*[:：=\-]?\s*(\d[\d,]*)\s*(?:건)?(?:\s*\/\s*(\d[\d,]*))?/gi;
+    src.split(/\r?\n/).forEach(function(line){
+      if(/합계|소계|총계/.test(line)) return;
+      var m, found=false; re.lastIndex=0;
+      while((m=re.exec(line))){
+        var k=keyOf(m[1]); if(!k) continue; found=true;
+        var a=num(m[2]), b=m[3]!=null?num(m[3]):null;
+        if(b!=null){ cum[k]=(cum[k]||0)+a; cur[k]=(cur[k]||0)+b; cumHits++; } else cur[k]=(cur[k]||0)+a;
+        hits++;
+      }
+      if(!found && /\d/.test(line) && !/\(\s*[일월화수목금토]\s*\)/.test(line)) unknown.push(line.trim());
+    });
+    return {cur:cur,cum:cum,hits:hits,cumHits:cumHits,unknown:unknown,date:date};
+  }
+  // 월 누적: 같은 달 기준값(기준일 마감까지) + 기준일 이후~D까지 마감 수량
+  function cumulative(state, D){
+    var res={}, base=state.base;
+    var useBase = base && base.asOf && ym(base.asOf)===ym(D) && base.asOf<=D;
+    KEYS.forEach(function(k){ res[k]= useBase ? (base.values[k]||0) : 0; });
+    Object.keys(state.days||{}).forEach(function(d){
+      if(ym(d)!==ym(D) || d>D) return;
+      if(useBase && d<=base.asOf) return;
+      var e=state.days[d] && state.days[d].end; if(!e) return;
+      KEYS.forEach(function(k){ res[k]+=num(e[k]); });
+    });
+    return res;
+  }
+  function sum(o){ return KEYS.reduce(function(s,k){ return s+(+o[k]||0); },0); }
+  function build(mode, date, cur, cum){
+    var end=mode==='end';
+    function f(k){ var c=k?(+cur[k]||0):sum(cur); return end ? (k?(+cum[k]||0):sum(cum))+'/'+c : String(c); }
+    var L=[end ? '['+label(date)+' 마감실적] 누적/금일' : '['+label(date)+' 15시 중간실적]', '합계 : '+f(null)];
+    KEYS.forEach(function(k){ L.push('▶'+k+' : '+f(k)); });
+    return L.join('\n');
+  }
+  function request(mode, date){
+    return '['+label(date)+' '+(mode==='15'?'15시 중간실적':'마감실적')+' 요청]\n'+(mode==='15'?'현재까지':'오늘 마감')+' 개통 수량 회신 부탁드립니다🙏\n\nSKT :\nKT :\nLG :\n유선 :';
+  }
+  return {KEYS:KEYS,label:label,addDays:addDays,ym:ym,num:num,parse:parse,cumulative:cumulative,sum:sum,build:build,request:request};
+})();
+/*__CORE_END__*/
+
+(function(){
+  if(typeof document==='undefined') return;
+  var $=function(i){return document.getElementById(i);};
+  var nj=document.getElementById('nojs'); if(nj) nj.parentNode.removeChild(nj);
+  var K=CORE.KEYS, mode='15', STORE='himart_report_v3';
+  var state=load(); state.days=state.days||{};
+  function load(){ try{ return JSON.parse(localStorage.getItem(STORE)||'{}')||{}; }catch(e){ return {}; } }
+  function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
+  function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  function D(){ return $('date').value; }
+  var COL={'SKT':'#2563eb','KT':'#ef4444','LGU+':'#db2777','유선':'#8b5cf6'};
+
+  // 통신사별 숫자 입력칸
+  var inputs={}; Array.prototype.forEach.call(document.querySelectorAll('#parsed input'),function(el){ inputs[el.getAttribute('data-k')]=el; });
+  function fill(){
+    var v=(state.days[D()]||{})[mode];
+    K.forEach(function(k){ inputs[k].value=(v && v[k]!=null && v[k]!=='') ? String(v[k]) : ''; });
+    $('qty').value=''; render();
+  }
+  function store(){
+    var d=D(), any=K.some(function(k){ return inputs[k].value!==''; });
+    state.days[d]=state.days[d]||{};
+    if(any){ var o={}; K.forEach(function(k){ o[k]=CORE.num(inputs[k].value); }); state.days[d][mode]=o; }
+    else delete state.days[d][mode];
+    if(!Object.keys(state.days[d]).length) delete state.days[d];
+    save();
+  }
+  var lastData=null, drawTimer=null;
+  function render(fromInput){
+    var c={}, d=D();
+    K.forEach(function(k){ c[k]=CORE.num(inputs[k].value); });
+    if(fromInput) store();
+    var cum=CORE.cumulative(state,d);
+    if(mode==='end'){
+      var saved=(state.days[d]&&state.days[d].end)||{};
+      var baseIncl = state.base && state.base.asOf>=d && CORE.ym(state.base.asOf)===CORE.ym(d);
+      if(!baseIncl) K.forEach(function(k){ cum[k]=cum[k]-CORE.num(saved[k])+c[k]; });
+    }
+    var t=CORE.sum(c);
+    K.forEach(function(k){ document.querySelector('[data-c="'+k+'"]').textContent='누적 '+(cum[k]||0); });
+    $('total').textContent=t+'건'; $('totalCum').textContent='월 누적 '+CORE.sum(cum)+'건';
+    $('out').textContent=CORE.build(mode,d,c,cum);
+    renderBase();
+    lastData={mode:mode,date:d,cur:c,cum:cum};
+    clearTimeout(drawTimer); drawTimer=setTimeout(function(){ $('dashImg').src=drawDash(lastData).toDataURL('image/png'); },120);
+  }
+
+  // ───── 대시보드 이미지 (캔버스) ─────
+  var FONT='"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif';
+  function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+  function txt(c,s,x,y,size,color,weight,align){ c.font=(weight||700)+' '+size+'px '+FONT; c.fillStyle=color; c.textAlign=align||'left'; c.textBaseline='middle'; c.fillText(String(s),x,y); }
+  function tw(c,s,size,weight){ c.font=(weight||700)+' '+size+'px '+FONT; return c.measureText(String(s)).width; }
+  function drawDash(D0){
+    var end=D0.mode==='end', cur=D0.cur, cum=D0.cum;
+    var W=1080, P=48, H=1160;
+    var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var c=cv.getContext('2d');
+    var total=CORE.sum(cur), totalCum=CORE.sum(cum);
+    function card(x,y,w,h){ rr(c,x,y,w,h,22); c.fillStyle='#fff'; c.fill(); c.strokeStyle='#e5e7eb'; c.lineWidth=2; c.stroke(); }
+    c.fillStyle='#f3f5f9'; c.fillRect(0,0,W,H);
+    // 헤더
+    c.fillStyle='#111827'; c.fillRect(0,0,W,170);
+    rr(c,P,40,128,40,20); c.fillStyle='#d0021b'; c.fill(); txt(c,'HIMART',P+64,60,22,'#fff',800,'center');
+    txt(c,'개통실적',P,120,44,'#fff',800);
+    txt(c,CORE.label(D0.date),W-P,64,34,'#fff',800,'right');
+    var badge=end?'마감실적 · 누적/금일':'15시 중간실적', bw=tw(c,badge,24,700)+36;
+    rr(c,W-P-bw,100,bw,46,23); c.fillStyle=end?'#fee500':'#3b82f6'; c.fill(); txt(c,badge,W-P-bw/2,123,24,end?'#191919':'#fff',800,'center');
+    // 합계
+    var y=200;
+    if(end){
+      var cw=(W-P*2-24)/2;
+      card(P,y,cw,190); txt(c,'금일 합계',P+32,y+44,26,'#6b7280',700); txt(c,total,P+32,y+120,88,'#111827',900); txt(c,'건',P+40+tw(c,total,88,900),y+136,32,'#6b7280',700);
+      card(P+cw+24,y,cw,190); txt(c,'월 누적 합계',P+cw+56,y+44,26,'#6b7280',700); txt(c,totalCum,P+cw+56,y+120,88,'#1d4ed8',900); txt(c,'건',P+cw+64+tw(c,totalCum,88,900),y+136,32,'#6b7280',700);
+    } else {
+      card(P,y,W-P*2,190); txt(c,'금일 합계 (15:00 기준)',P+32,y+44,26,'#6b7280',700); txt(c,total,P+32,y+120,96,'#111827',900); txt(c,'건',P+40+tw(c,total,96,900),y+138,34,'#6b7280',700);
+    }
+    y+=220;
+    // 통신사 카드 4개
+    var w4=(W-P*2-3*18)/4;
+    K.forEach(function(k,i){
+      var x=P+i*(w4+18), v=+cur[k]||0; card(x,y,w4,180);
+      c.save(); rr(c,x,y,w4,180,22); c.clip(); c.fillStyle=COL[k]; c.fillRect(x,y,w4,10); c.restore();
+      txt(c,k,x+24,y+48,28,COL[k],900);
+      txt(c,(total?Math.round(v/total*100):0)+'%',x+w4-22,y+48,22,'#9ca3af',700,'right');
+      txt(c,v,x+24,end?y+104:y+116,end?58:64,'#111827',900);
+      if(end) txt(c,'누적 '+(+cum[k]||0),x+24,y+154,22,'#1d4ed8',700);
+    });
+    y+=210;
+    // 막대 그래프
+    card(P,y,W-P*2,470);
+    txt(c,'통신사별 금일 실적',P+32,y+48,28,'#111827',800);
+    var mx=Math.max(1,Math.max.apply(null,K.map(function(k){return +cur[k]||0;})));
+    var bx=P+150, bmax=W-P*2-150-210;
+    K.forEach(function(k,i){
+      var yy=y+100+i*88, v=+cur[k]||0;
+      txt(c,k,P+32,yy+28,30,'#111827',900);
+      rr(c,bx,yy,bmax,56,12); c.fillStyle='#f3f4f6'; c.fill();
+      if(v){ var w=Math.max(14,bmax*v/mx); rr(c,bx,yy,w,56,12); c.fillStyle=COL[k]; c.fill(); }
+      txt(c,v+'건',W-P-32,end?yy+16:yy+28,32,'#111827',900,'right');
+      if(end) txt(c,'누적 '+(+cum[k]||0),W-P-32,yy+48,21,'#1d4ed8',700,'right');
+    });
+    var now=new Date();
+    txt(c,'개통실적관리 · 생성 '+now.getFullYear()+'.'+(now.getMonth()+1)+'.'+now.getDate()+' '+('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2),W/2,H-30,20,'#9ca3af',600,'center');
+    return cv;
+  }
+
+  function renderBase(){
+    var b=state.base, d=D();
+    if(!b){ $('baseStatus').textContent='누적 기준 없음 — 이번 달 1일부터 이 도구에 입력한 마감 수량만 누적됩니다.'; return; }
+    var ok=CORE.ym(b.asOf)===CORE.ym(d);
+    $('baseStatus').textContent='누적 기준: '+CORE.label(b.asOf)+' 마감까지 '+CORE.sum(b.values)+'건'+(ok?' (적용 중)':' (다른 달이라 적용 안 됨)');
+  }
+  function setMode(m){ mode=m; document.body.classList.toggle('end',m==='end'); $('m15').classList.toggle('on',m==='15'); $('mEnd').classList.toggle('on',m==='end'); fill(); }
+  function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},1800); }
+  function copyText(text){
+    function fallback(){ var ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(ta); toast('복사했습니다 — 카톡에 붙여넣기 하세요'); }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){toast('복사했습니다 — 카톡에 붙여넣기 하세요');}, fallback); } else fallback();
+  }
+
+  // 날짜가 바뀌면 오늘로 넘어가며 빈 칸에서 시작 (지난달 이전 기록 정리)
+  var curDay=null;
+  function dayCheck(){
+    var t=today(); if(t===curDay) return; curDay=t;
+    var keep=CORE.ym(CORE.addDays(t.slice(0,8)+'01',-1));
+    Object.keys(state.days).forEach(function(d){ if(CORE.ym(d)<keep) delete state.days[d]; });
+    if(state.base && CORE.ym(state.base.asOf)<keep) delete state.base;
+    save(); $('date').value=t; $('baseDate').value=CORE.addDays(t,-1); fill();
+  }
+  setInterval(dayCheck,30000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) dayCheck(); });
+  window.addEventListener('focus',dayCheck);
+
+  $('m15').onclick=function(){setMode('15');};
+  $('mEnd').onclick=function(){setMode('end');};
+  $('date').onchange=function(){ $('baseDate').value=CORE.addDays(D(),-1); fill(); };
+  K.forEach(function(k){ inputs[k].addEventListener('input',function(){ this.value=this.value.replace(/[^\d]/g,''); render(true); }); });
+  $('qty').addEventListener('input',function(){
+    var r=CORE.parse(this.value), msg=$('msg');
+    if(!this.value.trim()){ msg.className='hint'; msg.textContent='여러 명 회신을 한꺼번에 붙여넣으면 통신사별로 더해집니다.'; return; }
+    if(r.hits){ K.forEach(function(k){ inputs[k].value=String(r.cur[k]||0); }); render(true); }
+    if(r.unknown.length){ msg.className='hint warn'; msg.textContent='⚠ 인식 못 한 줄: '+r.unknown.join(' / '); }
+    else { msg.className='hint'; msg.textContent='✔ '+r.hits+'개 수량을 위 칸에 채웠습니다. 숫자를 확인해주세요.'; }
+  });
+  $('clear').onclick=function(){ K.forEach(function(k){ inputs[k].value=''; }); $('qty').value=''; render(true); };
+  $('basePaste').addEventListener('input',function(){
+    var r=CORE.parse(this.value);
+    if(r.date){ var y=+D().slice(0,4); if(r.date.m>+D().slice(5,7)) y--; $('baseDate').value=y+'-'+('0'+r.date.m).slice(-2)+'-'+('0'+r.date.d).slice(-2); }
+    $('baseMsg').textContent = r.cumHits ? '✔ 누적값 '+r.cumHits+'개 인식 (합계 '+CORE.sum(r.cum)+'건). 기준일 확인 후 [누적 기준 적용]을 누르세요.' : '누적/금일(예: SKT : 380/40) 형식의 마감실적 문구를 붙여넣어 주세요.';
+  });
+  $('baseApply').onclick=function(){
+    var r=CORE.parse($('basePaste').value), bd=$('baseDate').value;
+    if(!r.cumHits){ $('baseMsg').textContent='누적값을 찾지 못했습니다. 마감실적 문구(누적/금일)를 붙여넣어 주세요.'; return; }
+    if(!bd){ $('baseMsg').textContent='기준일을 선택해주세요.'; return; }
+    var v={}; K.forEach(function(k){ v[k]=r.cum[k]||0; });
+    state.base={asOf:bd, values:v}; save();
+    $('baseMsg').textContent='✔ 적용했습니다.'; $('basePaste').value=''; render(); toast('누적 기준을 적용했습니다');
+  };
+  var armed=false;
+  $('baseReset').onclick=function(){
+    if(!armed){ armed=true; this.textContent='한 번 더 누르면 지웁니다'; var b=this; setTimeout(function(){armed=false;b.textContent='누적 기준 지우기';},3000); return; }
+    armed=false; this.textContent='누적 기준 지우기'; delete state.base; save(); render(); toast('누적 기준을 지웠습니다');
+  };
+  $('copy').onclick=function(){ copyText($('out').textContent); };
+  $('copyReq').onclick=function(){ copyText(CORE.request(mode,D())); };
+  $('copyImg').onclick=function(){
+    var fail=function(){ toast('복사가 안 되는 환경입니다 — 위 이미지를 길게 눌러(PC는 우클릭) 「이미지 복사」를 누르세요'); };
+    if(!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write)){ fail(); return; }
+    try{
+      var blob=new Promise(function(res){ drawDash(lastData).toBlob(res,'image/png'); });
+      navigator.clipboard.write([new ClipboardItem({'image/png':blob})]).then(function(){ toast('이미지를 복사했습니다 — 카톡에 붙여넣기 하세요'); }, fail);
+    }catch(e){ fail(); }
+  };
+  dayCheck();
+})();
+</script>
+</body>
+</html>
