@@ -35,6 +35,7 @@
   .ib{font:inherit;font-size:16px;font-weight:700;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;width:40px;height:40px;cursor:pointer}
   .tb{display:flex;gap:6px;position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 90px);z-index:5;flex-direction:column}
   .tb button{width:44px;height:44px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;font-size:19px;cursor:pointer}
+  .tb button.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
   .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 22px);z-index:6;
     border:0;background:#2563eb;color:#fff;font-size:16px;font-weight:800;border-radius:26px;padding:14px 22px;cursor:pointer;box-shadow:0 8px 24px #0007}
   /* 선택 액션바 */
@@ -100,7 +101,7 @@
   <span><i style="background:#c4b5fd"></i>완료</span>
 </div>
 <div class="tb">
-  <button id="zin">＋</button><button id="zout">－</button><button id="fit">⤢</button>
+  <button id="zin">＋</button><button id="zout">－</button><button id="fit">⤢</button><button id="grp" title="그룹 이동(상위 끌면 하위 동반) — PC는 Ctrl로도 전환">⛓</button>
 </div>
 <button class="fab" id="fab">＋ 아이디어</button>
 
@@ -322,8 +323,11 @@
     var g=e.target.closest('.nd');
     downId=g?g.dataset.id:null;
     if(g && g._node && !readOnly && !moveMode){ var n=g._node;
-      // 드래그 시 하위(펼쳐진 것)까지 같이 움직이도록 기준 위치 수집 — 그룹 이동
-      var base=[]; (function col(x){ base.push({node:x, ox:(typeof x._x==='number'?x._x:0), oy:(typeof x._y==='number'?x._y:0)}); if(x.children && !x.collapsed) x.children.forEach(col); })(n);
+      // 그룹 이동 여부: 토글(groupMove) 기본값을 Ctrl/⌘ 키로 그때그때 반전
+      var grpNow = (e.ctrlKey||e.metaKey) ? !groupMove : groupMove;
+      var base=[];
+      if(grpNow){ (function col(x){ base.push({node:x, ox:(typeof x._x==='number'?x._x:0), oy:(typeof x._y==='number'?x._y:0)}); if(x.children && !x.collapsed) x.children.forEach(col); })(n); }
+      else { base.push({node:n, ox:(typeof n._x==='number'?n._x:0), oy:(typeof n._y==='number'?n._y:0)}); }
       ndrag={node:n, sx:e.clientX, sy:e.clientY, base:base}; }
     else { ndrag=null; }
     if(!g){ dragging=true; sx=e.clientX;sy=e.clientY;ox=cam.x;oy=cam.y; stage.classList.add('drag'); }
@@ -359,6 +363,11 @@
   $('zin').onclick=function(){zoomAt(innerWidth/2,innerHeight/2,1.25);};
   $('zout').onclick=function(){zoomAt(innerWidth/2,innerHeight/2,1/1.25);};
   $('fit').onclick=fit;
+  // 그룹 이동 토글 (기본 꺼짐=상위만 이동). PC는 드래그 중 Ctrl/⌘로 그때그때 반전
+  var groupMove=false; try{ groupMove=localStorage.getItem('workmap_groupmove')==='1'; }catch(e){}
+  function paintGrp(){ $('grp').classList.toggle('on',groupMove); }
+  $('grp').onclick=function(){ groupMove=!groupMove; try{ localStorage.setItem('workmap_groupmove',groupMove?'1':'0'); }catch(e){} paintGrp(); toast(groupMove?'그룹 이동 ON — 상위를 끌면 하위도 함께 (Ctrl로 상위만)':'그룹 이동 OFF — 상위만 이동 (Ctrl로 그룹)'); };
+  paintGrp();
 
   // ── 미리보기 툴팁 (마우스 올리면 내용) ──
   var tip=document.createElement('div'); tip.id='tip'; document.body.appendChild(tip);
