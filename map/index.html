@@ -159,7 +159,8 @@
   var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB0enZkcndsdGplZGF5amlnYWVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1NjUwMzEsImV4cCI6MjEwODE0MTAzMX0.9kvvSaD09e3x__V_ngYrGIV7IaXSFrA5UMCQXtBKT7o';
   var H={apikey:SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
   function qs(k){ var m=location.hash.match(new RegExp(k+'=([^&]+)')); return m?decodeURIComponent(m[1]):null; }
-  var DOC=qs('d')||'main', newPersonal=false, templateId=null;
+  function lastDoc(){ try{ return localStorage.getItem('workmap_lastdoc'); }catch(e){ return null; } }
+  var DOC=qs('d')|| lastDoc() ||'main', newPersonal=false, templateId=null;
   (function(){
     if(!qs('d') && /(^|#|&)new(=|$|&)/.test(location.hash)){
       var m=location.hash.match(/new(?:=([\w-]+))?/); templateId=(m&&m[1])||'blank';
@@ -168,6 +169,10 @@
       if(mine){ DOC=mine; } else { DOC='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); newPersonal=true; }
       try{ history.replaceState(null,'',location.pathname+'#d='+DOC); }catch(e){}
     }
+    // 마지막으로 연 맵을 기억 → 설치형(홈 화면) 앱이 기본 주소로 열려도 직전 맵으로 이어짐
+    try{ if(DOC && DOC!=='main'){ localStorage.setItem('workmap_lastdoc', DOC); } }catch(e){}
+    // 기본 주소(#d 없음)로 열렸고 기억된 맵이 있으면 주소에도 반영
+    try{ if(!qs('d') && DOC!=='main'){ history.replaceState(null,'',location.pathname+'#d='+DOC); } }catch(e){}
   })();
   var LKEY='workmap_cache_'+DOC;
   var ROLE=qs('r')||'e'; var readOnly=(ROLE==='v');
