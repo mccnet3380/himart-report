@@ -286,10 +286,10 @@
       var fill=isC?'var(--center)':isR?ROOTC[n.rootKey]:'#212b3f';
       var stroke=isC?'#818cf8':isR?ROOTC[n.rootKey]:scol(n.status);
       var prC=(!isC && n.pri)?PRIC[n.pri]:null;
-      var swd=prC?3.6:1.6, stC=prC||stroke;
       var s='';
-      if(prC) s+='<rect x="-3" y="-3" width="'+(w+6)+'" height="'+(h+6)+'" rx="'+((h+6)/2)+'" fill="none" stroke="'+prC+'" stroke-width="1.4" opacity="0.45"/>';
-      s+='<rect x="0" y="0" width="'+w+'" height="'+h+'" rx="'+(h/2)+'" fill="'+fill+'" stroke="'+stC+'" stroke-width="'+swd+'"/>';
+      // 우선순위는 '바깥 링'(간격 두고)으로만 표시 — 테두리는 항상 상태색이라 둘이 겹쳐 보이지 않음
+      if(prC) s+='<rect x="-5" y="-5" width="'+(w+10)+'" height="'+(h+10)+'" rx="'+((h+10)/2)+'" fill="none" stroke="'+prC+'" stroke-width="3"/>';
+      s+='<rect x="0" y="0" width="'+w+'" height="'+h+'" rx="'+(h/2)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(prC?2.4:1.6)+'"/>';
       if(!isC&&!isR)s+='<circle cx="12" cy="'+(h/2)+'" r="4.5" fill="'+scol(n.status)+'"/>';
       s+='<text x="'+(w/2)+'" y="'+(h/2+1)+'" text-anchor="middle">'+esc(label)+'</text>';
       if(n.children&&n.children.length&&!n.center)s+='<circle cx="'+(w-2)+'" cy="'+(h/2)+'" r="7" fill="#0f1420" stroke="'+stroke+'"/><text x="'+(w-2)+'" y="'+(h/2+1)+'" text-anchor="middle" font-size="10" fill="'+stroke+'">'+(n.collapsed?'+':'–')+'</text>';
