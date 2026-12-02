@@ -454,7 +454,7 @@
     var ro=readOnly;
     $('bAdd').style.display=ro?'none':''; $('bRename').style.display=ro?'none':''; $('bStatus').style.display=(ro||n.center||n.rootKey)?'none':'';
     if(!n.center){ $('bStatus').innerHTML='<i style="background:'+scol(n.status)+'"></i>'+n.status; }  // 선택 노드의 실제 상태 표시
-    $('bDel').style.display=(ro||n.center||n.rootKey)?'none':''; $('bCollapse').style.display=(n.children&&n.children.length&&!n.center)?'':'none';
+    $('bDel').style.display=(ro||n.center)?'none':''; $('bCollapse').style.display=(n.children&&n.children.length&&!n.center)?'':'none';
     $('bCollapse').textContent=n.collapsed?'⊞ 펼치기':'⊟ 접기';
     $('bMemo').textContent=ro?'📄 내용 보기':'📝 메모·검토';
     $('bPos').style.display=(!ro && typeof n.fx==='number')?'':'none';
@@ -474,7 +474,7 @@
   $('bPos').onclick=function(){ if(!barNode)return; delete barNode.fx; delete barNode.fy; scheduleSave(); render(); toast('자동 위치로 되돌렸습니다'); };
   function priLabel(p){ return p?('⚑ '+p):'⚑ 순위'; }
   $('bPri').onclick=function(){ if(!barNode||barNode.center)return; var i=PRI.indexOf(barNode.pri||''); barNode.pri=PRI[(i+1)%PRI.length]; stamp(barNode); $('bPri').textContent=priLabel(barNode.pri); $('bPri').style.color=barNode.pri?PRIC[barNode.pri]:''; scheduleSave(); render(); };
-  $('bDel').onclick=function(){ if(!barNode||barNode.center||barNode.rootKey)return; pushUndo(); snapshot('삭제 전',true); var nm=barNode.text; var f=findParent(barNode.id,data,null); if(f&&f.parent){var a=f.parent.children;a.splice(a.indexOf(barNode),1);} scheduleSave(); closeBar(); toastUndo('“'+nm+'” 삭제됨 · 탭하면 되돌리기'); };
+  $('bDel').onclick=function(){ if(!barNode||barNode.center)return; var hasKids=barNode.children&&barNode.children.length; if((barNode.rootKey||hasKids) && !confirm('“'+barNode.text+'”'+(hasKids?' 와(과) 하위 전체를':'를(을)')+' 삭제할까요?'))return; pushUndo(); snapshot('삭제 전',true); var nm=barNode.text; var f=findParent(barNode.id,data,null); if(f&&f.parent){var a=f.parent.children;a.splice(a.indexOf(barNode),1);} scheduleSave(); closeBar(); toastUndo('“'+nm+'” 삭제됨 · 탭하면 되돌리기'); };
   function openMemo(n){ if(!n)return; barNode=n; selId=n.id; if(changedIds[n.id]) delete changedIds[n.id]; render(); $('memoTitle').textContent=n.text; $('memoMeta').textContent=(n.lastBy?('최근 수정: '+n.lastBy+(n.lastAt?(' · '+fmtWhen(n.lastAt)):'')):''); $('mMemo').value=n.memo||''; $('mComment').value=n.comment||''; var ro=readOnly; $('mMemo').readOnly=ro; $('mComment').readOnly=ro; $('mSave').style.display=ro?'none':''; $('memoDlg').showModal(); if(!ro) setTimeout(function(){ try{$('mMemo').focus();}catch(e){} },60); }
   $('bMemo').onclick=function(){ openMemo(barNode); };
   // 더블클릭(PC) → 메모 바로 편집
