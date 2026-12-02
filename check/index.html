@@ -60,7 +60,7 @@
 </div>
 
 <div class="btns">
- <button class="key" id="run" disabled>대조하기</button>
+ <button class="key" id="run">대조하기</button>
  <button id="clear">초기화</button>
 </div>
 <div style="text-align:center;margin-top:10px"><a href="#" id="toggleRaw" style="color:var(--sub);font-size:11.5px">인식된 원문 보기</a></div>
@@ -89,9 +89,8 @@ function setShot(which,file){
  var url=URL.createObjectURL(file);
  var s=$('s'+which), st=$('st'+which);
  var old=s.querySelector('img'); if(old){ URL.revokeObjectURL(old.src); old.remove(); }
- var im=document.createElement('img'); im.src=url; s.appendChild(im); s.classList.add('done'); st.textContent='촬영됨 · 다시 찍기';
+ var im=document.createElement('img'); im.src=url; s.appendChild(im); s.classList.add('done'); st.textContent='✅ 촬영됨 · 다시 찍기'; st.style.color='#86efac';
  if(which==='A')imgA=file; else imgB=file;
- $('run').disabled=!(imgA&&imgB);
 }
 $('fA').onchange=function(){ if(this.files[0])setShot('A',this.files[0]); };
 $('fB').onchange=function(){ if(this.files[0])setShot('B',this.files[0]); };
@@ -125,7 +124,9 @@ FIELDS.forEach(function(f){ $('a_'+f.k).addEventListener('input',compare); $('b_
 
 async function ocr(file){ var w=await Tesseract.createWorker(['kor','eng']); var r=await w.recognize(file); await w.terminate(); return r.data.text; }
 $('run').onclick=async function(){
- if(!(imgA&&imgB))return; $('run').disabled=true; $('prog').classList.add('show'); $('pct').textContent='0%';
+ if(!imgA){ toast('왼쪽 「포털 화면」 사진을 먼저 찍어주세요'); return; }
+ if(!imgB){ toast('오른쪽 「하이시스 화면」 사진을 찍어주세요'); return; }
+ $('run').disabled=true; $('prog').classList.add('show'); $('pct').textContent='0%';
  try{
   // 간단 진행 표시
   var p=0,iv=setInterval(function(){ p=Math.min(p+7,92); $('pct').textContent=p+'%'; },500);
@@ -143,8 +144,8 @@ function scheduleWipe(){ clearTimeout(wipeTimer); var left=60;
 }
 function wipeAll(){
  FIELDS.forEach(function(f){ $('a_'+f.k).value=''; $('b_'+f.k).value=''; $('r_'+f.k).classList.remove('ok','bad'); $('res_'+f.k).textContent=''; $('d_'+f.k).textContent=''; });
- ['A','B'].forEach(function(w){ var s=$('s'+w),im=s.querySelector('img'); if(im){URL.revokeObjectURL(im.src);im.remove();} s.classList.remove('done'); $('st'+w).textContent='찍기 / 선택'; });
- imgA=imgB=null; $('run').disabled=true; $('verdict').style.display='none'; $('resCard').style.display='none';
+ ['A','B'].forEach(function(w){ var s=$('s'+w),im=s.querySelector('img'); if(im){URL.revokeObjectURL(im.src);im.remove();} s.classList.remove('done'); $('st'+w).textContent='찍기 / 선택'; $('st'+w).style.color=''; });
+ imgA=imgB=null; $('verdict').style.display='none'; $('resCard').style.display='none';
  $('rawA').textContent='';$('rawB').textContent='';$('rawA').style.display='none';$('rawB').style.display='none';
  $('fA').value='';$('fB').value=''; clearTimeout(wipeTimer);
 }
