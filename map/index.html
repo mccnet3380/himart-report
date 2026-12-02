@@ -210,6 +210,8 @@
   function cacheSave(){ try{ localStorage.setItem(LKEY,JSON.stringify({data:data,pw:pw})); }catch(e){} }
   function cacheLoad(){ try{ var d=JSON.parse(localStorage.getItem(LKEY)); if(d){pw=d.pw||'';return d.data;} }catch(e){} return null; }
 
+  // 같은 id 노드가 트리에 두 번 들어오면 두 번째부터 제거 (중복 방지 가드)
+  function dedupe(root){ if(!root)return root; var seen={}; seen[root.id]=1; (function w(n){ if(n.children&&n.children.length){ n.children=n.children.filter(function(c){ if(seen[c.id])return false; seen[c.id]=1; return true; }); n.children.forEach(w); } })(root); return root; }
   function templateData(tid){
     if(tid==='blank'||!tid) return Promise.resolve(exampleSeed());
     return fetchT(SB_URL+'/rest/v1/mindmap_docs?id=eq.'+encodeURIComponent(tid)+'&select=data',{headers:H}).then(function(r){return r.json();}).then(function(j){ return (j&&j.length)?JSON.parse(JSON.stringify(j[0].data)):blankSeed(); }).catch(function(){return blankSeed();});
@@ -227,7 +229,7 @@
     if(row){
       pw=row.pw||'';
       if(pw){ unlocked=false; showLock(); }
-      data=row.data; lastTs=+new Date(row.updated_at||0);
+      data=dedupe(row.data); lastTs=+new Date(row.updated_at||0);
       if(row.title) setName(row.title);
       cacheSave(); setSync('동기화됨','on');
     } else if(offline){
@@ -248,7 +250,7 @@
 
   function startPoll(){ clearInterval(pollTimer); pollTimer=setInterval(async function(){
     if(dirty||saving||document.hidden)return;
-    try{ var j=await sbGet(); if(j&&j.length){ var ts=+new Date(j[0].updated_at||0); if(ts>lastTs){ data=j[0].data; pw=j[0].pw||''; lastTs=ts; cacheSave(); render(); setSync('동기화됨','on'); } } }catch(e){}
+    try{ var j=await sbGet(); if(j&&j.length){ var ts=+new Date(j[0].updated_at||0); if(ts>lastTs){ data=dedupe(j[0].data); pw=j[0].pw||''; lastTs=ts; cacheSave(); render(); setSync('동기화됨','on'); } } }catch(e){}
   },18000); }
 
   function scheduleSave(){ if(readOnly)return; dirty=true; cacheSave(); setSync('저장 중…',''); clearTimeout(saveTimer); saveTimer=setTimeout(pushNow,700); }
@@ -319,7 +321,10 @@
     pts[e.pointerId]=e; moved=false; ndragging=false; if(typeof hideTip==='function') hideTip();
     var g=e.target.closest('.nd');
     downId=g?g.dataset.id:null;
-    if(g && g._node && !readOnly && !moveMode){ var n=g._node; ndrag={node:n, sx:e.clientX, sy:e.clientY, ox:(typeof n._x==='number'?n._x:0), oy:(typeof n._y==='number'?n._y:0)}; }
+    if(g && g._node && !readOnly && !moveMode){ var n=g._node;
+      // 드래그 시 하위(펼쳐진 것)까지 같이 움직이도록 기준 위치 수집 — 그룹 이동
+      var base=[]; (function col(x){ base.push({node:x, ox:(typeof x._x==='number'?x._x:0), oy:(typeof x._y==='number'?x._y:0)}); if(x.children && !x.collapsed) x.children.forEach(col); })(n);
+      ndrag={node:n, sx:e.clientX, sy:e.clientY, base:base}; }
     else { ndrag=null; }
     if(!g){ dragging=true; sx=e.clientX;sy=e.clientY;ox=cam.x;oy=cam.y; stage.classList.add('drag'); }
   });
@@ -327,7 +332,7 @@
     if(e.pointerId in pts)pts[e.pointerId]=e;
     var ids=Object.keys(pts);
     if(ids.length===2){ dragging=false; ndrag=null; var a=pts[ids[0]],b=pts[ids[1]];var d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pd)zoomAt((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2,d/pd);pd=d;moved=true;return; }
-    if(ndrag){ var dx=e.clientX-ndrag.sx, dy=e.clientY-ndrag.sy; if(Math.abs(dx)+Math.abs(dy)>4){ moved=true; ndragging=true; ndrag.node.fx=ndrag.ox+dx/cam.s; ndrag.node.fy=ndrag.oy+dy/cam.s; render(); } return; }
+    if(ndrag){ var dx=e.clientX-ndrag.sx, dy=e.clientY-ndrag.sy; if(Math.abs(dx)+Math.abs(dy)>4){ moved=true; ndragging=true; var wx=dx/cam.s, wy=dy/cam.s; ndrag.base.forEach(function(b){ b.node.fx=b.ox+wx; b.node.fy=b.oy+wy; }); render(); } return; }
     if(dragging){var dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;cam.x=ox+dx;cam.y=oy+dy;apply();}
   });
   function endPtr(e){ delete pts[e.pointerId]; pd=0;
@@ -439,7 +444,7 @@
   // ── 메뉴 ──
   $('menuBtn').onclick=function(){ if(readOnly){['miShare','miView','miNew','miCopy','miPw','miReset','miExport'].forEach(function(id){$(id).style.display='none';});} $('menuDlg').showModal(); };
   $('miClose').onclick=function(){$('menuDlg').close();};
-  $('miRefresh').onclick=async function(){ $('menuDlg').close(); try{var j=await sbGet();if(j&&j.length){data=j[0].data;pw=j[0].pw||'';lastTs=+new Date(j[0].updated_at||0);cacheSave();render();toast('최신 내용을 불러왔습니다');setSync('동기화됨','on');}}catch(e){toast('불러오기 실패');} };
+  $('miRefresh').onclick=async function(){ $('menuDlg').close(); try{var j=await sbGet();if(j&&j.length){data=dedupe(j[0].data);pw=j[0].pw||'';lastTs=+new Date(j[0].updated_at||0);cacheSave();render();toast('최신 내용을 불러왔습니다');setSync('동기화됨','on');}}catch(e){toast('불러오기 실패');} };
   $('miShare').onclick=function(){ $('menuDlg').close(); var link=location.origin+location.pathname+'#d='+DOC; copy(link); toast('편집자 링크 복사됨 — 같이 수정 가능'+(pw?' (암호 필요)':'')); };
   $('miView').onclick=function(){ $('menuDlg').close(); var link=location.origin+location.pathname+'#d='+DOC+'&r=v'; copy(link); toast('뷰어 링크 복사됨 — 받는 사람은 보기만 가능'); };
   $('miCopy').onclick=async function(){ $('menuDlg').close(); var nid='m'+Math.random().toString(36).slice(2,9); var copyData=JSON.parse(JSON.stringify(data)); try{ await sbUpsert({id:nid,data:copyData,pw:'',title:curName+' (복사본)',updated_at:new Date().toISOString()}); var link=location.origin+location.pathname+'#d='+nid; copy(link); toast('복사본 링크 복사됨 — 남이 따로 수정'); }catch(e){toast('복사본 생성 실패');} };
