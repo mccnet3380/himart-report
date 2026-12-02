@@ -84,6 +84,9 @@
   #lock h2{margin:0;font-size:18px}#lock p{color:var(--sub);font-size:13px;margin:0;text-align:center}
   #lock input{max-width:260px;text-align:center}
   #lock button{font:inherit;font-weight:800;background:#2563eb;color:#fff;border:0;border-radius:10px;padding:12px 24px;cursor:pointer}
+  #banned{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
+  #banned.show{display:flex}
+  #banned h2{margin:0;font-size:19px;color:#fca5a5}#banned p{color:var(--sub);font-size:13px;margin:0;line-height:1.6}
 </style>
 </head>
 <body>
@@ -141,6 +144,7 @@
     <button id="miRestore"><span class="e">⏪</span><span>복구 (이전 버전)<small>실수로 지웠을 때 예전 시점으로 되돌리기</small></span></button>
     <button id="miName"><span class="e">✏️</span><span>내 편집자 이름<small>공유 맵에서 누가 바꿨는지 표시용</small></span></button>
     <button id="miAdmin"><span class="e">👑</span><span id="miAdminLabel">관리자 권한<small>관리자만 암호·초기화·복구 가능 (작업자는 편집·요청만)</small></span></button>
+    <button id="miPeople"><span class="e">👥</span><span>접속자 관리<small>접속 중인 사람 보기 · 차단/해제 (관리자)</small></span></button>
     <button id="miShare"><span class="e">🔗</span><span>편집자 링크 공유<small>같이 수정 가능</small></span></button>
     <button id="miView"><span class="e">👁</span><span>뷰어 링크 공유<small>보기만 가능 (수정 불가)</small></span></button>
     <button id="miNew"><span class="e">👥</span><span>각자 개인용으로 나눠주기<small>받는 사람마다 자기 맵이 따로 생김 (세 갈래 예시 포함)</small></span></button>
@@ -183,6 +187,17 @@
   <p id="lockMsg" style="color:#f87171;min-height:16px"></p>
 </div>
 
+<div id="banned">
+  <h2>🚫 접근이 차단되었습니다</h2>
+  <p>관리자가 이 기기의 접근을 차단했습니다.<br>문의는 맵 관리자에게 해주세요.</p>
+</div>
+
+<dialog id="peopleDlg">
+  <div class="dh">👥 접속자 관리</div>
+  <div class="db" id="peopleBody" style="max-height:60vh;overflow:auto"></div>
+  <div class="df"><button id="peopleRefresh">새로고침</button><button class="key" id="peopleClose">닫기</button></div>
+</dialog>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -224,12 +239,19 @@
   function canAdmin(){ return !readOnly && (adminMode || !docAdmin); }  // 관리자 미지정 맵은 모두 가능(기존 동작 유지)
   function syncAdmin(){ try{ adminMode = !!docAdmin && localStorage.getItem('workmap_admin_'+DOC)===docAdmin; }catch(e){ adminMode=false; } roleBadge(); }
   function markAdmin(){ try{ localStorage.setItem('workmap_admin_'+DOC, docAdmin); }catch(e){} adminMode=true; roleBadge(); }
+  // ── 접속자(프레즌스) / 차단 ──
+  var MYID; try{ MYID=localStorage.getItem('workmap_cid'); }catch(e){}
+  if(!MYID){ MYID='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); try{ localStorage.setItem('workmap_cid',MYID); }catch(e){} }
+  function myRole(){ return readOnly?'viewer':(amAdmin()?'admin':'worker'); }
+  var docBanned=[], iAmBanned=false;
+  var wasBanned=false;
+  function amBannedCheck(){ var nb=(docBanned||[]).some(function(x){return x&&x.id===MYID;}); if(nb){ iAmBanned=true; wasBanned=true; readOnly=true; document.body.classList.add('ro'); var el=$('banned'); if(el)el.classList.add('show'); if(typeof closeBar==='function')closeBar(); } else if(wasBanned){ location.reload(); } return nb; }
   function roleBadge(){ var el=$('roleBadge'); if(!el)return; if(readOnly){ el.textContent='👁 보기'; el.style.color='#9aa6bc'; } else if(!docAdmin){ el.textContent=''; } else if(adminMode){ el.textContent='👑 관리자'; el.style.color='#fcd34d'; } else { el.textContent='🧑‍💻 작업자'; el.style.color='#93c5fd'; } }
 
   var STATUS=[['미검토','#9aa6b8'],['진행중','#7eb6f6'],['검토 요청','#f6a9d0'],['가능','#86efac'],['조건부','#fcd34d'],['어려움','#f6a1a1'],['보류','#c7d0de'],['완료','#c4b5fd']];
   function scol(k){for(var i=0;i<STATUS.length;i++)if(STATUS[i][0]===k)return STATUS[i][1];return '#64748b';}
   var ROOTC={'MCC':'#93c5fd','원모바일':'#86efac','하이마트':'#fcd34d'};
-  var PRI=['','상','중','하']; var PRIC={'상':'#7c3aed','중':'#0891b2','하':'#475569'};
+  var PRI=['','1','2','3']; var PRIC={'1':'#7c3aed','2':'#0891b2','3':'#475569','상':'#7c3aed','중':'#0891b2','하':'#475569'};
   function uid(){return 'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
   function nd(t,o){o=o||{};return {id:uid(),text:t,memo:o.memo||'',status:o.status||'미검토',comment:o.comment||'',collapsed:false,children:o.children||[]};}
   function blankSeed(){ return {id:'root',text:'주제',center:true,collapsed:false,children:[]}; }
@@ -247,7 +269,7 @@
 
   // 타임아웃 있는 fetch — 네트워크가 멈춰도 화면이 걸리지 않게
   function fetchT(u,o,ms){ o=o||{}; var c; try{ c=new AbortController(); o.signal=c.signal; }catch(e){} var t=setTimeout(function(){ try{ c&&c.abort(); }catch(e){} }, ms||7000); return fetch(u,o).then(function(r){ clearTimeout(t); return r; }, function(e){ clearTimeout(t); throw e; }); }
-  function sbGet(){ return fetchT(SB_URL+'/rest/v1/mindmap_docs?id=eq.'+encodeURIComponent(DOC)+'&select=data,pw,title,updated_at,admin',{headers:H}).then(function(r){return r.json();}); }
+  function sbGet(){ return fetchT(SB_URL+'/rest/v1/mindmap_docs?id=eq.'+encodeURIComponent(DOC)+'&select=data,pw,title,updated_at,admin,banned',{headers:H}).then(function(r){return r.json();}); }
   function sbUpsert(row){ return fetchT(SB_URL+'/rest/v1/mindmap_docs',{method:'POST',headers:Object.assign({'Prefer':'resolution=merge-duplicates,return=representation'},H),body:JSON.stringify([row])}).then(function(r){return r.json();}); }
 
   function cacheSave(){ try{ localStorage.setItem(LKEY,JSON.stringify({data:data,pw:pw})); }catch(e){} }
@@ -271,7 +293,7 @@
     catch(e){ offline=true; }
     if(row){
       pw=row.pw||'';
-      docAdmin=row.admin||''; syncAdmin();
+      docAdmin=row.admin||''; syncAdmin(); docBanned=row.banned||[]; amBannedCheck();
       if(pw){ unlocked=false; showLock(); }
       data=dedupe(row.data); lastTs=+new Date(row.updated_at||0);
       if(row.title) setName(row.title);
@@ -298,7 +320,7 @@
       var oldMap={}; (function w(n){ oldMap[n.id]=n.lastAt||0; if(n.children)n.children.forEach(w); })(data);
       var nd2=dedupe(j[0].data); var who={}, cnt=0;
       (function w(n){ if(n.lastAt && n.lastBy && n.lastBy!==myName){ var o=oldMap[n.id]; if(o===undefined || n.lastAt>o){ changedIds[n.id]=1; who[n.lastBy]=(who[n.lastBy]||0)+1; cnt++; } } if(n.children)n.children.forEach(w); })(nd2);
-      data=nd2; pw=j[0].pw||''; docAdmin=j[0].admin||''; syncAdmin(); lastTs=ts; cacheSave(); render(); autoDup(); setSync('동기화됨','on');
+      data=nd2; pw=j[0].pw||''; docAdmin=j[0].admin||''; syncAdmin(); docBanned=j[0].banned||[]; amBannedCheck(); lastTs=ts; cacheSave(); render(); autoDup(); setSync('동기화됨','on');
       if(cnt){ toast('👤 '+Object.keys(who).join(', ')+'님이 '+cnt+'곳 수정 — 표시된 노드 확인'); }
     } } }catch(e){}
   },18000); }
@@ -307,7 +329,7 @@
   var dupTimer=null;
   async function pushNow(){
     saving=true;
-    var row={id:DOC,data:data,pw:pw,title:curName,admin:docAdmin,updated_at:new Date().toISOString()};
+    var row={id:DOC,data:data,pw:pw,title:curName,admin:docAdmin,banned:docBanned,updated_at:new Date().toISOString()};
     try{ var j=await sbUpsert(row); if(j&&j.length){ lastTs=+new Date(j[0].updated_at||0); } dirty=false; setSync('동기화됨','on'); snapshot('자동 저장'); }
     catch(e){ setSync('오프라인(로컬 저장)','bad'); }
     saving=false;
@@ -430,7 +452,7 @@
     if(n.center){ hideTip(); return; }
     var h='<b>'+esc(n.text)+'</b>';
     if(!n.rootKey) h+='<span class="st" style="background:'+scol(n.status)+'">'+esc(n.status)+'</span>';
-    if(n.pri) h+='<span class="st" style="background:'+PRIC[n.pri]+';color:#fff">우선 '+esc(n.pri)+'</span>';
+    if(n.pri) h+='<span class="st" style="background:'+PRIC[n.pri]+';color:#fff">'+esc(n.pri)+'순위</span>';
     if(n.memo) h+='<div class="mm">'+esc(tclip(n.memo,150))+'</div>';
     if(n.comment) h+='<div class="cc">검토: '+esc(tclip(n.comment,130))+'</div>';
     if(!n.memo && !n.comment) h+='<div class="mm em">'+(n.rootKey?'갈래':'메모 없음 — 탭해서 추가')+'</div>';
@@ -492,7 +514,7 @@
   $('bStatus').onclick=function(){ if(!barNode||barNode.center)return; var i=0;for(var k=0;k<STATUS.length;k++)if(STATUS[k][0]===barNode.status)i=k; barNode.status=STATUS[(i+1)%STATUS.length][0]; stamp(barNode); $('bStatus').innerHTML='<i style="background:'+scol(barNode.status)+'"></i>'+barNode.status; scheduleSave(); render(); };
   $('bCollapse').onclick=function(){ if(!barNode)return; barNode.collapsed=!barNode.collapsed; $('bCollapse').textContent=barNode.collapsed?'⊞ 펼치기':'⊟ 접기'; scheduleSave(); render(); };
   $('bPos').onclick=function(){ if(!barNode)return; delete barNode.fx; delete barNode.fy; scheduleSave(); render(); toast('자동 위치로 되돌렸습니다'); };
-  function priLabel(p){ return p?('⚑ '+p):'⚑ 순위'; }
+  function priLabel(p){ return p?('⚑ '+p+'순위'):'⚑ 순위'; }
   $('bPri').onclick=function(){ if(!barNode||barNode.center)return; var i=PRI.indexOf(barNode.pri||''); barNode.pri=PRI[(i+1)%PRI.length]; stamp(barNode); $('bPri').textContent=priLabel(barNode.pri); $('bPri').style.color=barNode.pri?PRIC[barNode.pri]:''; scheduleSave(); render(); };
   $('bDel').onclick=function(){ if(!barNode||barNode.center)return; if(barNode.rootKey && docAdmin && !amAdmin()){ toast('최상위 갈래 삭제는 관리자만 가능합니다'); return; } var hasKids=barNode.children&&barNode.children.length; if((barNode.rootKey||hasKids) && !confirm('“'+barNode.text+'”'+(hasKids?' 와(과) 하위 전체를':'를(을)')+' 삭제할까요?'))return; pushUndo(); snapshot('삭제 전',true); var nm=barNode.text; var f=findParent(barNode.id,data,null); if(f&&f.parent){var a=f.parent.children;a.splice(a.indexOf(barNode),1);} scheduleSave(); closeBar(); toastUndo('“'+nm+'” 삭제됨 · 탭하면 되돌리기'); };
   function openMemo(n){ if(!n)return; barNode=n; selId=n.id; if(changedIds[n.id]) delete changedIds[n.id]; render(); $('memoTitle').textContent=n.text; $('memoMeta').textContent=(n.lastBy?('최근 수정: '+n.lastBy+(n.lastAt?(' · '+fmtWhen(n.lastAt)):'')):''); $('mMemo').value=n.memo||''; $('mComment').value=n.comment||''; var ro=readOnly; $('mMemo').readOnly=ro; $('mComment').readOnly=ro; $('mSave').style.display=ro?'none':''; $('memoDlg').showModal(); if(!ro) setTimeout(function(){ try{$('mMemo').focus();}catch(e){} },60); }
@@ -508,7 +530,7 @@
   $('menuBtn').onclick=function(){
     var admin=canAdmin();
     // 관리자 전용 기능 (관리자 미지정 맵은 모두 허용)
-    ['miPw','miReset','miRestore'].forEach(function(id){ $(id).style.display=admin?'':'none'; });
+    ['miPw','miReset','miRestore','miPeople'].forEach(function(id){ $(id).style.display=admin?'':'none'; });
     // 관리자 메뉴 라벨
     $('miAdminLabel').firstChild.nodeValue = !docAdmin ? '관리자 지정' : (admin ? '관리자 설정' : '관리자 모드 전환');
     $('miAdmin').style.display = readOnly ? 'none' : '';
@@ -610,7 +632,41 @@
   document.addEventListener('keydown',function(e){ if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){ var a=document.activeElement; if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'))return; e.preventDefault(); doUndo(); } });
   $('miRestore').onclick=openRestore;
   $('restClose').onclick=function(){ $('restDlg').close(); };
-  $('miName').onclick=function(){ $('menuDlg').close(); var v=prompt('공유 맵에서 보일 내 이름', myName); if(v===null)return; setMyName(v); toast('이름: '+myName); };
+  $('miName').onclick=function(){ $('menuDlg').close(); var v=prompt('공유 맵에서 보일 내 이름', myName); if(v===null)return; setMyName(v); toast('이름: '+myName); heartbeat(); };
+
+  // ── 접속자 하트비트 / 관리 ──
+  function heartbeat(){ if(iAmBanned)return; try{ fetchT(SB_URL+'/rest/v1/mindmap_presence',{method:'POST',headers:Object.assign({'Prefer':'resolution=merge-duplicates'},H),body:JSON.stringify([{doc_id:DOC,client_id:MYID,name:myName,role:myRole(),last_seen:new Date().toISOString()}])},6000).catch(function(){}); }catch(e){} }
+  function presenceList(){ var since=new Date(Date.now()-90000).toISOString(); return fetchT(SB_URL+'/rest/v1/mindmap_presence?doc_id=eq.'+encodeURIComponent(DOC)+'&last_seen=gte.'+since+'&select=client_id,name,role,last_seen&order=last_seen.desc',{headers:H}).then(function(r){return r.json();}); }
+  function banClient(id,name){ if(!docBanned.some(function(x){return x.id===id;})) docBanned.push({id:id,name:name||''}); dirty=true; pushNow(); try{ fetchT(SB_URL+'/rest/v1/mindmap_presence?doc_id=eq.'+encodeURIComponent(DOC)+'&client_id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:H},6000).catch(function(){}); }catch(e){} }
+  function unbanClient(id){ docBanned=docBanned.filter(function(x){return x.id!==id;}); dirty=true; pushNow(); }
+  async function openPeople(){
+    $('menuDlg').close(); var b=$('peopleBody'); b.innerHTML='<p style="color:var(--sub);margin:4px 0">불러오는 중…</p>'; $('peopleDlg').showModal();
+    try{
+      var list=await presenceList();
+      var roleKo={admin:'👑 관리자',worker:'🧑‍💻 작업자',viewer:'👁 보기'};
+      var h='<div style="font-weight:800;margin:2px 0 6px">접속 중 ('+list.length+')</div>';
+      if(!list.length) h+='<p style="color:var(--sub);font-size:12px">최근 접속자가 없습니다.</p>';
+      list.forEach(function(r){ var me=r.client_id===MYID;
+        h+='<div style="display:flex;align-items:center;gap:8px;margin:5px 0;border:1px solid var(--line);border-radius:9px;padding:7px 9px">'
+         +'<span style="flex:1;min-width:0;font-size:13px">'+esc(r.name||'(이름없음)')+(me?' <span style="color:var(--sub)">· 나</span>':'')+' <span style="color:var(--sub);font-size:11px">· '+(roleKo[r.role]||r.role||'')+'</span></span>'
+         +(me||r.role==='admin'?'':'<button data-ban="'+esc(r.client_id)+'" data-bn="'+esc(r.name||'')+'" style="font:inherit;font-size:12px;font-weight:700;border:1px solid #7f1d1d;background:#2a1113;color:#fca5a5;border-radius:8px;padding:5px 10px;cursor:pointer">차단</button>')
+         +'</div>';
+      });
+      if(docBanned&&docBanned.length){
+        h+='<div style="font-weight:800;margin:12px 0 6px">차단됨 ('+docBanned.length+')</div>';
+        docBanned.forEach(function(x){ h+='<div style="display:flex;align-items:center;gap:8px;margin:5px 0;border:1px solid var(--line);border-radius:9px;padding:7px 9px">'
+          +'<span style="flex:1;min-width:0;font-size:13px;color:var(--sub)">🚫 '+esc(x.name||x.id)+'</span>'
+          +'<button data-unban="'+esc(x.id)+'" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:#0f1420;color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer">해제</button></div>'; });
+      }
+      b.innerHTML=h;
+      b.querySelectorAll('[data-ban]').forEach(function(btn){ btn.onclick=function(){ if(!confirm('“'+(btn.getAttribute('data-bn')||'이 사용자')+'”를 차단할까요? 해당 기기는 접근이 막힙니다.'))return; banClient(btn.getAttribute('data-ban'),btn.getAttribute('data-bn')); openPeople(); }; });
+      b.querySelectorAll('[data-unban]').forEach(function(btn){ btn.onclick=function(){ unbanClient(btn.getAttribute('data-unban')); openPeople(); }; });
+    }catch(e){ b.innerHTML='<p style="color:#f87171;margin:4px 0">접속자 목록을 불러오지 못했습니다 (오프라인?).</p>'; }
+  }
+  $('miPeople').onclick=openPeople;
+  $('peopleClose').onclick=function(){ $('peopleDlg').close(); };
+  $('peopleRefresh').onclick=openPeople;
+  heartbeat(); setInterval(heartbeat, 25000);
 
   // ── 잠금 화면 ──
   function showLock(){ $('lock').classList.add('show'); }
