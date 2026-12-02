@@ -395,7 +395,8 @@
   var barNode=null;
   function openBar(n){ barNode=n; $('barName').textContent=n.text; $('barName').style.display=''; $('barInput').style.display='none';
     var ro=readOnly;
-    $('bAdd').style.display=ro?'none':''; $('bRename').style.display=ro?'none':''; $('bStatus').style.display=ro?'none':'';
+    $('bAdd').style.display=ro?'none':''; $('bRename').style.display=ro?'none':''; $('bStatus').style.display=(ro||n.center||n.rootKey)?'none':'';
+    if(!n.center){ $('bStatus').innerHTML='<i style="background:'+scol(n.status)+'"></i>'+n.status; }  // 선택 노드의 실제 상태 표시
     $('bDel').style.display=(ro||n.center||n.rootKey)?'none':''; $('bCollapse').style.display=(n.children&&n.children.length&&!n.center)?'':'none';
     $('bCollapse').textContent=n.collapsed?'⊞ 펼치기':'⊟ 접기';
     $('bMemo').textContent=ro?'📄 내용 보기':'📝 메모·검토';
