@@ -106,6 +106,7 @@
     <button class="add" id="bAdd">＋ 하위</button>
     <button id="bRename">✎ 이름</button>
     <button id="bStatus" class="stbtn">● 상태</button>
+    <button id="bPri">⚑ 순위</button>
     <button id="bMemo">📝 메모·검토</button>
     <button id="bCollapse">⊟ 접기</button>
     <button class="del" id="bDel">🗑</button>
@@ -175,6 +176,7 @@
   var STATUS=[['미검토','#64748b'],['진행중','#3b82f6'],['가능','#10b981'],['조건부','#f59e0b'],['어려움','#ef4444'],['보류','#9ca3af'],['완료','#a855f7']];
   function scol(k){for(var i=0;i<STATUS.length;i++)if(STATUS[i][0]===k)return STATUS[i][1];return '#64748b';}
   var ROOTC={'MCC':'#3b82f6','원모바일':'#10b981','하이마트':'#f59e0b'};
+  var PRI=['','상','중','하']; var PRIC={'상':'#dc2626','중':'#f59e0b','하':'#6b7280'};
   function uid(){return 'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
   function nd(t,o){o=o||{};return {id:uid(),text:t,memo:o.memo||'',status:o.status||'미검토',comment:o.comment||'',collapsed:false,children:o.children||[]};}
   function blankSeed(){ return {id:'root',text:'주제',center:true,collapsed:false,children:[]}; }
@@ -277,6 +279,7 @@
       if(!isC&&!isR)s+='<circle cx="12" cy="'+(h/2)+'" r="4.5" fill="'+scol(n.status)+'"/>';
       s+='<text x="'+(w/2)+'" y="'+(h/2+1)+'" text-anchor="middle">'+esc(label)+'</text>';
       if(n.children&&n.children.length&&!n.center)s+='<circle cx="'+(w-2)+'" cy="'+(h/2)+'" r="7" fill="#0f1420" stroke="'+stroke+'"/><text x="'+(w-2)+'" y="'+(h/2+1)+'" text-anchor="middle" font-size="10" fill="'+stroke+'">'+(n.collapsed?'+':'–')+'</text>';
+      if(!isC && n.pri){ s+='<circle cx="2" cy="3" r="9" fill="'+PRIC[n.pri]+'" stroke="#0f1420" stroke-width="1.5"/><text x="2" y="4" text-anchor="middle" font-size="10" fill="#fff" font-weight="800">'+n.pri+'</text>'; }
       g.innerHTML=s;g._node=n;g._w=w;N.appendChild(g);
     });
   }
@@ -328,6 +331,7 @@
     if(n.center){ hideTip(); return; }
     var h='<b>'+esc(n.text)+'</b>';
     if(!n.rootKey) h+='<span class="st" style="background:'+scol(n.status)+'">'+esc(n.status)+'</span>';
+    if(n.pri) h+='<span class="st" style="background:'+PRIC[n.pri]+'">우선 '+esc(n.pri)+'</span>';
     if(n.memo) h+='<div class="mm">'+esc(tclip(n.memo,150))+'</div>';
     if(n.comment) h+='<div class="cc">검토: '+esc(tclip(n.comment,130))+'</div>';
     if(!n.memo && !n.comment) h+='<div class="mm em">'+(n.rootKey?'갈래':'메모 없음 — 탭해서 추가')+'</div>';
@@ -357,6 +361,7 @@
     $('bCollapse').textContent=n.collapsed?'⊞ 펼치기':'⊟ 접기';
     $('bMemo').textContent=ro?'📄 내용 보기':'📝 메모·검토';
     $('bPos').style.display=(!ro && typeof n.fx==='number')?'':'none';
+    $('bPri').style.display=(ro||n.center)?'none':''; $('bPri').textContent=priLabel(n.pri); $('bPri').style.color=n.pri?PRIC[n.pri]:'';
     $('bar').classList.add('show'); }
   function closeBar(){ $('bar').classList.remove('show'); selId=null; barNode=null; render(); }
   $('bClose').onclick=closeBar;
@@ -368,6 +373,8 @@
   $('bStatus').onclick=function(){ if(!barNode||barNode.center)return; var i=0;for(var k=0;k<STATUS.length;k++)if(STATUS[k][0]===barNode.status)i=k; barNode.status=STATUS[(i+1)%STATUS.length][0]; $('bStatus').innerHTML='<i style="background:'+scol(barNode.status)+'"></i>'+barNode.status; scheduleSave(); render(); };
   $('bCollapse').onclick=function(){ if(!barNode)return; barNode.collapsed=!barNode.collapsed; $('bCollapse').textContent=barNode.collapsed?'⊞ 펼치기':'⊟ 접기'; scheduleSave(); render(); };
   $('bPos').onclick=function(){ if(!barNode)return; delete barNode.fx; delete barNode.fy; scheduleSave(); render(); toast('자동 위치로 되돌렸습니다'); };
+  function priLabel(p){ return p?('⚑ '+p):'⚑ 순위'; }
+  $('bPri').onclick=function(){ if(!barNode||barNode.center)return; var i=PRI.indexOf(barNode.pri||''); barNode.pri=PRI[(i+1)%PRI.length]; $('bPri').textContent=priLabel(barNode.pri); $('bPri').style.color=barNode.pri?PRIC[barNode.pri]:''; scheduleSave(); render(); };
   $('bDel').onclick=function(){ if(!barNode||barNode.center||barNode.rootKey)return; var f=findParent(barNode.id,data,null); if(f&&f.parent){var a=f.parent.children;a.splice(a.indexOf(barNode),1);} scheduleSave(); closeBar(); };
   $('bMemo').onclick=function(){ if(!barNode)return; $('memoTitle').textContent=barNode.text; $('mMemo').value=barNode.memo||''; $('mComment').value=barNode.comment||''; var ro=readOnly; $('mMemo').readOnly=ro; $('mComment').readOnly=ro; $('mSave').style.display=ro?'none':''; $('memoDlg').showModal(); };
   $('mSave').onclick=function(){ if(barNode){barNode.memo=$('mMemo').value.trim();barNode.comment=$('mComment').value.trim();scheduleSave();render();} $('memoDlg').close(); };
