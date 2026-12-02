@@ -68,6 +68,13 @@
   .menu button small{display:block;color:var(--sub);font-weight:400;font-size:11.5px;margin-top:2px}
   .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 56px);transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
   .toast.show{opacity:1}
+  #tip{position:fixed;z-index:25;max-width:290px;background:#0b1018;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12px;color:var(--ink);box-shadow:0 10px 28px #000b;pointer-events:none;opacity:0;transition:opacity .12s;line-height:1.5}
+  #tip.show{opacity:1}
+  #tip b{font-size:12.5px}
+  #tip .st{display:inline-block;font-size:10px;font-weight:800;color:#fff;border-radius:10px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+  #tip .mm{color:#c3ccda;margin-top:5px;word-break:break-word}
+  #tip .cc{color:#f0c88a;margin-top:4px;word-break:break-word}
+  #tip .em{color:#8591a8}
   #lock{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px}
   #lock.show{display:flex}
   #lock h2{margin:0;font-size:18px}#lock p{color:var(--sub);font-size:13px;margin:0;text-align:center}
@@ -282,7 +289,7 @@
 
   var stage=$('stage'),dragging=false,moved=false,sx,sy,ox,oy,downId=null,pts={},pd=0;
   stage.addEventListener('pointerdown',function(e){
-    pts[e.pointerId]=e; moved=false;              // ← 매 탭마다 초기화 (버그 수정)
+    pts[e.pointerId]=e; moved=false; if(typeof hideTip==='function') hideTip();   // ← 매 탭마다 초기화 (버그 수정)
     var g=e.target.closest('.nd');
     downId=g?g.dataset.id:null;
     if(!g){ dragging=true; sx=e.clientX;sy=e.clientY;ox=cam.x;oy=cam.y; stage.classList.add('drag'); }
@@ -306,7 +313,26 @@
   $('zout').onclick=function(){zoomAt(innerWidth/2,innerHeight/2,1/1.25);};
   $('fit').onclick=fit;
 
+  // ── 미리보기 툴팁 (마우스 올리면 내용) ──
+  var tip=document.createElement('div'); tip.id='tip'; document.body.appendChild(tip);
+  function tclip(t,m){ t=String(t); return t.length>m? t.slice(0,m-1)+'…' : t; }
+  function showTip(n,x,y){
+    if(n.center){ hideTip(); return; }
+    var h='<b>'+esc(n.text)+'</b>';
+    if(!n.rootKey) h+='<span class="st" style="background:'+scol(n.status)+'">'+esc(n.status)+'</span>';
+    if(n.memo) h+='<div class="mm">'+esc(tclip(n.memo,150))+'</div>';
+    if(n.comment) h+='<div class="cc">검토: '+esc(tclip(n.comment,130))+'</div>';
+    if(!n.memo && !n.comment) h+='<div class="mm em">'+(n.rootKey?'갈래':'메모 없음 — 탭해서 추가')+'</div>';
+    tip.innerHTML=h; tip.classList.add('show'); moveTip(x,y);
+  }
+  function moveTip(x,y){ var w=tip.offsetWidth,hh=tip.offsetHeight,nx=x+14,ny=y+14; if(nx+w>innerWidth-8)nx=x-w-14; if(ny+hh>innerHeight-8)ny=y-hh-14; tip.style.left=Math.max(6,nx)+'px'; tip.style.top=Math.max(6,ny)+'px'; }
+  function hideTip(){ tip.classList.remove('show'); }
+  $('nodes').addEventListener('mouseover',function(e){ var g=e.target.closest('.nd'); if(g&&g._node) showTip(g._node,e.clientX,e.clientY); });
+  $('nodes').addEventListener('mousemove',function(e){ if(tip.classList.contains('show')) moveTip(e.clientX,e.clientY); });
+  $('nodes').addEventListener('mouseout',function(e){ var to=e.relatedTarget; if(!to||!to.closest||!to.closest('.nd')) hideTip(); });
+
   function tapNode(id,e){
+    hideTip();
     var f=findParent(id,data,null); if(!f)return; var n=f.node;
     // 접기 토글: 오른쪽 끝 탭
     var g=[].slice.call(document.querySelectorAll('.nd')).filter(function(x){return x.dataset.id===id;})[0];
