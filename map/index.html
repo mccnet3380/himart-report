@@ -88,7 +88,7 @@
 </head>
 <body>
 <div class="topbar">
-  <h1>🧠 <span id="mapName">아이디어 맵</span></h1>
+  <h1>🧠 <span id="mapName">아이디어 맵</span> <span id="roleBadge" style="font-size:11px;font-weight:700"></span></h1>
   <span id="sync">연결 중…</span>
   <button class="ib" id="menuBtn" title="메뉴">⋯</button>
 </div>
@@ -140,6 +140,7 @@
     <button id="miDup"><span class="e">🔎</span><span>중복 검사<small>같은 내용이 두 번 있는지 확인·정리</small></span></button>
     <button id="miRestore"><span class="e">⏪</span><span>복구 (이전 버전)<small>실수로 지웠을 때 예전 시점으로 되돌리기</small></span></button>
     <button id="miName"><span class="e">✏️</span><span>내 편집자 이름<small>공유 맵에서 누가 바꿨는지 표시용</small></span></button>
+    <button id="miAdmin"><span class="e">👑</span><span id="miAdminLabel">관리자 권한<small>관리자만 암호·초기화·복구 가능 (작업자는 편집·요청만)</small></span></button>
     <button id="miShare"><span class="e">🔗</span><span>편집자 링크 공유<small>같이 수정 가능</small></span></button>
     <button id="miView"><span class="e">👁</span><span>뷰어 링크 공유<small>보기만 가능 (수정 불가)</small></span></button>
     <button id="miNew"><span class="e">👥</span><span>각자 개인용으로 나눠주기<small>받는 사람마다 자기 맵이 따로 생김 (세 갈래 예시 포함)</small></span></button>
@@ -217,6 +218,13 @@
   var LKEY='workmap_cache_'+DOC;
   var ROLE=qs('r')||'e'; var readOnly=(ROLE==='v');
   if(readOnly) document.body.classList.add('ro');
+  // ── 권한(관리자/작업자) ──
+  var docAdmin='', adminMode=false;
+  function amAdmin(){ return adminMode && !readOnly; }
+  function canAdmin(){ return !readOnly && (adminMode || !docAdmin); }  // 관리자 미지정 맵은 모두 가능(기존 동작 유지)
+  function syncAdmin(){ try{ adminMode = !!docAdmin && localStorage.getItem('workmap_admin_'+DOC)===docAdmin; }catch(e){ adminMode=false; } roleBadge(); }
+  function markAdmin(){ try{ localStorage.setItem('workmap_admin_'+DOC, docAdmin); }catch(e){} adminMode=true; roleBadge(); }
+  function roleBadge(){ var el=$('roleBadge'); if(!el)return; if(readOnly){ el.textContent='👁 보기'; el.style.color='#9aa6bc'; } else if(!docAdmin){ el.textContent=''; } else if(adminMode){ el.textContent='👑 관리자'; el.style.color='#fcd34d'; } else { el.textContent='🧑‍💻 작업자'; el.style.color='#93c5fd'; } }
 
   var STATUS=[['미검토','#9aa6b8'],['진행중','#7eb6f6'],['검토 요청','#f6a9d0'],['가능','#86efac'],['조건부','#fcd34d'],['어려움','#f6a1a1'],['보류','#c7d0de'],['완료','#c4b5fd']];
   function scol(k){for(var i=0;i<STATUS.length;i++)if(STATUS[i][0]===k)return STATUS[i][1];return '#64748b';}
@@ -239,7 +247,7 @@
 
   // 타임아웃 있는 fetch — 네트워크가 멈춰도 화면이 걸리지 않게
   function fetchT(u,o,ms){ o=o||{}; var c; try{ c=new AbortController(); o.signal=c.signal; }catch(e){} var t=setTimeout(function(){ try{ c&&c.abort(); }catch(e){} }, ms||7000); return fetch(u,o).then(function(r){ clearTimeout(t); return r; }, function(e){ clearTimeout(t); throw e; }); }
-  function sbGet(){ return fetchT(SB_URL+'/rest/v1/mindmap_docs?id=eq.'+encodeURIComponent(DOC)+'&select=data,pw,title,updated_at',{headers:H}).then(function(r){return r.json();}); }
+  function sbGet(){ return fetchT(SB_URL+'/rest/v1/mindmap_docs?id=eq.'+encodeURIComponent(DOC)+'&select=data,pw,title,updated_at,admin',{headers:H}).then(function(r){return r.json();}); }
   function sbUpsert(row){ return fetchT(SB_URL+'/rest/v1/mindmap_docs',{method:'POST',headers:Object.assign({'Prefer':'resolution=merge-duplicates,return=representation'},H),body:JSON.stringify([row])}).then(function(r){return r.json();}); }
 
   function cacheSave(){ try{ localStorage.setItem(LKEY,JSON.stringify({data:data,pw:pw})); }catch(e){} }
@@ -263,6 +271,7 @@
     catch(e){ offline=true; }
     if(row){
       pw=row.pw||'';
+      docAdmin=row.admin||''; syncAdmin();
       if(pw){ unlocked=false; showLock(); }
       data=dedupe(row.data); lastTs=+new Date(row.updated_at||0);
       if(row.title) setName(row.title);
@@ -289,7 +298,7 @@
       var oldMap={}; (function w(n){ oldMap[n.id]=n.lastAt||0; if(n.children)n.children.forEach(w); })(data);
       var nd2=dedupe(j[0].data); var who={}, cnt=0;
       (function w(n){ if(n.lastAt && n.lastBy && n.lastBy!==myName){ var o=oldMap[n.id]; if(o===undefined || n.lastAt>o){ changedIds[n.id]=1; who[n.lastBy]=(who[n.lastBy]||0)+1; cnt++; } } if(n.children)n.children.forEach(w); })(nd2);
-      data=nd2; pw=j[0].pw||''; lastTs=ts; cacheSave(); render(); autoDup(); setSync('동기화됨','on');
+      data=nd2; pw=j[0].pw||''; docAdmin=j[0].admin||''; syncAdmin(); lastTs=ts; cacheSave(); render(); autoDup(); setSync('동기화됨','on');
       if(cnt){ toast('👤 '+Object.keys(who).join(', ')+'님이 '+cnt+'곳 수정 — 표시된 노드 확인'); }
     } } }catch(e){}
   },18000); }
@@ -298,7 +307,7 @@
   var dupTimer=null;
   async function pushNow(){
     saving=true;
-    var row={id:DOC,data:data,pw:pw,title:curName,updated_at:new Date().toISOString()};
+    var row={id:DOC,data:data,pw:pw,title:curName,admin:docAdmin,updated_at:new Date().toISOString()};
     try{ var j=await sbUpsert(row); if(j&&j.length){ lastTs=+new Date(j[0].updated_at||0); } dirty=false; setSync('동기화됨','on'); snapshot('자동 저장'); }
     catch(e){ setSync('오프라인(로컬 저장)','bad'); }
     saving=false;
@@ -485,7 +494,7 @@
   $('bPos').onclick=function(){ if(!barNode)return; delete barNode.fx; delete barNode.fy; scheduleSave(); render(); toast('자동 위치로 되돌렸습니다'); };
   function priLabel(p){ return p?('⚑ '+p):'⚑ 순위'; }
   $('bPri').onclick=function(){ if(!barNode||barNode.center)return; var i=PRI.indexOf(barNode.pri||''); barNode.pri=PRI[(i+1)%PRI.length]; stamp(barNode); $('bPri').textContent=priLabel(barNode.pri); $('bPri').style.color=barNode.pri?PRIC[barNode.pri]:''; scheduleSave(); render(); };
-  $('bDel').onclick=function(){ if(!barNode||barNode.center)return; var hasKids=barNode.children&&barNode.children.length; if((barNode.rootKey||hasKids) && !confirm('“'+barNode.text+'”'+(hasKids?' 와(과) 하위 전체를':'를(을)')+' 삭제할까요?'))return; pushUndo(); snapshot('삭제 전',true); var nm=barNode.text; var f=findParent(barNode.id,data,null); if(f&&f.parent){var a=f.parent.children;a.splice(a.indexOf(barNode),1);} scheduleSave(); closeBar(); toastUndo('“'+nm+'” 삭제됨 · 탭하면 되돌리기'); };
+  $('bDel').onclick=function(){ if(!barNode||barNode.center)return; if(barNode.rootKey && docAdmin && !amAdmin()){ toast('최상위 갈래 삭제는 관리자만 가능합니다'); return; } var hasKids=barNode.children&&barNode.children.length; if((barNode.rootKey||hasKids) && !confirm('“'+barNode.text+'”'+(hasKids?' 와(과) 하위 전체를':'를(을)')+' 삭제할까요?'))return; pushUndo(); snapshot('삭제 전',true); var nm=barNode.text; var f=findParent(barNode.id,data,null); if(f&&f.parent){var a=f.parent.children;a.splice(a.indexOf(barNode),1);} scheduleSave(); closeBar(); toastUndo('“'+nm+'” 삭제됨 · 탭하면 되돌리기'); };
   function openMemo(n){ if(!n)return; barNode=n; selId=n.id; if(changedIds[n.id]) delete changedIds[n.id]; render(); $('memoTitle').textContent=n.text; $('memoMeta').textContent=(n.lastBy?('최근 수정: '+n.lastBy+(n.lastAt?(' · '+fmtWhen(n.lastAt)):'')):''); $('mMemo').value=n.memo||''; $('mComment').value=n.comment||''; var ro=readOnly; $('mMemo').readOnly=ro; $('mComment').readOnly=ro; $('mSave').style.display=ro?'none':''; $('memoDlg').showModal(); if(!ro) setTimeout(function(){ try{$('mMemo').focus();}catch(e){} },60); }
   $('bMemo').onclick=function(){ openMemo(barNode); };
   // 더블클릭(PC) → 메모 바로 편집
@@ -496,7 +505,29 @@
   $('fab').onclick=function(){ var tgt=barNode|| (selId&&findParent(selId,data,null)||{}).node || data; tgt.collapsed=false; var c=nd('새 아이디어'); tgt.children.push(c); scheduleSave(); selId=c.id; render(); openBar(c); setTimeout(doRename,50); };
 
   // ── 메뉴 ──
-  $('menuBtn').onclick=function(){ if(readOnly){['miShare','miView','miNew','miCopy','miPw','miReset','miExport'].forEach(function(id){$(id).style.display='none';});} $('menuDlg').showModal(); };
+  $('menuBtn').onclick=function(){
+    var admin=canAdmin();
+    // 관리자 전용 기능 (관리자 미지정 맵은 모두 허용)
+    ['miPw','miReset','miRestore'].forEach(function(id){ $(id).style.display=admin?'':'none'; });
+    // 관리자 메뉴 라벨
+    $('miAdminLabel').firstChild.nodeValue = !docAdmin ? '관리자 지정' : (admin ? '관리자 설정' : '관리자 모드 전환');
+    $('miAdmin').style.display = readOnly ? 'none' : '';
+    if(readOnly){ ['miShare','miView','miNew','miCopy','miPw','miReset','miExport','miRestore','miDup','miName'].forEach(function(id){var e=$(id); if(e)e.style.display='none';}); }
+    $('menuDlg').showModal();
+  };
+  $('miAdmin').onclick=async function(){ $('menuDlg').close();
+    if(!docAdmin){
+      var k=prompt('이 맵의 관리자 키(비밀번호)를 정하세요.\n이 키를 가진 사람만 암호 변경·초기화·복구를 할 수 있습니다.'); if(k===null||!k.trim())return;
+      docAdmin=await sha(k.trim()); markAdmin(); dirty=true; await pushNow(); roleBadge(); toast('이 기기가 관리자로 설정됨 — 키를 잘 보관하세요'); return;
+    }
+    if(amAdmin()){
+      var opt=prompt('관리자 메뉴 — 번호 입력\n1 = 관리자 키 변경\n2 = 이 기기 관리자 해제','1'); if(opt===null)return; opt=opt.trim();
+      if(opt==='1'){ var nk=prompt('새 관리자 키 입력'); if(nk===null||!nk.trim())return; docAdmin=await sha(nk.trim()); markAdmin(); dirty=true; await pushNow(); toast('관리자 키 변경됨'); }
+      else if(opt==='2'){ try{localStorage.removeItem('workmap_admin_'+DOC);}catch(e){} adminMode=false; roleBadge(); toast('이 기기 관리자 해제 — 작업자로 전환'); }
+      return;
+    }
+    var v=prompt('관리자 키 입력'); if(v===null)return; var h=await sha(v.trim()); if(h===docAdmin){ markAdmin(); roleBadge(); toast('관리자 모드로 전환됨'); } else { toast('관리자 키가 맞지 않습니다'); }
+  };
   $('miClose').onclick=function(){$('menuDlg').close();};
   $('miRefresh').onclick=async function(){ $('menuDlg').close(); try{var j=await sbGet();if(j&&j.length){data=dedupe(j[0].data);pw=j[0].pw||'';lastTs=+new Date(j[0].updated_at||0);cacheSave();render();autoDup();toast('최신 내용을 불러왔습니다');setSync('동기화됨','on');}}catch(e){toast('불러오기 실패');} };
   $('miShare').onclick=function(){ $('menuDlg').close(); var link=location.origin+location.pathname+'#d='+DOC; copy(link); toast('편집자 링크 복사됨 — 같이 수정 가능'+(pw?' (암호 필요)':'')); };
