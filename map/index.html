@@ -202,15 +202,17 @@
 
   function setSync(t,cls){ var s=$('sync'); s.textContent=t; s.className=cls||''; }
 
-  function sbGet(){ return fetch(SB_URL+'/rest/v1/mindmap_docs?id=eq.'+encodeURIComponent(DOC)+'&select=data,pw,title,updated_at',{headers:H}).then(function(r){return r.json();}); }
-  function sbUpsert(row){ return fetch(SB_URL+'/rest/v1/mindmap_docs',{method:'POST',headers:Object.assign({'Prefer':'resolution=merge-duplicates,return=representation'},H),body:JSON.stringify([row])}).then(function(r){return r.json();}); }
+  // 타임아웃 있는 fetch — 네트워크가 멈춰도 화면이 걸리지 않게
+  function fetchT(u,o,ms){ o=o||{}; var c; try{ c=new AbortController(); o.signal=c.signal; }catch(e){} var t=setTimeout(function(){ try{ c&&c.abort(); }catch(e){} }, ms||7000); return fetch(u,o).then(function(r){ clearTimeout(t); return r; }, function(e){ clearTimeout(t); throw e; }); }
+  function sbGet(){ return fetchT(SB_URL+'/rest/v1/mindmap_docs?id=eq.'+encodeURIComponent(DOC)+'&select=data,pw,title,updated_at',{headers:H}).then(function(r){return r.json();}); }
+  function sbUpsert(row){ return fetchT(SB_URL+'/rest/v1/mindmap_docs',{method:'POST',headers:Object.assign({'Prefer':'resolution=merge-duplicates,return=representation'},H),body:JSON.stringify([row])}).then(function(r){return r.json();}); }
 
   function cacheSave(){ try{ localStorage.setItem(LKEY,JSON.stringify({data:data,pw:pw})); }catch(e){} }
   function cacheLoad(){ try{ var d=JSON.parse(localStorage.getItem(LKEY)); if(d){pw=d.pw||'';return d.data;} }catch(e){} return null; }
 
   function templateData(tid){
     if(tid==='blank'||!tid) return Promise.resolve(exampleSeed());
-    return fetch(SB_URL+'/rest/v1/mindmap_docs?id=eq.'+encodeURIComponent(tid)+'&select=data',{headers:H}).then(function(r){return r.json();}).then(function(j){ return (j&&j.length)?JSON.parse(JSON.stringify(j[0].data)):blankSeed(); }).catch(function(){return blankSeed();});
+    return fetchT(SB_URL+'/rest/v1/mindmap_docs?id=eq.'+encodeURIComponent(tid)+'&select=data',{headers:H}).then(function(r){return r.json();}).then(function(j){ return (j&&j.length)?JSON.parse(JSON.stringify(j[0].data)):blankSeed(); }).catch(function(){return blankSeed();});
   }
   async function init(){
     if(newPersonal){
@@ -219,21 +221,26 @@
       try{ localStorage.setItem('workmap_mine_'+templateId, DOC); }catch(e){}
       setSync('내 맵','on'); render(); fit(); startPoll(); return;
     }
-    var row=null;
+    var row=null, offline=false;
     try{ var j=await sbGet(); row=(j&&j.length)?j[0]:null; }
-    catch(e){ setSync('오프라인',''); }
+    catch(e){ offline=true; }
     if(row){
       pw=row.pw||'';
       if(pw){ unlocked=false; showLock(); }
       data=row.data; lastTs=+new Date(row.updated_at||0);
       if(row.title) setName(row.title);
       cacheSave(); setSync('동기화됨','on');
+    } else if(offline){
+      // 네트워크 멈춤/차단 → 로컬 저장본으로 바로 표시 (서버 쓰기 안 함)
+      var c1=cacheLoad();
+      data = c1 || blankSeed();
+      setSync(c1?'오프라인(로컬 저장)':'오프라인','bad');
     } else {
-      // 서버에 없음 → 새 맵 생성
+      // 서버에 해당 맵 없음 → 새 맵 생성
       var cached=cacheLoad();
-      data = cached || (DOC==='main'? blankSeed() : blankSeed());
+      data = cached || blankSeed();
       if(!cached) await pushNow(); else { dirty=true; scheduleSave(); }
-      setSync(row?'동기화됨':'새 맵','on');
+      setSync('새 맵','on');
     }
     render(); fit();
     startPoll();
