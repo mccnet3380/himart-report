@@ -322,9 +322,18 @@
     if(dragging){ dragging=false; stage.classList.remove('drag'); }
     if(ndragging){ ndragging=false; ndrag=null; scheduleSave(); downId=null; return; }
     ndrag=null;
-    if(!moved && downId!=null && e.target.closest('.nd') && e.target.closest('.nd').dataset.id===downId){ tapNode(downId,e); }
+    if(!moved && downId!=null && e.target.closest('.nd') && e.target.closest('.nd').dataset.id===downId){
+      var now=Date.now();
+      if(lastTapId===downId && (now-lastTapT)<360){ // 더블탭 → 메모 편집
+        var g=e.target.closest('.nd');
+        if(g&&g._node&&!g._node.center){ lastTapId=null; lastTapT=0; downId=null; openMemo(g._node); return; }
+      }
+      lastTapId=downId; lastTapT=now;
+      tapNode(downId,e);
+    }
     downId=null;
   }
+  var lastTapId=null,lastTapT=0;
   stage.addEventListener('pointerup',endPtr);
   stage.addEventListener('pointercancel',function(e){delete pts[e.pointerId];pd=0;dragging=false;ndrag=null;ndragging=false;stage.classList.remove('drag');downId=null;});
   stage.addEventListener('wheel',function(e){e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.12:1/1.12);},{passive:false});
@@ -385,7 +394,10 @@
   function priLabel(p){ return p?('⚑ '+p):'⚑ 순위'; }
   $('bPri').onclick=function(){ if(!barNode||barNode.center)return; var i=PRI.indexOf(barNode.pri||''); barNode.pri=PRI[(i+1)%PRI.length]; $('bPri').textContent=priLabel(barNode.pri); $('bPri').style.color=barNode.pri?PRIC[barNode.pri]:''; scheduleSave(); render(); };
   $('bDel').onclick=function(){ if(!barNode||barNode.center||barNode.rootKey)return; var f=findParent(barNode.id,data,null); if(f&&f.parent){var a=f.parent.children;a.splice(a.indexOf(barNode),1);} scheduleSave(); closeBar(); };
-  $('bMemo').onclick=function(){ if(!barNode)return; $('memoTitle').textContent=barNode.text; $('mMemo').value=barNode.memo||''; $('mComment').value=barNode.comment||''; var ro=readOnly; $('mMemo').readOnly=ro; $('mComment').readOnly=ro; $('mSave').style.display=ro?'none':''; $('memoDlg').showModal(); };
+  function openMemo(n){ if(!n)return; barNode=n; selId=n.id; render(); $('memoTitle').textContent=n.text; $('mMemo').value=n.memo||''; $('mComment').value=n.comment||''; var ro=readOnly; $('mMemo').readOnly=ro; $('mComment').readOnly=ro; $('mSave').style.display=ro?'none':''; $('memoDlg').showModal(); if(!ro) setTimeout(function(){ try{$('mMemo').focus();}catch(e){} },60); }
+  $('bMemo').onclick=function(){ openMemo(barNode); };
+  // 더블클릭(PC) → 메모 바로 편집
+  $('nodes').addEventListener('dblclick',function(e){ var g=e.target.closest('.nd'); if(g&&g._node&&!g._node.center){ e.preventDefault(); openMemo(g._node); } });
   $('mSave').onclick=function(){ if(barNode){barNode.memo=$('mMemo').value.trim();barNode.comment=$('mComment').value.trim();scheduleSave();render();} $('memoDlg').close(); };
   $('mCancel').onclick=function(){$('memoDlg').close();};
 
