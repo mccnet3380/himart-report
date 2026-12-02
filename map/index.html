@@ -136,6 +136,7 @@
   <div class="dh">메뉴</div>
   <div class="menu">
     <button id="miRefresh"><span class="e">↻</span><span>새로고침<small>서버에서 최신 내용 다시 불러오기</small></span></button>
+    <button id="miDup"><span class="e">🔎</span><span>중복 검사<small>같은 내용이 두 번 있는지 확인·정리</small></span></button>
     <button id="miShare"><span class="e">🔗</span><span>편집자 링크 공유<small>같이 수정 가능</small></span></button>
     <button id="miView"><span class="e">👁</span><span>뷰어 링크 공유<small>보기만 가능 (수정 불가)</small></span></button>
     <button id="miNew"><span class="e">👥</span><span>각자 개인용으로 나눠주기<small>받는 사람마다 자기 맵이 따로 생김 (세 갈래 예시 포함)</small></span></button>
@@ -145,6 +146,12 @@
     <button id="miReset"><span class="e">🗑</span><span>이 맵 비우기<small>전부 지우고 빈 맵으로</small></span></button>
   </div>
   <div class="df"><button class="key" id="miClose">닫기</button></div>
+</dialog>
+
+<dialog id="dupDlg">
+  <div class="dh">🔎 중복 검사</div>
+  <div class="db" id="dupBody" style="max-height:60vh;overflow:auto"></div>
+  <div class="df"><button class="key" id="dupClose">닫기</button></div>
 </dialog>
 
 <div id="lock">
@@ -245,16 +252,17 @@
       if(!cached) await pushNow(); else { dirty=true; scheduleSave(); }
       setSync('새 맵','on');
     }
-    render(); fit();
+    render(); fit(); autoDup();
     startPoll();
   }
 
   function startPoll(){ clearInterval(pollTimer); pollTimer=setInterval(async function(){
     if(dirty||saving||document.hidden)return;
-    try{ var j=await sbGet(); if(j&&j.length){ var ts=+new Date(j[0].updated_at||0); if(ts>lastTs){ data=dedupe(j[0].data); pw=j[0].pw||''; lastTs=ts; cacheSave(); render(); setSync('동기화됨','on'); } } }catch(e){}
+    try{ var j=await sbGet(); if(j&&j.length){ var ts=+new Date(j[0].updated_at||0); if(ts>lastTs){ data=dedupe(j[0].data); pw=j[0].pw||''; lastTs=ts; cacheSave(); render(); autoDup(); setSync('동기화됨','on'); } } }catch(e){}
   },18000); }
 
-  function scheduleSave(){ if(readOnly)return; dirty=true; cacheSave(); setSync('저장 중…',''); clearTimeout(saveTimer); saveTimer=setTimeout(pushNow,700); }
+  function scheduleSave(){ if(readOnly)return; dirty=true; cacheSave(); setSync('저장 중…',''); clearTimeout(saveTimer); saveTimer=setTimeout(pushNow,700); clearTimeout(dupTimer); dupTimer=setTimeout(autoDup,900); }
+  var dupTimer=null;
   async function pushNow(){
     saving=true;
     var row={id:DOC,data:data,pw:pw,title:curName,updated_at:new Date().toISOString()};
@@ -453,7 +461,7 @@
   // ── 메뉴 ──
   $('menuBtn').onclick=function(){ if(readOnly){['miShare','miView','miNew','miCopy','miPw','miReset','miExport'].forEach(function(id){$(id).style.display='none';});} $('menuDlg').showModal(); };
   $('miClose').onclick=function(){$('menuDlg').close();};
-  $('miRefresh').onclick=async function(){ $('menuDlg').close(); try{var j=await sbGet();if(j&&j.length){data=dedupe(j[0].data);pw=j[0].pw||'';lastTs=+new Date(j[0].updated_at||0);cacheSave();render();toast('최신 내용을 불러왔습니다');setSync('동기화됨','on');}}catch(e){toast('불러오기 실패');} };
+  $('miRefresh').onclick=async function(){ $('menuDlg').close(); try{var j=await sbGet();if(j&&j.length){data=dedupe(j[0].data);pw=j[0].pw||'';lastTs=+new Date(j[0].updated_at||0);cacheSave();render();autoDup();toast('최신 내용을 불러왔습니다');setSync('동기화됨','on');}}catch(e){toast('불러오기 실패');} };
   $('miShare').onclick=function(){ $('menuDlg').close(); var link=location.origin+location.pathname+'#d='+DOC; copy(link); toast('편집자 링크 복사됨 — 같이 수정 가능'+(pw?' (암호 필요)':'')); };
   $('miView').onclick=function(){ $('menuDlg').close(); var link=location.origin+location.pathname+'#d='+DOC+'&r=v'; copy(link); toast('뷰어 링크 복사됨 — 받는 사람은 보기만 가능'); };
   $('miCopy').onclick=async function(){ $('menuDlg').close(); var nid='m'+Math.random().toString(36).slice(2,9); var copyData=JSON.parse(JSON.stringify(data)); try{ await sbUpsert({id:nid,data:copyData,pw:'',title:curName+' (복사본)',updated_at:new Date().toISOString()}); var link=location.origin+location.pathname+'#d='+nid; copy(link); toast('복사본 링크 복사됨 — 남이 따로 수정'); }catch(e){toast('복사본 생성 실패');} };
@@ -464,6 +472,41 @@
 
   function copy(t){ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(fb);}else fb(); function fb(){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity=0;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(ta);} }
   function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2000);}
+
+  // ── 중복 검사 ──
+  function checkDup(){ var map={}; (function w(n){ if(!n.center){ var t=(n.text||'').trim(); if(t){ (map[t]=map[t]||[]).push(n); } } if(n.children) n.children.forEach(w); })(data); var g=[]; for(var t in map){ if(map[t].length>1) g.push({text:t,nodes:map[t]}); } return g; }
+  function findNode(id){ var r=null; (function w(n){ if(n.id===id){r=n;return;} if(n.children)n.children.forEach(w); })(data); return r; }
+  function pathOf(id){ var path=null; (function w(n,anc){ if(path)return; if(n.id===id){ path=anc; return; } if(n.children)n.children.forEach(function(c){ w(c,anc.concat(n.text)); }); })(data,[]); return path?path.join(' › '):''; }
+  function focusNode(id){ var n=findNode(id); if(!n)return; selId=id; render(); if(typeof n._x==='number'){ cam.x=innerWidth/2-n._x*cam.s; cam.y=innerHeight/2-n._y*cam.s; apply(); } openBar(n); }
+  function delNode(id){ var f=findParent(id,data,null); if(f&&f.parent){ var a=f.parent.children,i=a.indexOf(f.node); if(i>=0)a.splice(i,1); scheduleSave(); render(); } }
+  function openDupDlg(){
+    var groups=checkDup(), b=$('dupBody');
+    if(!groups.length){ b.innerHTML='<p style="color:var(--sub);margin:4px 0">중복으로 의심되는 항목이 없습니다. ✅</p>'; }
+    else {
+      var h='<p style="margin:0 0 10px;color:#f6a1a1;font-weight:800">⚠ 같은 내용이 두 번 이상 있는 항목 '+groups.length+'건</p>';
+      groups.forEach(function(gr){
+        h+='<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px">';
+        h+='<div style="font-weight:800;margin-bottom:6px">'+esc(gr.text)+' <span style="color:var(--sub);font-weight:600">× '+gr.nodes.length+'</span></div>';
+        gr.nodes.forEach(function(n){
+          h+='<div style="display:flex;align-items:center;gap:6px;margin:5px 0">'
+            +'<span style="background:'+scol(n.status)+';color:#1f2937;font-size:10px;font-weight:800;border-radius:9px;padding:1px 7px;white-space:nowrap">'+esc(n.status)+'</span>'
+            +'<span style="flex:1;min-width:0;font-size:11px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(esc(pathOf(n.id))||'(위치)')+'</span>'
+            +'<button data-foc="'+n.id+'" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:#0f1420;color:var(--ink);border-radius:8px;padding:5px 9px;cursor:pointer">보기</button>'
+            +'<button data-del="'+n.id+'" style="font:inherit;font-size:12px;font-weight:700;border:1px solid #7f1d1d;background:#2a1113;color:#fca5a5;border-radius:8px;padding:5px 9px;cursor:pointer">삭제</button>'
+            +'</div>';
+        });
+        h+='</div>';
+      });
+      b.innerHTML=h;
+      b.querySelectorAll('[data-foc]').forEach(function(btn){ btn.onclick=function(){ $('dupDlg').close(); focusNode(btn.getAttribute('data-foc')); }; });
+      b.querySelectorAll('[data-del]').forEach(function(btn){ btn.onclick=function(){ if(!confirm('이 항목을 삭제할까요?'))return; delNode(btn.getAttribute('data-del')); openDupDlg(); }; });
+    }
+    $('dupDlg').showModal();
+  }
+  var lastDupSig='';
+  function autoDup(){ if(readOnly)return; var g=checkDup(); var sig=g.map(function(x){return x.text+':'+x.nodes.length;}).join('|'); if(g.length && sig!==lastDupSig){ toast('⚠ 중복 의심 '+g.length+'건 — 메뉴 ▸ 중복 검사'); } lastDupSig=sig; }
+  $('miDup').onclick=function(){ $('menuDlg').close(); openDupDlg(); };
+  $('dupClose').onclick=function(){ $('dupDlg').close(); };
 
   // ── 잠금 화면 ──
   function showLock(){ $('lock').classList.add('show'); }
