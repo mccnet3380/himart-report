@@ -18,6 +18,8 @@
     padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   #stage{position:fixed;inset:0;touch-action:none;cursor:grab}
   #stage.drag{cursor:grabbing}
+  body.moving #stage{cursor:crosshair}
+  body.moving .nd{cursor:crosshair}
   svg{width:100%;height:100%;display:block}
   .link{fill:none;stroke:var(--line);stroke-width:1.6}
   .nd text{font-size:13px;font-weight:600;fill:var(--ink);dominant-baseline:middle}
@@ -108,6 +110,7 @@
     <button id="bStatus" class="stbtn">● 상태</button>
     <button id="bPri">⚑ 순위</button>
     <button id="bMemo">📝 메모·검토</button>
+    <button id="bMove">↪ 이동</button>
     <button id="bCollapse">⊟ 접기</button>
     <button class="del" id="bDel">🗑</button>
     <button id="bPos">↺ 위치</button>
@@ -307,7 +310,7 @@
     pts[e.pointerId]=e; moved=false; ndragging=false; if(typeof hideTip==='function') hideTip();
     var g=e.target.closest('.nd');
     downId=g?g.dataset.id:null;
-    if(g && g._node && !readOnly){ var n=g._node; ndrag={node:n, sx:e.clientX, sy:e.clientY, ox:(typeof n._x==='number'?n._x:0), oy:(typeof n._y==='number'?n._y:0)}; }
+    if(g && g._node && !readOnly && !moveMode){ var n=g._node; ndrag={node:n, sx:e.clientX, sy:e.clientY, ox:(typeof n._x==='number'?n._x:0), oy:(typeof n._y==='number'?n._y:0)}; }
     else { ndrag=null; }
     if(!g){ dragging=true; sx=e.clientX;sy=e.clientY;ox=cam.x;oy=cam.y; stage.classList.add('drag'); }
   });
@@ -322,6 +325,7 @@
     if(dragging){ dragging=false; stage.classList.remove('drag'); }
     if(ndragging){ ndragging=false; ndrag=null; scheduleSave(); downId=null; return; }
     ndrag=null;
+    if(!moved && moveMode && !(e.target.closest&&e.target.closest('.nd'))){ endMove(); render(); downId=null; return; }
     if(!moved && downId!=null && e.target.closest('.nd') && e.target.closest('.nd').dataset.id===downId){
       var now=Date.now();
       if(lastTapId===downId && (now-lastTapT)<360){ // 더블탭 → 메모 편집
@@ -361,9 +365,26 @@
   $('nodes').addEventListener('mousemove',function(e){ if(tip.classList.contains('show')) moveTip(e.clientX,e.clientY); });
   $('nodes').addEventListener('mouseout',function(e){ var to=e.relatedTarget; if(!to||!to.closest||!to.closest('.nd')) hideTip(); });
 
+  var moveMode=null;  // 이동 모드: 선택된 노드를 다른 상위로 재연결
+  function isDescendant(root,id){ if(root.id===id)return true; if(root.children){for(var i=0;i<root.children.length;i++){if(isDescendant(root.children[i],id))return true;} } return false; }
+  function startMove(){ if(!barNode||barNode.center||barNode.rootKey){ toast('이동할 수 없는 항목'); return; } moveMode=barNode; document.body.classList.add('moving'); $('bar').classList.remove('show'); toast('옮길 상위 항목을 탭하세요 (빈 곳 탭 = 취소)'); }
+  function endMove(){ moveMode=null; document.body.classList.remove('moving'); }
+  function doMove(target){
+    var mv=moveMode;
+    if(!mv||!target||target.id===mv.id){ endMove(); return; }
+    if(isDescendant(mv,target.id)){ toast('자기 하위로는 옮길 수 없어요'); return; }
+    var f=findParent(mv.id,data,null); if(!f||!f.parent){ endMove(); return; }
+    if(f.parent.id===target.id){ toast('이미 이 항목에 연결돼 있어요'); endMove(); render(); return; }
+    var arr=f.parent.children, i=arr.indexOf(mv); if(i>=0)arr.splice(i,1);
+    delete mv.fx; delete mv.fy;            // 자동 배치로 복귀
+    target.collapsed=false; target.children.push(mv);
+    scheduleSave(); endMove(); selId=mv.id; render(); openBar(mv); toast('“'+target.text+'” 아래로 이동됨');
+  }
+
   function tapNode(id,e){
     hideTip();
     var f=findParent(id,data,null); if(!f)return; var n=f.node;
+    if(moveMode){ doMove(n); return; }   // 이동 모드 중이면 대상 선택
     // 접기 토글: 오른쪽 끝 탭
     var g=[].slice.call(document.querySelectorAll('.nd')).filter(function(x){return x.dataset.id===id;})[0];
     if(g&&n.children&&n.children.length&&!n.center){ var r=g.getBoundingClientRect(); if((e.clientX-r.left)/r.width>0.8){ n.collapsed=!n.collapsed; scheduleSave(); render(); return; } }
@@ -379,10 +400,12 @@
     $('bCollapse').textContent=n.collapsed?'⊞ 펼치기':'⊟ 접기';
     $('bMemo').textContent=ro?'📄 내용 보기':'📝 메모·검토';
     $('bPos').style.display=(!ro && typeof n.fx==='number')?'':'none';
+    $('bMove').style.display=(ro||n.center||n.rootKey)?'none':'';
     $('bPri').style.display=(ro||n.center)?'none':''; $('bPri').textContent=priLabel(n.pri); $('bPri').style.color=n.pri?PRIC[n.pri]:'';
     $('bar').classList.add('show'); }
   function closeBar(){ $('bar').classList.remove('show'); selId=null; barNode=null; render(); }
   $('bClose').onclick=closeBar;
+  $('bMove').onclick=startMove;
   $('bAdd').onclick=function(){ if(!barNode)return; barNode.collapsed=false; var c=nd('새 아이디어'); barNode.children.push(c); scheduleSave(); selId=c.id; render(); openBar(c); setTimeout(function(){doRename();},50); };
   $('bRename').onclick=doRename;
   function doRename(){ if(!barNode)return; $('barName').style.display='none'; var inp=$('barInput'); inp.style.display=''; inp.value=barNode.text; inp.focus(); inp.select();
