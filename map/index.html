@@ -251,7 +251,7 @@
   var STATUS=[['미검토','#9aa6b8'],['진행중','#7eb6f6'],['검토 요청','#f6a9d0'],['가능','#86efac'],['조건부','#fcd34d'],['어려움','#f6a1a1'],['보류','#c7d0de'],['완료','#c4b5fd']];
   function scol(k){for(var i=0;i<STATUS.length;i++)if(STATUS[i][0]===k)return STATUS[i][1];return '#64748b';}
   var ROOTC={'MCC':'#93c5fd','원모바일':'#86efac','하이마트':'#fcd34d'};
-  var PRI=['','1','2','3']; var PRIC={'1':'#7c3aed','2':'#0891b2','3':'#475569','상':'#7c3aed','중':'#0891b2','하':'#475569'};
+  var PRI=['','1','2','3']; var PRIC={'1':'#ef4444','2':'#f59e0b','3':'#94a3b8','상':'#ef4444','중':'#f59e0b','하':'#94a3b8'};
   function uid(){return 'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
   function nd(t,o){o=o||{};return {id:uid(),text:t,memo:o.memo||'',status:o.status||'미검토',comment:o.comment||'',collapsed:false,children:o.children||[]};}
   function blankSeed(){ return {id:'root',text:'주제',center:true,collapsed:false,children:[]}; }
@@ -372,12 +372,11 @@
       var prC=(!isC && n.pri)?PRIC[n.pri]:null;
       var s='';
       // 우선순위는 '바깥 링'(간격 두고)으로만 표시 — 테두리는 항상 상태색이라 둘이 겹쳐 보이지 않음
-      if(prC) s+='<rect x="-5" y="-5" width="'+(w+10)+'" height="'+(h+10)+'" rx="'+((h+10)/2)+'" fill="none" stroke="'+prC+'" stroke-width="3.4" stroke-dasharray="6 4"/>';
       s+='<rect x="0" y="0" width="'+w+'" height="'+h+'" rx="'+(h/2)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(prC?2.4:1.6)+'"/>';
       if(!isC&&!isR)s+='<circle cx="12" cy="'+(h/2)+'" r="4.5" fill="'+scol(n.status)+'"/>';
       s+='<text x="'+(w/2)+'" y="'+(h/2+1)+'" text-anchor="middle">'+esc(label)+'</text>';
       if(n.children&&n.children.length&&!n.center)s+='<circle cx="'+(w-2)+'" cy="'+(h/2)+'" r="7" fill="#0f1420" stroke="'+stroke+'"/><text x="'+(w-2)+'" y="'+(h/2+1)+'" text-anchor="middle" font-size="10" fill="'+stroke+'">'+(n.collapsed?'+':'–')+'</text>';
-      if(!isC && n.pri){ var pbw=36; s+='<g transform="translate(-10,-12)"><rect x="0" y="0" width="'+pbw+'" height="20" rx="10" fill="'+PRIC[n.pri]+'" stroke="#0f1420" stroke-width="1.6"/><text x="'+(pbw/2)+'" y="14" text-anchor="middle" font-size="11" fill="#fff" font-weight="800" letter-spacing="-.2">'+n.pri+'순위</text></g>'; }
+      if(!isC && n.pri){ var pc=PRIC[n.pri]||'#94a3b8'; s+='<path d="M-2,8 L34,8 L34,-10 L16,-10 Z" fill="'+pc+'" stroke="#0f1420" stroke-width="1"/><text x="22" y="4" text-anchor="middle" font-size="12" fill="#fff" font-weight="900">'+n.pri+'</text>'; }
       // 상대가 수정 → 아직 확인 안 한 노드에 알림 배지
       if(!isC && changedIds[n.id]){ s+='<circle cx="'+(w-3)+'" cy="1" r="7" fill="#f59e0b" stroke="#0f1420" stroke-width="1.6"/><text x="'+(w-3)+'" y="5" text-anchor="middle" font-size="10" fill="#1f2937" font-weight="900">!</text>'; }
       g.innerHTML=s;g._node=n;g._w=w;N.appendChild(g);
