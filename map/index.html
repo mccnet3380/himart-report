@@ -377,7 +377,7 @@
       if(!isC&&!isR)s+='<circle cx="12" cy="'+(h/2)+'" r="4.5" fill="'+scol(n.status)+'"/>';
       s+='<text x="'+(w/2)+'" y="'+(h/2+1)+'" text-anchor="middle">'+esc(label)+'</text>';
       if(n.children&&n.children.length&&!n.center)s+='<circle cx="'+(w-2)+'" cy="'+(h/2)+'" r="7" fill="#0f1420" stroke="'+stroke+'"/><text x="'+(w-2)+'" y="'+(h/2+1)+'" text-anchor="middle" font-size="10" fill="'+stroke+'">'+(n.collapsed?'+':'–')+'</text>';
-      if(!isC && n.pri){ s+='<g transform="translate(-9,-11)"><circle cx="11" cy="10" r="11" fill="'+PRIC[n.pri]+'" stroke="#0f1420" stroke-width="1.5"/><text x="11" y="14.5" text-anchor="middle" font-size="13" fill="#fff" font-weight="900">'+n.pri+'</text></g>'; }
+      if(!isC && n.pri){ var pbw=36; s+='<g transform="translate(-10,-12)"><rect x="0" y="0" width="'+pbw+'" height="20" rx="10" fill="'+PRIC[n.pri]+'" stroke="#0f1420" stroke-width="1.6"/><text x="'+(pbw/2)+'" y="14" text-anchor="middle" font-size="11" fill="#fff" font-weight="800" letter-spacing="-.2">'+n.pri+'순위</text></g>'; }
       // 상대가 수정 → 아직 확인 안 한 노드에 알림 배지
       if(!isC && changedIds[n.id]){ s+='<circle cx="'+(w-3)+'" cy="1" r="7" fill="#f59e0b" stroke="#0f1420" stroke-width="1.6"/><text x="'+(w-3)+'" y="5" text-anchor="middle" font-size="10" fill="#1f2937" font-weight="900">!</text>'; }
       g.innerHTML=s;g._node=n;g._w=w;N.appendChild(g);
