@@ -123,6 +123,7 @@
 
 <dialog id="memoDlg">
   <div class="dh" id="memoTitle">메모·검토</div>
+  <div id="memoMeta" style="font-size:11.5px;color:var(--sub);margin:-6px 0 8px"></div>
   <div class="db">
     <label>메모 (내가 적는 내용)</label>
     <textarea id="mMemo" placeholder="배경·세부 아이디어"></textarea>
@@ -138,6 +139,7 @@
     <button id="miRefresh"><span class="e">↻</span><span>새로고침<small>서버에서 최신 내용 다시 불러오기</small></span></button>
     <button id="miDup"><span class="e">🔎</span><span>중복 검사<small>같은 내용이 두 번 있는지 확인·정리</small></span></button>
     <button id="miRestore"><span class="e">⏪</span><span>복구 (이전 버전)<small>실수로 지웠을 때 예전 시점으로 되돌리기</small></span></button>
+    <button id="miName"><span class="e">✏️</span><span>내 편집자 이름<small>공유 맵에서 누가 바꿨는지 표시용</small></span></button>
     <button id="miShare"><span class="e">🔗</span><span>편집자 링크 공유<small>같이 수정 가능</small></span></button>
     <button id="miView"><span class="e">👁</span><span>뷰어 링크 공유<small>보기만 가능 (수정 불가)</small></span></button>
     <button id="miNew"><span class="e">👥</span><span>각자 개인용으로 나눠주기<small>받는 사람마다 자기 맵이 따로 생김 (세 갈래 예시 포함)</small></span></button>
@@ -178,6 +180,13 @@
   var SB_URL='https://ptzvdrwltjedayjigaei.supabase.co';
   var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB0enZkcndsdGplZGF5amlnYWVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1NjUwMzEsImV4cCI6MjEwODE0MTAzMX0.9kvvSaD09e3x__V_ngYrGIV7IaXSFrA5UMCQXtBKT7o';
   var H={apikey:SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
+  // ── 편집자 식별(공유 맵 변경 추적용) ──
+  var myName; try{ myName=localStorage.getItem('workmap_editor'); }catch(e){}
+  if(!myName){ myName='편집자-'+Math.random().toString(36).slice(2,6).toUpperCase(); try{ localStorage.setItem('workmap_editor',myName); }catch(e){} }
+  function setMyName(v){ v=(v||'').trim(); if(!v)return; myName=v; try{ localStorage.setItem('workmap_editor',myName); }catch(e){} }
+  function stamp(n){ if(!n||n.center)return; n.lastBy=myName; n.lastAt=Date.now(); }
+  var changedIds={};            // 상대가 바꾼 뒤 아직 내가 확인 안 한 노드
+  function fmtWhen(ms){ if(!ms)return''; var d=new Date(ms); return d.toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); }
   function qs(k){ var m=location.hash.match(new RegExp(k+'=([^&]+)')); return m?decodeURIComponent(m[1]):null; }
   function lastDoc(){ try{ return localStorage.getItem('workmap_lastdoc'); }catch(e){ return null; } }
   var DOC=qs('d')|| lastDoc() ||'main', newPersonal=false, templateId=null;
@@ -265,7 +274,13 @@
 
   function startPoll(){ clearInterval(pollTimer); pollTimer=setInterval(async function(){
     if(dirty||saving||document.hidden)return;
-    try{ var j=await sbGet(); if(j&&j.length){ var ts=+new Date(j[0].updated_at||0); if(ts>lastTs){ data=dedupe(j[0].data); pw=j[0].pw||''; lastTs=ts; cacheSave(); render(); autoDup(); setSync('동기화됨','on'); } } }catch(e){}
+    try{ var j=await sbGet(); if(j&&j.length){ var ts=+new Date(j[0].updated_at||0); if(ts>lastTs){
+      var oldMap={}; (function w(n){ oldMap[n.id]=n.lastAt||0; if(n.children)n.children.forEach(w); })(data);
+      var nd2=dedupe(j[0].data); var who={}, cnt=0;
+      (function w(n){ if(n.lastAt && n.lastBy && n.lastBy!==myName){ var o=oldMap[n.id]; if(o===undefined || n.lastAt>o){ changedIds[n.id]=1; who[n.lastBy]=(who[n.lastBy]||0)+1; cnt++; } } if(n.children)n.children.forEach(w); })(nd2);
+      data=nd2; pw=j[0].pw||''; lastTs=ts; cacheSave(); render(); autoDup(); setSync('동기화됨','on');
+      if(cnt){ toast('👤 '+Object.keys(who).join(', ')+'님이 '+cnt+'곳 수정 — 표시된 노드 확인'); }
+    } } }catch(e){}
   },18000); }
 
   function scheduleSave(){ if(readOnly)return; dirty=true; cacheSave(); setSync('저장 중…',''); clearTimeout(saveTimer); saveTimer=setTimeout(pushNow,700); clearTimeout(dupTimer); dupTimer=setTimeout(autoDup,900); }
@@ -321,6 +336,8 @@
       s+='<text x="'+(w/2)+'" y="'+(h/2+1)+'" text-anchor="middle">'+esc(label)+'</text>';
       if(n.children&&n.children.length&&!n.center)s+='<circle cx="'+(w-2)+'" cy="'+(h/2)+'" r="7" fill="#0f1420" stroke="'+stroke+'"/><text x="'+(w-2)+'" y="'+(h/2+1)+'" text-anchor="middle" font-size="10" fill="'+stroke+'">'+(n.collapsed?'+':'–')+'</text>';
       if(!isC && n.pri){ s+='<g transform="translate(-9,-11)"><circle cx="11" cy="10" r="11" fill="'+PRIC[n.pri]+'" stroke="#0f1420" stroke-width="1.5"/><text x="11" y="14.5" text-anchor="middle" font-size="13" fill="#fff" font-weight="900">'+n.pri+'</text></g>'; }
+      // 상대가 수정 → 아직 확인 안 한 노드에 알림 배지
+      if(!isC && changedIds[n.id]){ s+='<circle cx="'+(w-3)+'" cy="1" r="7" fill="#f59e0b" stroke="#0f1420" stroke-width="1.6"/><text x="'+(w-3)+'" y="5" text-anchor="middle" font-size="10" fill="#1f2937" font-weight="900">!</text>'; }
       g.innerHTML=s;g._node=n;g._w=w;N.appendChild(g);
     });
   }
@@ -415,7 +432,7 @@
     if(isDescendant(mv,target.id)){ toast('자기 하위로는 옮길 수 없어요'); return; }
     var f=findParent(mv.id,data,null); if(!f||!f.parent){ endMove(); return; }
     if(f.parent.id===target.id){ toast('이미 이 항목에 연결돼 있어요'); endMove(); render(); return; }
-    pushUndo(); var arr=f.parent.children, i=arr.indexOf(mv); if(i>=0)arr.splice(i,1);
+    pushUndo(); stamp(mv); var arr=f.parent.children, i=arr.indexOf(mv); if(i>=0)arr.splice(i,1);
     delete mv.fx; delete mv.fy;            // 자동 배치로 복귀
     target.collapsed=false; target.children.push(mv);
     scheduleSave(); endMove(); selId=mv.id; render(); openBar(mv); toast('“'+target.text+'” 아래로 이동됨');
@@ -433,7 +450,7 @@
 
   // ── 선택 액션바 ──
   var barNode=null;
-  function openBar(n){ barNode=n; $('barName').textContent=n.text; $('barName').style.display=''; $('barInput').style.display='none';
+  function openBar(n){ barNode=n; if(n&&changedIds[n.id]){ delete changedIds[n.id]; } $('barName').textContent=n.text; $('barName').style.display=''; $('barInput').style.display='none';
     var ro=readOnly;
     $('bAdd').style.display=ro?'none':''; $('bRename').style.display=ro?'none':''; $('bStatus').style.display=(ro||n.center||n.rootKey)?'none':'';
     if(!n.center){ $('bStatus').innerHTML='<i style="background:'+scol(n.status)+'"></i>'+n.status; }  // 선택 노드의 실제 상태 표시
@@ -447,22 +464,22 @@
   function closeBar(){ $('bar').classList.remove('show'); selId=null; barNode=null; render(); }
   $('bClose').onclick=closeBar;
   $('bMove').onclick=startMove;
-  $('bAdd').onclick=function(){ if(!barNode)return; barNode.collapsed=false; var c=nd('새 아이디어'); barNode.children.push(c); scheduleSave(); selId=c.id; render(); openBar(c); setTimeout(function(){doRename();},50); };
+  $('bAdd').onclick=function(){ if(!barNode)return; barNode.collapsed=false; var c=nd('새 아이디어'); barNode.children.push(c); stamp(c); scheduleSave(); selId=c.id; render(); openBar(c); setTimeout(function(){doRename();},50); };
   $('bRename').onclick=doRename;
   function doRename(){ if(!barNode)return; $('barName').style.display='none'; var inp=$('barInput'); inp.style.display=''; inp.value=barNode.text; inp.focus(); inp.select();
-    inp.onblur=function(){ var v=inp.value.trim(); if(v)barNode.text=v; inp.style.display='none'; $('barName').style.display=''; $('barName').textContent=barNode.text; scheduleSave(); render(); };
+    inp.onblur=function(){ var v=inp.value.trim(); if(v){barNode.text=v; stamp(barNode);} inp.style.display='none'; $('barName').style.display=''; $('barName').textContent=barNode.text; scheduleSave(); render(); };
     inp.onkeydown=function(ev){ if(ev.key==='Enter'){ev.preventDefault();inp.blur();} }; }
-  $('bStatus').onclick=function(){ if(!barNode||barNode.center)return; var i=0;for(var k=0;k<STATUS.length;k++)if(STATUS[k][0]===barNode.status)i=k; barNode.status=STATUS[(i+1)%STATUS.length][0]; $('bStatus').innerHTML='<i style="background:'+scol(barNode.status)+'"></i>'+barNode.status; scheduleSave(); render(); };
+  $('bStatus').onclick=function(){ if(!barNode||barNode.center)return; var i=0;for(var k=0;k<STATUS.length;k++)if(STATUS[k][0]===barNode.status)i=k; barNode.status=STATUS[(i+1)%STATUS.length][0]; stamp(barNode); $('bStatus').innerHTML='<i style="background:'+scol(barNode.status)+'"></i>'+barNode.status; scheduleSave(); render(); };
   $('bCollapse').onclick=function(){ if(!barNode)return; barNode.collapsed=!barNode.collapsed; $('bCollapse').textContent=barNode.collapsed?'⊞ 펼치기':'⊟ 접기'; scheduleSave(); render(); };
   $('bPos').onclick=function(){ if(!barNode)return; delete barNode.fx; delete barNode.fy; scheduleSave(); render(); toast('자동 위치로 되돌렸습니다'); };
   function priLabel(p){ return p?('⚑ '+p):'⚑ 순위'; }
-  $('bPri').onclick=function(){ if(!barNode||barNode.center)return; var i=PRI.indexOf(barNode.pri||''); barNode.pri=PRI[(i+1)%PRI.length]; $('bPri').textContent=priLabel(barNode.pri); $('bPri').style.color=barNode.pri?PRIC[barNode.pri]:''; scheduleSave(); render(); };
+  $('bPri').onclick=function(){ if(!barNode||barNode.center)return; var i=PRI.indexOf(barNode.pri||''); barNode.pri=PRI[(i+1)%PRI.length]; stamp(barNode); $('bPri').textContent=priLabel(barNode.pri); $('bPri').style.color=barNode.pri?PRIC[barNode.pri]:''; scheduleSave(); render(); };
   $('bDel').onclick=function(){ if(!barNode||barNode.center||barNode.rootKey)return; pushUndo(); snapshot('삭제 전',true); var nm=barNode.text; var f=findParent(barNode.id,data,null); if(f&&f.parent){var a=f.parent.children;a.splice(a.indexOf(barNode),1);} scheduleSave(); closeBar(); toastUndo('“'+nm+'” 삭제됨 · 탭하면 되돌리기'); };
-  function openMemo(n){ if(!n)return; barNode=n; selId=n.id; render(); $('memoTitle').textContent=n.text; $('mMemo').value=n.memo||''; $('mComment').value=n.comment||''; var ro=readOnly; $('mMemo').readOnly=ro; $('mComment').readOnly=ro; $('mSave').style.display=ro?'none':''; $('memoDlg').showModal(); if(!ro) setTimeout(function(){ try{$('mMemo').focus();}catch(e){} },60); }
+  function openMemo(n){ if(!n)return; barNode=n; selId=n.id; if(changedIds[n.id]) delete changedIds[n.id]; render(); $('memoTitle').textContent=n.text; $('memoMeta').textContent=(n.lastBy?('최근 수정: '+n.lastBy+(n.lastAt?(' · '+fmtWhen(n.lastAt)):'')):''); $('mMemo').value=n.memo||''; $('mComment').value=n.comment||''; var ro=readOnly; $('mMemo').readOnly=ro; $('mComment').readOnly=ro; $('mSave').style.display=ro?'none':''; $('memoDlg').showModal(); if(!ro) setTimeout(function(){ try{$('mMemo').focus();}catch(e){} },60); }
   $('bMemo').onclick=function(){ openMemo(barNode); };
   // 더블클릭(PC) → 메모 바로 편집
   $('nodes').addEventListener('dblclick',function(e){ var g=e.target.closest('.nd'); if(g&&g._node&&!g._node.center){ e.preventDefault(); openMemo(g._node); } });
-  $('mSave').onclick=function(){ if(barNode){barNode.memo=$('mMemo').value.trim();barNode.comment=$('mComment').value.trim();scheduleSave();render();} $('memoDlg').close(); };
+  $('mSave').onclick=function(){ if(barNode){barNode.memo=$('mMemo').value.trim();barNode.comment=$('mComment').value.trim();stamp(barNode);scheduleSave();render();} $('memoDlg').close(); };
   $('mCancel').onclick=function(){$('memoDlg').close();};
 
   $('fab').onclick=function(){ var tgt=barNode|| (selId&&findParent(selId,data,null)||{}).node || data; tgt.collapsed=false; var c=nd('새 아이디어'); tgt.children.push(c); scheduleSave(); selId=c.id; render(); openBar(c); setTimeout(doRename,50); };
@@ -520,8 +537,8 @@
   // ── 버전 저장 / 복구 / 되돌리기 ──
   function countNodes(n){ var c=0; (function w(x){ c++; if(x.children)x.children.forEach(w); })(n); return c; }
   var lastSnap=0;
-  function snapshot(reason,force){ if(readOnly)return; var now=Date.now(); if(!force && now-lastSnap<45000) return; lastSnap=now; try{ fetchT(SB_URL+'/rest/v1/mindmap_history',{method:'POST',headers:Object.assign({'Prefer':'return=minimal'},H),body:JSON.stringify([{doc_id:DOC,title:curName,data:data,node_count:countNodes(data),reason:reason||'자동 저장'}])},6000).catch(function(){}); }catch(e){} }
-  function histList(){ return fetchT(SB_URL+'/rest/v1/mindmap_history?doc_id=eq.'+encodeURIComponent(DOC)+'&select=id,node_count,reason,saved_at&order=saved_at.desc&limit=30',{headers:H}).then(function(r){return r.json();}); }
+  function snapshot(reason,force){ if(readOnly)return; var now=Date.now(); if(!force && now-lastSnap<45000) return; lastSnap=now; try{ fetchT(SB_URL+'/rest/v1/mindmap_history',{method:'POST',headers:Object.assign({'Prefer':'return=minimal'},H),body:JSON.stringify([{doc_id:DOC,title:curName,data:data,node_count:countNodes(data),reason:reason||'자동 저장',editor:myName}])},6000).catch(function(){}); }catch(e){} }
+  function histList(){ return fetchT(SB_URL+'/rest/v1/mindmap_history?doc_id=eq.'+encodeURIComponent(DOC)+'&select=id,node_count,reason,saved_at,editor&order=saved_at.desc&limit=30',{headers:H}).then(function(r){return r.json();}); }
   function histGet(id){ return fetchT(SB_URL+'/rest/v1/mindmap_history?id=eq.'+id+'&select=data',{headers:H}).then(function(r){return r.json();}); }
   async function openRestore(){
     $('menuDlg').close(); var b=$('restBody'); b.innerHTML='<p style="color:var(--sub);margin:4px 0">불러오는 중…</p>'; $('restDlg').showModal();
@@ -531,7 +548,7 @@
       var h='<p style="margin:0 0 10px;color:var(--sub);font-size:12px">복구할 시점을 고르세요. 복구 전 현재 상태도 버전으로 저장됩니다.</p>';
       list.forEach(function(r){ var ts=new Date(r.saved_at).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
         h+='<div style="display:flex;align-items:center;gap:8px;margin:5px 0;border:1px solid var(--line);border-radius:9px;padding:6px 9px">'
-         +'<span style="flex:1;min-width:0;font-size:12.5px">'+ts+' <span style="color:var(--sub)">· '+(r.node_count||'?')+'개'+(r.reason?' · '+esc(r.reason):'')+'</span></span>'
+         +'<span style="flex:1;min-width:0;font-size:12.5px">'+ts+' <span style="color:var(--sub)">· '+(r.node_count||'?')+'개'+(r.editor?' · '+esc(r.editor):'')+(r.reason?' · '+esc(r.reason):'')+'</span></span>'
          +'<button data-rid="'+r.id+'" style="font:inherit;font-size:12px;font-weight:700;border:1px solid #4338ca;background:#1e1b4b;color:#c7d2fe;border-radius:8px;padding:5px 11px;cursor:pointer">복구</button></div>';
       });
       b.innerHTML=h;
@@ -547,6 +564,7 @@
   document.addEventListener('keydown',function(e){ if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){ var a=document.activeElement; if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'))return; e.preventDefault(); doUndo(); } });
   $('miRestore').onclick=openRestore;
   $('restClose').onclick=function(){ $('restDlg').close(); };
+  $('miName').onclick=function(){ $('menuDlg').close(); var v=prompt('공유 맵에서 보일 내 이름', myName); if(v===null)return; setMyName(v); toast('이름: '+myName); };
 
   // ── 잠금 화면 ──
   function showLock(){ $('lock').classList.add('show'); }
