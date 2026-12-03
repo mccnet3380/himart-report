@@ -46,14 +46,36 @@
  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#1f2937;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;transition:.2s;z-index:9}
  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
  .wipe{font-size:11px;color:var(--sub);text-align:center;margin-top:6px}
+ .pick{display:flex;gap:10px;justify-content:center;margin:-4px 0 12px}
+ .pick a{color:var(--sub);font-size:11.5px;text-decoration:underline;cursor:pointer}
+ #cam{position:fixed;inset:0;z-index:100000;background:#000;display:none}
+ #cam.show{display:block}
+ #cam video{width:100%;height:100%;object-fit:cover;background:#000}
+ .camtag{position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:0;right:0;text-align:center;color:#fff;font-weight:800;font-size:16px;text-shadow:0 1px 4px #000}
+ .ghint{position:absolute;top:calc(env(safe-area-inset-top) + 44px);left:0;right:0;text-align:center;color:#dbeafe;font-weight:700;font-size:12.5px;text-shadow:0 1px 3px #000;padding:0 20px}
+ .camguide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+ .gframe{border:2.5px dashed #fff;border-radius:12px;box-shadow:0 0 0 3000px rgba(0,0,0,.5)}
+ .camctl{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 22px);left:0;right:0;display:flex;gap:12px;justify-content:center;padding:0 16px}
+ .camctl button{font:inherit;font-weight:800;font-size:15px;border-radius:14px;padding:15px 24px;border:1px solid #ffffff55;background:#00000088;color:#fff;cursor:pointer}
+ .camctl button.key{background:#3b82f6;border-color:#3b82f6;flex:0 0 auto;min-width:120px}
 </style></head><body><div class="wrap">
 <h1>🔎 개통 대조 <span style="font-size:12px;color:var(--sub);font-weight:600">사진 OCR</span></h1>
-<p class="sub">전산(포털)과 하이시스 화면을 각각 찍으면, <b>모델명·일련번호·출고가·공시/추가지원금·유심번호·판가</b>를 뽑아 항목별로 맞춰봅니다. 인식이 애매하면 값을 직접 고쳐 비교하세요.</p>
+<p class="sub">전산(포털)·하이시스 화면을 <b>가이드 틀에 맞춰 촬영</b>하면, <b>모델명·일련번호·출고가·공시/추가지원금·유심번호·판가</b>를 뽑아 항목별로 맞춰봅니다. 인식이 애매하면 값을 직접 고쳐 비교하세요.</p>
 <div class="priv">🔒 사진·내용은 이 기기 안에서만 처리되고 서버로 안 나갑니다. 비교 후 자동 삭제됩니다.</div>
 
 <div class="shots">
- <label class="shot" id="sA"><span class="ic">📷</span><span class="lb">포털 화면</span><span class="st" id="stA">찍기 / 선택</span><input type="file" accept="image/*" capture="environment" id="fA"></label>
- <label class="shot" id="sB"><span class="ic">📷</span><span class="lb">하이시스 화면</span><span class="st" id="stB">찍기 / 선택</span><input type="file" accept="image/*" capture="environment" id="fB"></label>
+ <div class="shot" id="sA"><span class="ic">📷</span><span class="lb">전산(포털)</span><span class="st" id="stA">틀 맞춰 촬영</span></div>
+ <div class="shot" id="sB"><span class="ic">📷</span><span class="lb">하이시스</span><span class="st" id="stB">틀 맞춰 촬영</span></div>
+</div>
+<div class="pick"><a id="fileA">📁 전산 파일선택</a><a id="fileB">📁 하이시스 파일선택</a></div>
+<input type="file" accept="image/*" id="fA" style="display:none"><input type="file" accept="image/*" id="fB" style="display:none">
+
+<div id="cam">
+ <video id="camv" playsinline muted></video>
+ <div class="camtag" id="camtag"></div>
+ <div class="ghint">문서를 <b>틀 안에 꽉 차게, 수평으로</b> 맞춰 촬영하세요</div>
+ <div class="camguide"><div class="gframe" id="gframe"></div></div>
+ <div class="camctl"><button id="camCancel">취소</button><button id="camShot" class="key">📷 촬영</button></div>
 </div>
 
 <div id="prog">⏳ 글자 인식 중… <span id="pct">0%</span></div>
@@ -102,6 +124,40 @@ function setShot(which,file){
 }
 $('fA').onchange=function(){ if(this.files[0])setShot('A',this.files[0]); };
 $('fB').onchange=function(){ if(this.files[0])setShot('B',this.files[0]); };
+$('fileA').onclick=function(e){ e.preventDefault(); $('fA').click(); };
+$('fileB').onclick=function(e){ e.preventDefault(); $('fB').click(); };
+
+// ── 카메라 틀 촬영 ──
+var camWhich=null, camStream=null;
+function sizeFrame(){ var v=$('camv'); var dw=v.clientWidth||window.innerWidth, dh=v.clientHeight||window.innerHeight;
+ var gw=dw*0.94, gh=gw*0.66; if(gh>dh*0.74){ gh=dh*0.74; gw=gh/0.66; if(gw>dw*0.96)gw=dw*0.96; }
+ var g=$('gframe'); g.style.width=Math.round(gw)+'px'; g.style.height=Math.round(gh)+'px'; }
+window.addEventListener('resize',function(){ if($('cam').classList.contains('show'))sizeFrame(); });
+function openCam(which){
+ camWhich=which;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ $('f'+which).click(); return; }
+ navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})
+  .then(function(st){ camStream=st; var v=$('camv'); v.srcObject=st; v.play();
+    $('camtag').textContent=(which==='A'?'전산(포털) 화면':'하이시스 화면');
+    $('cam').classList.add('show'); setTimeout(sizeFrame,120);
+  }).catch(function(){ toast('카메라를 열 수 없어 파일선택으로 엽니다'); $('f'+which).click(); });
+}
+function closeCam(){ $('cam').classList.remove('show'); if(camStream){ camStream.getTracks().forEach(function(t){t.stop();}); camStream=null; } }
+$('sA').onclick=function(){ openCam('A'); };
+$('sB').onclick=function(){ openCam('B'); };
+$('camCancel').onclick=closeCam;
+$('camShot').onclick=function(){
+ var v=$('camv'); if(!v.videoWidth){ toast('잠시 후 다시 눌러주세요'); return; }
+ var dw=v.clientWidth, dh=v.clientHeight, vw=v.videoWidth, vh=v.videoHeight;
+ var scale=Math.max(dw/vw, dh/vh), offX=(dw-vw*scale)/2, offY=(dh-vh*scale)/2;
+ var gr=$('gframe').getBoundingClientRect(), vr=v.getBoundingClientRect();
+ var sx=(gr.left-vr.left-offX)/scale, sy=(gr.top-vr.top-offY)/scale, sw=gr.width/scale, sh=gr.height/scale;
+ sx=Math.max(0,sx); sy=Math.max(0,sy); sw=Math.min(sw,vw-sx); sh=Math.min(sh,vh-sy);
+ var cv=document.createElement('canvas'); cv.width=Math.round(sw); cv.height=Math.round(sh);
+ cv.getContext('2d').drawImage(v, sx,sy,sw,sh, 0,0,cv.width,cv.height);
+ var which=camWhich;
+ cv.toBlob(function(blob){ if(blob){ try{blob.name='shot.jpg';}catch(e){} setShot(which,blob); } closeCam(); }, 'image/jpeg', 0.92);
+};
 
 function digits(s){return (s||'').replace(/[^0-9]/g,'');}
 function amountNear(t,keys){ for(var i=0;i<keys.length;i++){ var idx=t.indexOf(keys[i]); if(idx>=0){ var seg=t.slice(idx,idx+22); var m=seg.match(/([0-9][0-9,\.\s]{2,})/); if(m)return digits(m[1]); } } return ''; }
