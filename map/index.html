@@ -46,9 +46,9 @@
   #bar.show{display:block}
   body.ro #fab{display:none !important}
   #bar .nm{font-weight:800;font-size:14px;margin-bottom:9px;display:flex;align-items:center;gap:7px;word-break:break-word}
-  #bar .nm input{flex:1;font:inherit;font-size:14px;font-weight:700;background:#0f1420;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px}
+  #bar .nm input{flex:1;font:inherit;font-size:14px;font-weight:700;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px}
   #bar .btns{display:flex;gap:6px;flex-wrap:wrap}
-  #bar .btns button{flex:1;min-width:64px;font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:#0f1420;color:var(--ink);border-radius:10px;padding:10px 6px;cursor:pointer}
+  #bar .btns button{flex:1;min-width:64px;font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:10px 6px;cursor:pointer}
   #bar .btns .add{background:#166534;border-color:#166534;color:#fff}
   #bar .btns .del{background:#2a1418;border-color:#5b2330;color:#f87171}
   #bar .btns .close{background:transparent;border:0;color:var(--sub);flex:0 0 auto;min-width:0}
@@ -62,10 +62,10 @@
   .dsub{padding:0 16px;color:var(--sub);font-size:12px;line-height:1.5}
   .db{padding:10px 16px}
   label{display:block;font-size:11px;color:var(--sub);font-weight:700;margin:10px 0 4px}
-  input,textarea{width:100%;font:inherit;font-size:14px;background:#0f1420;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px}
+  input,textarea{width:100%;font:inherit;font-size:14px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px}
   textarea{min-height:54px;resize:vertical}
   .df{display:flex;gap:8px;padding:12px 16px 16px;flex-wrap:wrap}
-  .df button{font:inherit;font-weight:700;border-radius:9px;padding:11px 13px;cursor:pointer;border:1px solid var(--line);background:#0f1420;color:var(--ink)}
+  .df button{font:inherit;font-weight:700;border-radius:9px;padding:11px 13px;cursor:pointer;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
   .df .key{background:#2563eb;border-color:#2563eb;color:#fff;margin-left:auto}
   .menu button{display:flex;width:100%;text-align:left;gap:10px;align-items:center;font:inherit;font-size:14px;font-weight:600;
     background:transparent;border:0;border-top:1px solid var(--line);color:var(--ink);padding:14px 16px;cursor:pointer}
@@ -87,6 +87,8 @@
   #lock input{max-width:260px;text-align:center}
   #lock button{font:inherit;font-weight:800;background:#2563eb;color:#fff;border:0;border-radius:10px;padding:12px 24px;cursor:pointer}
   #banned{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
+  /* 맵: 전역 하단 컨트롤(홈/테마/식별)이 노드 편집바·FAB·범례와 겹치지 않게 상단으로 */
+  #hmhome,#themeBtn,#hmbar{top:calc(env(safe-area-inset-top) + 62px)!important;bottom:auto!important}
   #banned.show{display:flex}
   #banned h2{margin:0;font-size:19px;color:#fca5a5}#banned p{color:var(--sub);font-size:13px;margin:0;line-height:1.6}
 </style>
@@ -592,7 +594,7 @@
           h+='<div style="display:flex;align-items:center;gap:6px;margin:5px 0">'
             +'<span style="background:'+scol(n.status)+';color:#1f2937;font-size:10px;font-weight:800;border-radius:9px;padding:1px 7px;white-space:nowrap">'+esc(n.status)+'</span>'
             +'<span style="flex:1;min-width:0;font-size:11px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(esc(pathOf(n.id))||'(위치)')+'</span>'
-            +'<button data-foc="'+n.id+'" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:#0f1420;color:var(--ink);border-radius:8px;padding:5px 9px;cursor:pointer">보기</button>'
+            +'<button data-foc="'+n.id+'" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:8px;padding:5px 9px;cursor:pointer">보기</button>'
             +'<button data-del="'+n.id+'" style="font:inherit;font-size:12px;font-weight:700;border:1px solid #7f1d1d;background:#2a1113;color:#fca5a5;border-radius:8px;padding:5px 9px;cursor:pointer">삭제</button>'
             +'</div>';
         });
@@ -664,7 +666,7 @@
         h+='<div style="font-weight:800;margin:12px 0 6px">차단됨 ('+docBanned.length+')</div>';
         docBanned.forEach(function(x){ h+='<div style="display:flex;align-items:center;gap:8px;margin:5px 0;border:1px solid var(--line);border-radius:9px;padding:7px 9px">'
           +'<span style="flex:1;min-width:0;font-size:13px;color:var(--sub)">🚫 '+esc(x.name||x.id)+'</span>'
-          +'<button data-unban="'+esc(x.id)+'" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:#0f1420;color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer">해제</button></div>'; });
+          +'<button data-unban="'+esc(x.id)+'" style="font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer">해제</button></div>'; });
       }
       b.innerHTML=h;
       b.querySelectorAll('[data-ban]').forEach(function(btn){ btn.onclick=function(){ if(!confirm('“'+(btn.getAttribute('data-bn')||'이 사용자')+'”를 차단할까요? 해당 기기는 접근이 막힙니다.'))return; banClient(btn.getAttribute('data-ban'),btn.getAttribute('data-bn')); openPeople(); }; });
