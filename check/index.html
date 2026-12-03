@@ -62,13 +62,14 @@
 </style></head><body><div class="wrap">
 <h1>🔎 개통 대조 <span style="font-size:12px;color:var(--sub);font-weight:600">사진 OCR · 틀촬영 v2</span></h1>
 <p class="sub">전산(포털)·하이시스 화면을 <b>가이드 틀에 맞춰 촬영</b>하면, <b>모델명·일련번호·출고가·공시/추가지원금·유심번호·판가</b>를 뽑아 항목별로 맞춰봅니다. 인식이 애매하면 값을 직접 고쳐 비교하세요.</p>
-<div class="priv">🔒 사진·내용은 이 기기 안에서만 처리되고 서버로 안 나갑니다. 비교 후 자동 삭제됩니다.</div>
+<div class="priv">🔒 <b>틀 촬영은 기기·서버에 저장되지 않습니다</b> — 메모리에서만 읽어 대조 후 즉시 폐기(서버 전송 없음). 민감정보 보호를 위해 <b>개통서류는 틀 촬영을 권장</b>합니다.<br>⚠ 📁 파일로 고른 사진/스크린샷은 <b>기기에 그대로 남으니</b> 대조 후 직접 삭제하세요.</div>
 
 <div class="shots">
  <div class="shot" id="sA"><span class="ic">📷</span><span class="lb">전산(포털)</span><span class="st" id="stA">틀 맞춰 촬영</span></div>
  <div class="shot" id="sB"><span class="ic">📷</span><span class="lb">하이시스</span><span class="st" id="stB">틀 맞춰 촬영</span></div>
 </div>
-<div class="pick"><a id="fileA">📁 전산 파일선택</a><a id="fileB">📁 하이시스 파일선택</a></div>
+<div class="pick"><a id="fileA">📁 전산 파일</a><a id="fileB">📁 하이시스 파일</a></div>
+<div style="text-align:center;color:#c08462;font-size:10.5px;margin:-6px 0 12px">※ 파일(사진)은 기기에 남습니다 — 민감정보는 위의 <b>틀 촬영</b> 권장</div>
 <input type="file" accept="image/*" id="fA" style="display:none"><input type="file" accept="image/*" id="fB" style="display:none">
 
 <div id="cam">
@@ -124,8 +125,8 @@ function setShot(which,file){
  var im=document.createElement('img'); im.src=url; s.appendChild(im); s.classList.add('done'); st.textContent='✅ 촬영됨 · 다시 찍기'; st.style.color='#86efac';
  if(which==='A')imgA=file; else imgB=file;
 }
-$('fA').onchange=function(){ if(this.files[0])setShot('A',this.files[0]); };
-$('fB').onchange=function(){ if(this.files[0])setShot('B',this.files[0]); };
+$('fA').onchange=function(){ if(this.files[0]){ setShot('A',this.files[0]); toast('대조 후 이 사진은 기기에서 삭제하세요'); } };
+$('fB').onchange=function(){ if(this.files[0]){ setShot('B',this.files[0]); toast('대조 후 이 사진은 기기에서 삭제하세요'); } };
 $('fileA').onclick=function(e){ e.preventDefault(); $('fA').click(); };
 $('fileB').onclick=function(e){ e.preventDefault(); $('fB').click(); };
 
