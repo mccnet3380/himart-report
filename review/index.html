@@ -124,5 +124,5 @@ Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(
  ['agg','by','act'].forEach(function(t){ $('tab_'+t).style.display = (t===b.getAttribute('data-tab'))?'':'none'; });
 };});
 $('refresh').onclick=load;
-if(HM.gate()){ HM.bar(); load(); }
+if(HM.requireMCC()){ HM.bar(); load(); }
 </script></body></html>

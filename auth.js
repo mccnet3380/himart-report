@@ -47,6 +47,14 @@
   function logout(){ clr(); }
   function toLogin(){ var next=encodeURIComponent(location.pathname+location.search+location.hash); location.replace('../login/?next='+next); }
   function gate(){ if(!sess()){ toLogin(); return false; } return true; }
+  // MCC 내부 전용 페이지 보호: 미로그인→로그인, 로그인했지만 MCC 아님→차단 안내
+  function requireMCC(){
+    if(!sess()){ toLogin(); return false; }
+    var m=me(); if(m && m.isMCC) return true;
+    document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f1420;color:#e8edf5;font-family:-apple-system,\'Apple SD Gothic Neo\',sans-serif;text-align:center"><div style="max-width:300px;padding:24px"><div style="font-size:44px">🔒</div><h2 style="font-size:17px;margin:10px 0 6px">MCC 내부 전용</h2><p style="color:#8591a8;font-size:13px;line-height:1.6">면담 자료는 MCC 내부 계정만 열람할 수 있습니다.<br>('+esc(m?m.name:'')+' · 하이마트 계정)</p><p style="margin-top:14px"><a href="../hub/" style="color:#60a5fa;font-size:13px;text-decoration:none">← 허브로 돌아가기</a> &nbsp; <a href="#" id="hmre" style="color:#8591a8;font-size:13px;text-decoration:none">다른 계정으로 로그인</a></p></div></div>';
+    var re=document.getElementById('hmre'); if(re)re.onclick=function(ev){ev.preventDefault();logout();toLogin();};
+    return false;
+  }
   function bar(){
     var m=me(); if(!m||document.getElementById('hmbar'))return;
     var st=document.createElement('style');
@@ -57,5 +65,5 @@
     document.body.appendChild(d);
     document.getElementById('hmout').onclick=function(){ logout(); toLogin(); };
   }
-  window.HM={login:login,logout:logout,me:me,sees:sees,afetch:afetch,gate:gate,toLogin:toLogin,refresh:refresh,bar:bar,esc:esc,URL:URL,KEY:KEY};
+  window.HM={login:login,logout:logout,me:me,sees:sees,afetch:afetch,gate:gate,requireMCC:requireMCC,toLogin:toLogin,refresh:refresh,bar:bar,esc:esc,URL:URL,KEY:KEY};
 })();

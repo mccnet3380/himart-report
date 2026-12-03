@@ -255,7 +255,7 @@ var CORE=(function(){
 <script src="../auth.js"></script>
 <script>
 (function(){
- if(!HM.gate()) return;
+ if(!HM.requireMCC()) return;
  HM.bar();
  var g=function(i){return document.getElementById(i);};
  async function shareSave(){
