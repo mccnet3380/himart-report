@@ -53,7 +53,7 @@
    var arr=recs.slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);});
    if(q) arr=arr.filter(function(r){ return ((r.applicant||'')+' '+(r.salary||'')+' '+(r.team||'')+' '+(r.interviewer||'')).toLowerCase().indexOf(q)>=0; });
    if(!arr.length){ $('list').innerHTML='<div class="empty">'+(recs.length?'검색 결과가 없습니다.':'저장된 면접 기록이 없습니다. 면접평가서에서 ‘저장’을 누르면 모입니다.')+'</div>'; return; }
-   var isAdmin=HM.me()&&HM.me().isAdmin;
+   var isAdmin=HM.me()&&HM.me().isMCC;
    var h='';
    arr.forEach(function(r){
      h+='<div class="rec" data-id="'+r.id+'"><div class="hd"><span class="nm">'+e(r.applicant||'-')+'</span>'

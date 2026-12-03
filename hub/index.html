@@ -63,7 +63,7 @@
    // 로그인됨
    var tag,cls; if(!m.approved){tag='승인 대기';cls='wait';} else if(m.isMCC){tag='운영 · 관리자';cls='';} else if(m.isHimartMgr){tag='하이마트 · 관리자';cls='mg';} else {tag='하이마트 · 근무자';cls='wk';}
    h+='<div class="me"><div><div class="nm">👤 '+e(m.name)+'</div><div class="rl">'+e(m.email)+'</div></div><span class="badge '+cls+'">'+tag+'</span><span class="sp"></span>'
-      +(m.isAdmin?'<a class="mini adm" href="../admin/">👥 회원 승인</a>':'')+'<button id="out">로그아웃</button></div>';
+      +(m.isOwner?'<a class="mini adm" href="../admin/">👥 회원 승인</a>':'')+'<button id="out">로그아웃</button></div>';
 
    if(!m.approved){
      h+='<div class="wait"><div class="ic">⏳</div><h3>가입 승인 대기 중</h3><p>운영 관리자가 승인하면 권한에 맞는 도구가 열립니다.<br>승인 후 이 페이지를 새로고침하세요.</p></div>';

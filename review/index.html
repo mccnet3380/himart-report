@@ -102,7 +102,7 @@ function renderAct(){
  h+='<div class="card">';
  if(!acts.length) h+='<div class="empty">반영할 항목이 없습니다. 집계에서 📌로 올리거나 위에서 직접 추가하세요.</div>';
  else acts.slice().sort(function(a,b){return (a.done?1:0)-(b.done?1:0)||(b.ts||0)-(a.ts||0);}).forEach(function(it){
-  h+='<div class="rowline"><input type="checkbox" '+(it.done?'checked':'')+' data-done="'+it.id+'" style="width:18px;height:18px"><span class="txt '+(it.done?'done':'')+'">'+esc(it.content)+(it.source?'<div class="who">출처: '+esc(it.source)+'</div>':'')+'</span>'+((HM.me()&&HM.me().isAdmin)?'<button class="mini del" data-del="'+it.id+'">삭제</button>':'')+'</div>';
+  h+='<div class="rowline"><input type="checkbox" '+(it.done?'checked':'')+' data-done="'+it.id+'" style="width:18px;height:18px"><span class="txt '+(it.done?'done':'')+'">'+esc(it.content)+(it.source?'<div class="who">출처: '+esc(it.source)+'</div>':'')+'</span>'+((HM.me()&&HM.me().isMCC)?'<button class="mini del" data-del="'+it.id+'">삭제</button>':'')+'</div>';
  });
  h+='</div>';
  $('tab_act').innerHTML=h;

@@ -73,7 +73,8 @@
     return {email:s.email,uid:s.uid,name:(p&&p.name)||s.email.split('@')[0],
       scope:scope,role:role,approved:approved,
       isMCC:isMCC,isHimartMgr:isHimartMgr,isWorker:isWorker,
-      isAdmin:approved&&role==='admin',
+      isOwner:approved&&role==='owner',
+      isAdmin:approved&&(role==='admin'||role==='owner'),
       canInterview:isMCC||isHimartMgr};
   }
   function refreshProfile(){ return loadProfile().then(function(){ return me(); }); }
@@ -93,7 +94,7 @@
     if(!m.approved) return screen('가입 승인 대기','관리자 승인 후 이용할 수 있습니다.<br><span style="color:#5f6b80">('+esc(m.name)+')</span>','⏳');
     if(need==='mcc' && !m.isMCC) return screen('접근 권한 없음','이 자료는 운영 계정만 열람할 수 있습니다.');
     if(need==='interview' && !m.canInterview) return screen('관리자 전용','면접평가서는 관리자만 이용할 수 있습니다.');
-    if(need==='admin' && !m.isAdmin) return screen('관리자 전용','이 페이지는 운영 관리자만 접근할 수 있습니다.');
+    if(need==='admin' && !m.isOwner) return screen('접근 권한 없음','회원 승인은 운영 총괄 계정만 가능합니다.');
     return true;
   }
   function requireMCC(){ return guard('mcc'); }
@@ -118,6 +119,8 @@
   function setMember(uid,fields){ return afetch('/app_members?user_id=eq.'+uid,{method:'PATCH',prefer:'return=minimal',body:JSON.stringify(fields)}).then(function(r){return r.ok;}); }
   function delMember(uid){ return afetch('/app_members?user_id=eq.'+uid,{method:'DELETE',prefer:'return=minimal'}).then(function(r){return r.ok;}); }
 
+  // 뒤로가기(bfcache)로 이전 사용자 화면이 남는 것 방지: 복원 시 새로고침
+  try{ window.addEventListener('pageshow',function(ev){ if(ev.persisted) location.reload(); }); }catch(e){}
   window.HM={login:login,signup:signup,logout:logout,me:me,refreshProfile:refreshProfile,
     afetch:afetch,gate:requireApproved,requireMCC:requireMCC,requireInterview:requireInterview,requireAdmin:requireAdmin,
     toLogin:toLogin,refresh:refresh,bar:bar,esc:esc,
