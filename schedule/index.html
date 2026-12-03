@@ -1,5 +1,9 @@
 <!doctype html><html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="var(--soft)">
+<link rel="stylesheet" href="../theme.css">
+<script src="../theme.js"></script>
+
 <title>근무표 · 2026년 12월</title>
 <style>
  :root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--work:#22c55e;--off:#ef4444;--accent:#3b82f6}
@@ -25,7 +29,7 @@
  .kpi b{display:block;font-size:20px}.kpi span{font-size:11px;color:var(--sub)}
  .kpi.w b{color:var(--work)}.kpi.o b{color:var(--off)}
  .net{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
- .net .n{background:#0f1420;border:1px solid var(--line);border-radius:10px;padding:9px;text-align:center;font-size:12px}
+ .net .n{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px;text-align:center;font-size:12px}
  .net .n b{font-size:15px}
  .mgroff{background:#241a10;border:1px solid #6b4e12;border-radius:10px;padding:9px 11px;font-size:12.5px;margin-bottom:10px}
  .mgroff.none{background:#0e2a1a;border-color:#1f5f3a;color:#86efac}
@@ -106,7 +110,7 @@ function renderDay(sel){
 function renderGrid(){
   var dates=DATA.dates, people=DATA.people.filter(active);
   var h='<div class="gwrap"><table><thead><tr><th class="nm">성명</th>'
-    + dates.map(function(d){ var w=wd(d),we=(w===0||w===6); return '<th class="'+(we?'we':'')+'">'+(+d.split('-')[2])+'<br><span style="font-weight:400;color:#8591a8">'+WD[w]+'</span></th>'; }).join('')
+    + dates.map(function(d){ var w=wd(d),we=(w===0||w===6); return '<th class="'+(we?'we':'')+'">'+(+d.split('-')[2])+'<br><span style="font-weight:400;color:var(--sub)">'+WD[w]+'</span></th>'; }).join('')
     + '</tr></thead><tbody>';
   people.forEach(function(p){
     h+='<tr><td class="nm">'+e(p.name)+netBadge(p)+'</td>'

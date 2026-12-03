@@ -1,0 +1,15 @@
+/* 공용 라이트/다크 팔레트 — 각 페이지 :root 변수를 덮어씀(속성선택자 우선) */
+:root[data-theme="dark"]{
+  --bg:#0f1420; --panel:#171d2b; --line:#2a3447; --ink:#e8edf5; --sub:#8591a8;
+  --input:#0b0f17; --soft:#0f1420;
+}
+:root[data-theme="light"]{
+  --bg:#eef1f6; --panel:#ffffff; --line:#d7dde8; --ink:#1b2230; --sub:#5c6676;
+  --input:#f2f5fa; --soft:#e9edf4;
+}
+
+/* 공동 로고: 다크=흰색 / 라이트=네이비 */
+.brand .sf .l{display:none}
+.brand .sf .d{display:block}
+:root[data-theme="light"] .brand .sf .d{display:none}
+:root[data-theme="light"] .brand .sf .l{display:block}
