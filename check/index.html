@@ -55,7 +55,7 @@
  .ghint{position:absolute;top:calc(env(safe-area-inset-top) + 44px);left:0;right:0;text-align:center;color:#dbeafe;font-weight:700;font-size:12.5px;text-shadow:0 1px 3px #000;padding:0 20px}
  .cammsg{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#fde68a;font-weight:700;font-size:13px;padding:0 24px;z-index:2;text-shadow:0 1px 4px #000;pointer-events:none;white-space:pre-line}
  .camguide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
- .gframe{width:94vw;height:62vw;max-width:96vw;max-height:72vh;border:3px dashed #fff;border-radius:12px;box-shadow:0 0 0 3000px rgba(0,0,0,.5)}
+ .gframe{position:absolute;top:calc(env(safe-area-inset-top) + 72px);bottom:calc(env(safe-area-inset-bottom) + 92px);left:2vw;right:2vw;border:3px dashed #fff;border-radius:12px;box-shadow:0 0 0 3000px rgba(0,0,0,.5)}
  .camctl{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 22px);left:0;right:0;display:flex;gap:12px;justify-content:center;padding:0 16px}
  .camctl button{font:inherit;font-weight:800;font-size:15px;border-radius:14px;padding:15px 24px;border:1px solid #ffffff55;background:#00000088;color:#fff;cursor:pointer}
  .camctl button.key{background:#3b82f6;border-color:#3b82f6;flex:0 0 auto;min-width:120px}
@@ -135,9 +135,6 @@ var camWhich=null, camStream=null;
 function openCam(which){
  camWhich=which;
  $('camtag').textContent=(which==='A'?'전산(포털) 화면 · 가로':'하이시스 화면 · 세로');
- var g=$('gframe');
- if(which==='A'){ g.style.width='96vw'; g.style.maxWidth='96vw'; g.style.height='min(62vw,84vh)'; g.style.maxHeight='84vh'; }
- else { g.style.width='min(96vw,64vh)'; g.style.maxWidth='96vw'; g.style.height='min(134vw,88vh)'; g.style.maxHeight='88vh'; }
  $('cammsg').textContent='';
  $('cam').classList.add('show');   // 틀을 항상 먼저 띄움(카메라 실패해도 유지)
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ $('cammsg').textContent='이 브라우저는 실시간 카메라를 지원하지 않습니다.\n아래 「📁 파일」로 사진을 선택하세요.'; return; }
@@ -204,19 +201,27 @@ function compare(){ var bad=[],warn=[],okc=0;
 }
 FIELDS.forEach(function(f){ $('a_'+f.k).addEventListener('input',compare); $('b_'+f.k).addEventListener('input',compare); });
 
-async function ocr(file){ var w=await Tesseract.createWorker(['kor','eng']); var r=await w.recognize(file); await w.terminate(); return r.data.text; }
+var worker=null;
+function lbl(s){ s=(s||'').toLowerCase(); if(s.indexOf('traineddata')>=0||s.indexOf('lang')>=0)return '언어데이터 받는 중'; if(s.indexOf('recogniz')>=0)return '글자 인식 중'; if(s.indexOf('initial')>=0||s.indexOf('api')>=0)return '준비 중'; if(s.indexOf('core')>=0||s.indexOf('wasm')>=0)return '엔진 로딩 중'; return '처리 중'; }
+async function getWorker(){ if(worker)return worker;
+ worker=await Tesseract.createWorker(['kor','eng'],1,{ logger:function(m){ if(m&&m.status){ var pr=(m.progress!=null)?Math.round(m.progress*100):0; $('pct').textContent=lbl(m.status)+' '+pr+'%'; } } });
+ return worker; }
+async function ocr(file){ var w=await getWorker(); var r=await w.recognize(file); return r.data.text; }
+function withTimeout(pr,ms,msg){ return Promise.race([pr, new Promise(function(_,rej){ setTimeout(function(){ rej(new Error(msg)); }, ms); })]); }
 $('run').onclick=async function(){
- if(!imgA){ toast('왼쪽 「포털 화면」 사진을 먼저 찍어주세요'); return; }
- if(!imgB){ toast('오른쪽 「하이시스 화면」 사진을 찍어주세요'); return; }
- $('run').disabled=true; $('prog').classList.add('show'); $('pct').textContent='0%';
+ if(!imgA){ toast('「전산(포털)」 사진을 먼저 올려주세요'); return; }
+ if(!imgB){ toast('「하이시스」 사진을 올려주세요'); return; }
+ if(typeof Tesseract==='undefined'){ toast('OCR 엔진을 불러오지 못했습니다 — 네트워크(폐쇄망) 확인'); return; }
+ $('run').disabled=true; $('prog').classList.add('show'); $('pct').textContent='엔진 준비 중…';
  try{
-  // 간단 진행 표시
-  var p=0,iv=setInterval(function(){ p=Math.min(p+7,92); $('pct').textContent=p+'%'; },500);
-  var tA=await ocr(imgA); var tB=await ocr(imgB); clearInterval(iv); $('pct').textContent='100%';
-  $('rawA').textContent='[포털]\n'+tA; $('rawB').textContent='[하이시스]\n'+tB;
+  var tA=await withTimeout(ocr(imgA),180000,'시간 초과 — 엔진/언어데이터 다운로드가 막혔을 수 있습니다(폐쇄망)');
+  $('pct').textContent='하이시스 인식 중…';
+  var tB=await withTimeout(ocr(imgB),180000,'시간 초과 — 다시 시도해 주세요');
+  $('pct').textContent='완료';
+  $('rawA').textContent='[전산]\n'+tA; $('rawB').textContent='[하이시스]\n'+tB;
   fill('a',extract(tA)); fill('b',extract(tB));
   $('resCard').style.display=''; compare(); scheduleWipe();
- }catch(e){ toast('인식 실패 — 더 선명하게 다시 찍어주세요'); }
+ }catch(e){ toast(e.message||'인식 실패 — 더 선명하게 다시 찍어주세요'); }
  $('prog').classList.remove('show'); $('run').disabled=false;
 };
 function scheduleWipe(){ clearTimeout(wipeTimer); var left=60;
