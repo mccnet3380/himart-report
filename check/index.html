@@ -133,7 +133,10 @@ $('fileB').onclick=function(e){ e.preventDefault(); $('fB').click(); };
 var camWhich=null, camStream=null;
 function openCam(which){
  camWhich=which;
- $('camtag').textContent=(which==='A'?'전산(포털) 화면':'하이시스 화면');
+ $('camtag').textContent=(which==='A'?'전산(포털) 화면 · 가로':'하이시스 화면 · 세로');
+ var g=$('gframe');
+ if(which==='A'){ g.style.width='96vw'; g.style.maxWidth='96vw'; g.style.height='min(62vw,84vh)'; g.style.maxHeight='84vh'; }
+ else { g.style.width='min(96vw,64vh)'; g.style.maxWidth='96vw'; g.style.height='min(134vw,88vh)'; g.style.maxHeight='88vh'; }
  $('cammsg').textContent='';
  $('cam').classList.add('show');   // 틀을 항상 먼저 띄움(카메라 실패해도 유지)
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ $('cammsg').textContent='이 브라우저는 실시간 카메라를 지원하지 않습니다.\n아래 「📁 파일」로 사진을 선택하세요.'; return; }
