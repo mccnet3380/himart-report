@@ -91,8 +91,8 @@
     if(!sess()){ toLogin(); return false; }
     var m=me();
     if(!m.approved) return screen('가입 승인 대기','관리자 승인 후 이용할 수 있습니다.<br><span style="color:#5f6b80">('+esc(m.name)+')</span>','⏳');
-    if(need==='mcc' && !m.isMCC) return screen('MCC 내부 전용','면담 자료는 MCC 내부 계정만 열람할 수 있습니다.');
-    if(need==='interview' && !m.canInterview) return screen('관리자 전용','면접평가서는 MCC·관리자만 이용할 수 있습니다.');
+    if(need==='mcc' && !m.isMCC) return screen('접근 권한 없음','이 자료는 운영 계정만 열람할 수 있습니다.');
+    if(need==='interview' && !m.canInterview) return screen('관리자 전용','면접평가서는 관리자만 이용할 수 있습니다.');
     if(need==='admin' && !m.isAdmin) return screen('관리자 전용','이 페이지는 운영 관리자만 접근할 수 있습니다.');
     return true;
   }
@@ -107,7 +107,7 @@
     st.textContent='#hmbar{position:fixed;top:8px;right:8px;z-index:99999;display:flex;align-items:center;gap:8px;background:rgba(18,24,38,.94);color:#e8edf5;border:1px solid #2a3447;border-radius:999px;padding:5px 7px 5px 12px;font:600 12px/1 -apple-system,"Apple SD Gothic Neo",sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.28)}#hmbar b{font-weight:800}#hmbar button{font:inherit;font-weight:700;border:0;background:#2b3550;color:#fff;border-radius:999px;padding:5px 11px;cursor:pointer}@media print{#hmbar{display:none!important}}';
     document.head.appendChild(st);
     var d=document.createElement('div'); d.id='hmbar';
-    var tag=m.isMCC?'MCC':(m.isHimartMgr?'하이마트 관리자':'하이마트 근무자');
+    var tag=m.isMCC?'운영':(m.isHimartMgr?'하이마트 관리자':'하이마트 근무자');
     d.innerHTML='<span>👤 <b>'+esc(m.name)+'</b> · '+tag+'</span><button id="hmout">로그아웃</button>';
     document.body.appendChild(d);
     document.getElementById('hmout').onclick=function(){ logout(); toLogin(); };

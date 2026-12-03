@@ -43,7 +43,7 @@
 <script src="../auth.js"></script>
 <script>
  var e=HM.esc;
- function card(href,ic,tt,ds,cls){ return '<a class="btn '+(cls||'')+'" href="'+href+'"><span class="ic">'+ic+'</span><span class="tt">'+tt+'</span><span class="ds">'+ds+'</span></a>'; }
+ function card(href,ic,tt,ds,cls){ return '<a class="btn '+(cls||'')+'" href="'+href+'"><span class="ic">'+ic+'</span><span class="tt">'+tt+'</span>'+(ds?'<span class="ds">'+ds+'</span>':'')+'</a>'; }
  function lockCard(next,ic,tt,ds){ return '<a class="btn lock" href="../login/?next='+encodeURIComponent(next)+'"><span class="ic">🔒</span><span class="tt">'+tt+'</span><span class="ds">로그인 후 이용 · '+ds+'</span></a>'; }
  function sec(t){ return '<div class="sec">'+t+'</div>'; }
  function common(m){ var h=sec('🧰 공통 도구')+'<div class="grid">'
@@ -54,16 +54,9 @@
 
  function render(){
    var m=HM.me(), h='';
-   if(!m){
-     h+='<a class="cta" href="../login/?next='+encodeURIComponent('../hub/')+'"><span class="ic">🔐</span><span><span class="tt">로그인</span><div class="ds">관리자 승인 계정으로 로그인</div></span></a>';
-     h+='<a class="cta alt" href="../signup/"><span class="ic">✍️</span><span><span class="tt">회원가입 신청</span><div class="ds">원하는 아이디로 가입 → 관리자 승인 후 이용</div></span></a>';
-     h+=sec('🧠 업무 아이디어 · <span style="color:#8591a8">MCC</span>')+'<div class="grid">'+card('../map/#d=mccwork','🧠','업무 아이디어 맵','MCC·원모바일·하이마트 업무 가지치기','accent wide')+'</div>';
-     h+=sec('🗣️ 상담사 면담 · <span style="color:#8591a8">MCC · 로그인</span>')+'<div class="grid">'+lockCard('../meeting/','📝','미팅 기록지','면담 기록')+lockCard('../review/','📊','면담 집계','건의 집계')+'</div>';
-     h+=common(null);
-     document.getElementById('app').innerHTML=h; wire(); return;
-   }
+   if(!m){ HM.toLogin(); return; }
    // 로그인됨
-   var tag,cls; if(!m.approved){tag='승인 대기';cls='wait';} else if(m.isMCC){tag='MCC · '+(m.isAdmin?'관리자':'내부');cls='';} else if(m.isHimartMgr){tag='하이마트 · 관리자';cls='mg';} else {tag='하이마트 · 근무자';cls='wk';}
+   var tag,cls; if(!m.approved){tag='승인 대기';cls='wait';} else if(m.isMCC){tag='운영 · 관리자';cls='';} else if(m.isHimartMgr){tag='하이마트 · 관리자';cls='mg';} else {tag='하이마트 · 근무자';cls='wk';}
    h+='<div class="me"><div><div class="nm">👤 '+e(m.name)+'</div><div class="rl">'+e(m.email)+'</div></div><span class="badge '+cls+'">'+tag+'</span><span class="sp"></span>'
       +(m.isAdmin?'<a class="mini adm" href="../admin/">👥 회원 승인</a>':'')+'<button id="out">로그아웃</button></div>';
 
@@ -72,7 +65,7 @@
      document.getElementById('app').innerHTML=h; wire(); return;
    }
    if(m.isMCC){
-     h+=sec('🧠 업무 아이디어')+'<div class="grid">'+card('../map/#d=mccwork','🧠','업무 아이디어 맵','MCC·원모바일·하이마트 업무 가지치기 · 우선순위·상태','accent wide')+'</div>';
+     h+='<div class="grid" style="margin-top:14px">'+card('../map/#d=mccwork','🧠','마인드맵','','accent wide')+'</div>';
      h+=sec('🗣️ 상담사 면담')+'<div class="grid">'+card('../meeting/','📝','미팅 기록지','상담사별 점수·건의·불편 기록 + 공유 저장')+card('../review/','📊','면담 집계·관리','중복 건의 추출 · 상담사별 내역 · 꼭 반영 · 삭제')+'</div>';
    }
    if(m.canInterview){
@@ -85,10 +78,11 @@
  }
  function wire(){
    Array.prototype.forEach.call(document.querySelectorAll('#app a[href^="http"]'),function(a){ a.target='_blank'; a.rel='noopener'; });
-   var o=document.getElementById('out'); if(o)o.onclick=function(){ HM.logout(); render(); };
+   var o=document.getElementById('out'); if(o)o.onclick=function(){ HM.logout(); location.replace('../login/'); };
  }
 
  // 로그인 상태면 최신 승인/권한 반영 후 렌더
- if(HM.me()){ HM.refreshProfile().then(render).catch(render); } else { render(); }
+ // 비로그인 → 바로 로그인 페이지로 (허브 비노출)
+ if(HM.me()){ HM.refreshProfile().then(render).catch(render); } else { HM.toLogin(); }
 </script>
 </body></html>

@@ -27,7 +27,7 @@
  .hint{color:var(--sub);font-size:11.5px;margin-top:2px}
 </style></head><body><div class="wrap">
 <div class="top"><h1>👥 회원 승인 · 권한</h1><a class="home" href="../hub/">← 허브</a></div>
-<p class="sub">가입 신청을 승인하고 소속(MCC/하이마트)·권한(관리자/근무자)을 지정합니다.</p>
+<p class="sub">가입 신청을 승인하고 소속(운영/하이마트)·권한(관리자/근무자)을 지정합니다.</p>
 <div id="list"><p class="sub">불러오는 중…</p></div>
 </div>
 <script src="../auth.js"></script>
@@ -35,7 +35,7 @@
  var e=HM.esc, $=function(i){return document.getElementById(i);};
  function esc(s){return e(s);}
  function roleOpts(scope,role){
-   var opts = scope==='mcc' ? [['admin','MCC 관리자(전체)']] : [['manager','하이마트 관리자'],['worker','하이마트 근무자']];
+   var opts = scope==='mcc' ? [['admin','운영 관리자(전체)']] : [['manager','하이마트 관리자'],['worker','하이마트 근무자']];
    return opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===role?' selected':'')+'>'+o[1]+'</option>';}).join('');
  }
  function rowHtml(u){
@@ -47,7 +47,7 @@
    h+='<div class="ctl">'
       +'<select class="sc">'
       +'<option value="himart"'+(scope==='himart'?' selected':'')+'>하이마트</option>'
-      +'<option value="mcc"'+(scope==='mcc'?' selected':'')+'>MCC</option>'
+      +'<option value="mcc"'+(scope==='mcc'?' selected':'')+'>운영(전체)</option>'
       +'</select>'
       +'<select class="rl">'+roleOpts(scope,role)+'</select>'
       +'<button class="ok act" data-approve="1">'+(u.approved?'권한 저장':'승인')+'</button>'

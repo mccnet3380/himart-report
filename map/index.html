@@ -206,6 +206,8 @@
 {
   var $=function(i){return document.getElementById(i);};
   function hmMCC(){ return !!(window.HM && HM.me() && HM.me().isMCC); }
+  if(!window.HM || !HM.requireMCC()){ throw new Error('MCC 로그인이 필요합니다'); }
+  HM.bar();
   // ── Supabase ──
   var SB_URL='https://ptzvdrwltjedayjigaei.supabase.co';
   var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB0enZkcndsdGplZGF5amlnYWVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1NjUwMzEsImV4cCI6MjEwODE0MTAzMX0.9kvvSaD09e3x__V_ngYrGIV7IaXSFrA5UMCQXtBKT7o';

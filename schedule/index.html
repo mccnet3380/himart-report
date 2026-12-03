@@ -170,7 +170,7 @@ function wireUpload(){
       bt.disabled=true; bt.textContent='저장 중…';
       saveRoster(parsed).then(function(r){ bt.disabled=false; bt.textContent='⬆ 엑셀 업로드';
         if(r.ok){ DATA=parsed; setTitle(); show(curTab); alert('근무표가 업데이트되었습니다.'); }
-        else alert('저장 실패 — 업로드는 MCC·관리자만 가능합니다.'); });
+        else alert('저장 실패 — 업로드 권한이 없습니다(관리자 전용).'); });
     }catch(err){ alert('엑셀을 읽지 못했습니다: '+err.message); } };
     rd.readAsArrayBuffer(f); ev.target.value='';
   };
