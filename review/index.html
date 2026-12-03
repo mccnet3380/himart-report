@@ -93,6 +93,7 @@ function renderBy(){
    if(c) bd+='케어: '+c[0]+'\n';
    var noteTxt=Object.keys(notes).map(function(k){return notes[k];}).filter(Boolean).join('\n');
    if(noteTxt) bd+='메모: '+noteTxt+'\n';
+   if(r.answers&&r.answers.length) bd+='주관식:\n'+r.answers.map(function(a){return ' · '+a.q+': '+a.a;}).join('\n')+'\n';
    if(r.issues&&r.issues.length) bd+='건의·불편:\n - '+r.issues.map(function(i){return i.text;}).join('\n - ');
    h+='<div class="mrec"><div class="hd"><span>'+(r.date||'(날짜없음)')+' <span style="color:var(--sub)">· 면담자 '+esc(r.interviewer||'-')+'</span></span>'+(c?'<span class="pill '+c[1]+'">'+c[0]+'</span>':'')+'</div><div class="bd">'+esc(bd||'(상세 없음)')+'</div></div>';
   });
