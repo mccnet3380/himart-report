@@ -187,7 +187,7 @@ var CORE=(function(){
   function ensureSession(cb){
     if(!window.HM){ cb&&cb(); return; }
     if(HM.me()){ cb&&cb(); return; }
-    HM.login('himart','111111').then(function(){ cb&&cb(); }, function(){ cb&&cb(); });
+    HM.login('12345','111111').then(function(){ cb&&cb(); }, function(){ cb&&cb(); });
   }
   // ───── 서버 누적 동기화 (공유: 어느 기기/날짜든 누적 이어짐) ─────
   function pullServer(cb){
