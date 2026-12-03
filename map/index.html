@@ -201,9 +201,11 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="../auth.js"></script>
 <script>
 {
   var $=function(i){return document.getElementById(i);};
+  function hmMCC(){ return !!(window.HM && HM.me() && HM.me().isMCC); }
   // ── Supabase ──
   var SB_URL='https://ptzvdrwltjedayjigaei.supabase.co';
   var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB0enZkcndsdGplZGF5amlnYWVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1NjUwMzEsImV4cCI6MjEwODE0MTAzMX0.9kvvSaD09e3x__V_ngYrGIV7IaXSFrA5UMCQXtBKT7o';
@@ -295,7 +297,8 @@
     if(row){
       pw=row.pw||'';
       docAdmin=row.admin||''; syncAdmin(); docBanned=row.banned||[]; amBannedCheck();
-      if(pw){ unlocked=false; showLock(); }
+      if(hmMCC()){ adminMode=true; roleBadge(); }          // 로그인(MCC)이면 관리자·잠금 해제
+      if(pw && !hmMCC()){ unlocked=false; showLock(); } else { unlocked=true; }
       data=dedupe(row.data); lastTs=+new Date(row.updated_at||0);
       if(row.title) setName(row.title);
       cacheSave(); setSync('동기화됨','on');
