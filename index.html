@@ -183,15 +183,11 @@ var CORE=(function(){
   var state=load(); state.days=state.days||{};
   function load(){ try{ return JSON.parse(localStorage.getItem(STORE)||'{}')||{}; }catch(e){ return {}; } }
   function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
-  // 로그인 필요(서버 누적 저장용) — 세션은 유지되어 매번은 아님. (루트 경로 기준)
-  if(window.HM){
-    var _me=HM.me();
-    if(!_me){ location.replace('login/?next='+encodeURIComponent(location.pathname)); return; }
-    if(!_me.approved){ document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;color:#555;text-align:center;padding:24px">가입 승인 후 이용할 수 있습니다.<br>('+(_me.name||'')+')</div>'; return; }
-    var _bs=document.createElement('style'); _bs.textContent='#rhome,#rout{position:fixed;bottom:12px;z-index:99999;height:42px;border-radius:999px;border:1px solid #d0d5dd;background:#fff;color:#1c2230;font:600 13px/1 sans-serif;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 2px 12px rgba(0,0,0,.15)}#rhome{left:12px;width:42px;font-size:18px}#rout{right:12px;padding:0 14px;cursor:pointer}@media print{#rhome,#rout{display:none}}';
-    document.head.appendChild(_bs);
-    var _h=document.createElement('a'); _h.id='rhome'; _h.href='hub/'; _h.title='허브'; _h.textContent='🏠'; document.body.appendChild(_h);
-    var _o=document.createElement('button'); _o.id='rout'; _o.textContent='로그아웃'; _o.onclick=function(){ HM.logout(); location.replace('login/'); }; document.body.appendChild(_o);
+  // 실적 전용 공용 계정으로 조용히 자동 로그인(로그인 화면 없음). 이 계정은 마감실적(_actuals)만 접근 가능
+  function ensureSession(cb){
+    if(!window.HM){ cb&&cb(); return; }
+    if(HM.me()){ cb&&cb(); return; }
+    HM.login('himart','111111').then(function(){ cb&&cb(); }, function(){ cb&&cb(); });
   }
   // ───── 서버 누적 동기화 (공유: 어느 기기/날짜든 누적 이어짐) ─────
   function pullServer(cb){
@@ -217,7 +213,7 @@ var CORE=(function(){
       }).catch(function(){});
     },500);
   }
-  function serverRefresh(){ pullServer(function(){ if(typeof render==='function') render(); }); }
+  function serverRefresh(){ ensureSession(function(){ pullServer(function(){ if(typeof render==='function') render(); }); }); }
   function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
   function D(){ return $('date').value; }
   var COL={'SKT':'#2563eb','KT':'#ef4444','LGU+':'#db2777','유선':'#8b5cf6'};
@@ -373,7 +369,7 @@ var CORE=(function(){
   };
   $('copy').onclick=function(){ copyText($('out').textContent); };
   $('copyReq').onclick=function(){ copyText(CORE.request(mode,D())); };
-  pullServer(function(){ dayCheck(); fill(); });
+  ensureSession(function(){ pullServer(function(){ dayCheck(); fill(); }); });
   $('copyImg').onclick=function(){
     var fail=function(){ toast('복사가 안 되는 환경입니다 — 위 이미지를 길게 눌러(PC는 우클릭) 「이미지 복사」를 누르세요'); };
     if(!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write)){ fail(); return; }
