@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#0f1420">
 <link rel="stylesheet" href="../theme.css?v=4">
 <script src="../theme.js?v=4"></script>
-<script src="../auth.js?v=4"></script>
+<script src="../auth.js?v=5"></script>
 
 <title>개통 대조 · 사진 OCR</title>
 <style>
@@ -93,7 +93,11 @@
  <button class="key" id="run">대조하기</button>
  <button id="clear">초기화</button>
 </div>
-<div style="text-align:center;margin-top:10px"><a href="#" id="toggleRaw" style="color:var(--sub);font-size:11.5px">인식된 원문 보기</a></div>
+<div style="text-align:center;margin-top:10px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap">
+ <a href="#" id="toggleRaw" style="color:var(--sub);font-size:11.5px">인식된 원문 보기</a>
+ <a href="#" id="report" style="color:#f0a36b;font-size:11.5px">🚩 오류·수정 신고</a>
+ <a href="../help/" style="color:#93b7e8;font-size:11.5px">📖 사용법·오류 대처</a>
+</div>
 <div class="raw" id="rawA"></div><div class="raw" id="rawB"></div>
 
 </div><div class="toast" id="toast"></div>
@@ -197,7 +201,7 @@ function compare(){ var bad=[],warn=[],okc=0;
  else if(warn.length>0){v.className='bad';v.style.background='#241a10';v.style.borderColor='#6b4e12';v.style.color='#fcd34d';v.innerHTML='⚠ 확인 필요<small>미인식: '+warn.join(', ')+' — 직접 입력해 맞춰보세요</small>';}
  else if(okc>0){v.className='ok';v.style.background='';v.style.borderColor='';v.style.color='';v.innerHTML='✅ 전체 일치<small>'+okc+'개 항목 동일</small>';}
  else{v.className='';v.style.display='none';}
- return bad;
+ return {bad:bad,warn:warn,ok:okc};
 }
 FIELDS.forEach(function(f){ $('a_'+f.k).addEventListener('input',compare); $('b_'+f.k).addEventListener('input',compare); });
 
@@ -245,8 +249,13 @@ $('run').onclick=async function(){
   $('pct').textContent='완료';
   $('rawA').textContent='[전산]\n'+tA; $('rawB').textContent='[하이시스]\n'+tB;
   fill('a',extract(tA)); fill('b',extract(tB));
-  $('resCard').style.display=''; compare(); scheduleWipe();
- }catch(e){ toast(e.message||'인식 실패 — 더 선명하게 다시 찍어주세요'); }
+  $('resCard').style.display=''; var rs=compare(); scheduleWipe();
+  try{ if(window.HM&&HM.log){
+    if(rs.bad.length) HM.log('불일치','불일치 '+rs.bad.length+'건: '+rs.bad.join(', ')+(rs.warn.length?' / 미인식: '+rs.warn.join(', '):''),'check');
+    else if(rs.warn.length) HM.log('미인식','미인식 항목: '+rs.warn.join(', '),'check');
+  } }catch(_){}
+ }catch(e){ try{ if(window.HM&&HM.log) HM.log('인식실패',e.message||'OCR 실패','check'); }catch(_){}
+   toast(e.message||'인식 실패 — 더 선명하게 다시 찍어주세요'); }
  $('prog').classList.remove('show'); $('run').disabled=false;
 };
 function scheduleWipe(){ clearTimeout(wipeTimer); var left=60;
@@ -265,6 +274,12 @@ $('clear').onclick=wipeAll;
 // 탭을 벗어나면(백그라운드) 즉시 삭제
 document.addEventListener('visibilitychange',function(){ if(document.hidden) wipeAll(); });
 $('toggleRaw').onclick=function(e){ e.preventDefault(); var show=$('rawA').style.display==='none'; $('rawA').style.display=show?'block':'none'; $('rawB').style.display=show?'block':'none'; };
+$('report').onclick=function(e){ e.preventDefault();
+ var msg=prompt('어떤 오류였나요? 무엇을 수정하면 좋을지 적어주세요.\n(예: 공시지원금이 자꾸 안 잡힘 / 틀이 작음 / 특정 화면에서 느림)');
+ if(msg==null) return; msg=msg.trim(); if(!msg){ toast('내용을 입력해주세요'); return; }
+ if(!(window.HM&&HM.me())){ toast('로그인 후 신고할 수 있습니다'); return; }
+ HM.log('신고',msg,'check').then(function(ok){ toast(ok?'신고가 기록되었습니다 — 감사합니다':'기록 실패 — 네트워크 확인'); });
+};
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1900);}
 // 테스트 훅
 window.__extract=extract; window.__fillCompare=function(a,b){ fill('a',extract(a)); fill('b',extract(b)); $('resCard').style.display=''; return compare(); };

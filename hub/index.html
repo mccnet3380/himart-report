@@ -54,7 +54,7 @@
 <div id="app"><p class="sub">불러오는 중…</p></div>
 <p class="sub" style="margin-top:24px;text-align:center">SF오프라인 개통센터 · 운영 도구 모음</p>
 </div>
-<script src="../auth.js?v=4"></script>
+<script src="../auth.js?v=5"></script>
 <script>
  var e=HM.esc;
  function card(href,ic,tt,ds,cls){ return '<a class="btn '+(cls||'')+'" href="'+href+'"><span class="ic">'+ic+'</span><span class="tt">'+tt+'</span>'+(ds?'<span class="ds">'+ds+'</span>':'')+'</a>'; }
@@ -64,6 +64,7 @@
      +card('../check/','🔎','개통 대조','포털 vs 하이시스 사진 OCR 검증');
    h+= m ? card('../schedule/','📅','근무표','2026년 12월 · 일자별·전체표 · 망별/관리자')
          : lockCard('../schedule/','📅','근무표','근무/휴무 일정');
+   h+= card('../help/','📖','도움말·가이드','촬영법 · 오류 대처 · 항목 설명','wide');
    return h+'</div>'; }
 
  function render(){
@@ -84,6 +85,10 @@
        +card('../interviews/','🗂','면접 기록','저장된 평가 모아보기 · 검색')+'</div>';
    }
    h+=common(m);
+   if(m.isOwner){
+     h+=sec('🛠 총괄 전용')+'<div class="grid">'
+       +card('../logs/','🧾','오류·신고 로그','자동 오류 · 사용자 신고 기록 (총괄만)','wide')+'</div>';
+   }
    document.getElementById('app').innerHTML=h; wire();
  }
  function wire(){

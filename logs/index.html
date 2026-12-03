@@ -1,0 +1,83 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1420">
+<link rel="stylesheet" href="../theme.css?v=4">
+<script src="../theme.js?v=4"></script>
+<title>오류·신고 로그</title>
+<style>
+ :root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--input:#0b0f17;--accent:#3b82f6}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:15px}
+ .wrap{max-width:760px;margin:0 auto;padding:14px 14px 72px}
+ h1{font-size:18px;margin:4px 0 2px}
+ .sub{color:var(--sub);font-size:12px;margin:0 0 12px}
+ .bar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+ .bar input{flex:1;min-width:150px;background:var(--input);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:13.5px}
+ .rf{font:inherit;font-size:12px;color:var(--sub);background:none;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer}
+ .chips{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+ .chip{font:inherit;font-size:12px;font-weight:700;color:var(--sub);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer}
+ .chip.on{background:#1e293b;color:#fff;border-color:#3b5172}
+ .rec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:9px;display:flex;gap:10px;align-items:flex-start}
+ .rec .ev{font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;white-space:nowrap;flex-shrink:0}
+ .ev.sin{background:#3a2a16;color:#f0a36b}
+ .ev.bul{background:#3a1a1e;color:#fca5a5}
+ .ev.mi{background:#2a2410;color:#fcd34d}
+ .ev.err{background:#262c38;color:#9fb0c7}
+ .rec .bd{flex:1;min-width:0}
+ .rec .dt{color:var(--ink);font-size:13.5px;line-height:1.5;word-break:break-word}
+ .rec .mt{color:var(--sub);font-size:11px;margin-top:3px}
+ .rec .del{background:none;border:0;color:#5f6b80;font-size:16px;cursor:pointer;padding:0 2px;flex-shrink:0}
+ .empty{color:var(--sub);text-align:center;padding:40px 0;font-size:13px}
+</style></head>
+<body>
+<div class="wrap">
+ <h1>🧾 오류·신고 로그</h1>
+ <p class="sub">자동 오류(인식 실패·불일치)와 사용자 신고를 모아 봅니다 · 총괄 전용 · 민감 값은 기록하지 않습니다</p>
+ <div class="bar">
+  <input id="q" placeholder="이름·내용 검색">
+  <button class="rf" id="reload">새로고침</button>
+ </div>
+ <div class="chips" id="chips">
+  <button class="chip on" data-f="">전체</button>
+  <button class="chip" data-f="신고">🚩 신고</button>
+  <button class="chip" data-f="불일치">❌ 불일치</button>
+  <button class="chip" data-f="미인식">⚠ 미인식</button>
+  <button class="chip" data-f="인식실패">🛑 인식실패</button>
+ </div>
+ <div id="list"><div class="empty">불러오는 중…</div></div>
+</div>
+<script src="../auth.js?v=5"></script>
+<script>
+ var $=function(i){return document.getElementById(i);}, e=function(s){return (window.HM?HM.esc(s):String(s==null?'':s));};
+ var ALL=[], filt='', q='';
+ function tag(sc){ return sc==='mcc'?'운영':'하이마트'; }
+ function evClass(v){ return v==='신고'?'sin':v==='불일치'?'bul':v==='미인식'?'mi':'err'; }
+ function fmt(iso){ try{ var d=new Date(iso); return d.toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(x){ return iso||''; } }
+ function draw(){
+   var rows=ALL.filter(function(r){ var dd=r.data||{};
+     if(filt && dd.ev!==filt) return false;
+     if(q){ var hay=((dd.name||'')+' '+(dd.detail||'')+' '+(dd.ev||'')).toLowerCase(); if(hay.indexOf(q)<0) return false; }
+     return true; });
+   if(!rows.length){ $('list').innerHTML='<div class="empty">'+(ALL.length?'조건에 맞는 기록이 없습니다':'아직 기록이 없습니다')+'</div>'; return; }
+   $('list').innerHTML=rows.map(function(r){ var d=r.data||{};
+     return '<div class="rec"><span class="ev '+evClass(d.ev)+'">'+e(d.ev||'기타')+'</span>'
+       +'<div class="bd"><div class="dt">'+e(d.detail||'')+'</div>'
+       +'<div class="mt">'+e(fmt(d.t||r.updated_at))+' · '+e(d.name||'?')+' ('+e(tag(d.scope))+')'+(d.page?' · '+e(d.page):'')+'</div></div>'
+       +'<button class="del" data-id="'+e(r.id)+'" title="삭제">🗑</button></div>';
+   }).join('');
+   Array.prototype.forEach.call(document.querySelectorAll('.del'),function(b){ b.onclick=function(){
+     if(!confirm('이 기록을 삭제할까요?')) return;
+     HM.delLog(b.getAttribute('data-id')).then(function(ok){ if(ok){ ALL=ALL.filter(function(x){return x.id!==b.getAttribute('data-id');}); draw(); } else alert('삭제 실패'); });
+   }; });
+ }
+ function load(){ $('list').innerHTML='<div class="empty">불러오는 중…</div>';
+   HM.listLogs(300).then(function(rows){ ALL=rows||[]; draw();
+     document.querySelector('.sub').textContent='자동 오류·사용자 신고 모아보기 · 총 '+ALL.length+'건 · 민감 값은 기록하지 않습니다'; }); }
+ Array.prototype.forEach.call(document.querySelectorAll('.chip'),function(c){ c.onclick=function(){
+   Array.prototype.forEach.call(document.querySelectorAll('.chip'),function(x){x.classList.remove('on');});
+   c.classList.add('on'); filt=c.getAttribute('data-f'); draw(); }; });
+ $('q').addEventListener('input',function(){ q=this.value.trim().toLowerCase(); draw(); });
+ $('reload').onclick=load;
+ if(HM.requireAdmin()){ HM.bar(); load(); }
+</script>
+</body></html>

@@ -125,10 +125,29 @@
   function setMember(uid,fields){ return afetch('/app_members?user_id=eq.'+uid,{method:'PATCH',prefer:'return=minimal',body:JSON.stringify(fields)}).then(function(r){return r.ok;}); }
   function delMember(uid){ return afetch('/app_members?user_id=eq.'+uid,{method:'DELETE',prefer:'return=minimal'}).then(function(r){return r.ok;}); }
 
+  // 오류·사용 로그 (메타데이터만 — 일련번호/금액 등 민감 값은 저장하지 않음)
+  function logEvent(ev,detail,page){
+    try{
+      var m=me(); if(!m)return Promise.resolve(false);
+      var id='_log_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+      var row={ id:id, title:'로그', data:{
+        t:new Date().toISOString(), uid:m.uid, name:m.name, scope:m.scope||'', role:m.role||'',
+        ev:(ev||'').toString().slice(0,40), detail:(detail||'').toString().slice(0,500),
+        page:page||location.pathname.replace(/^.*\/([^/]*)\/$/,'$1') }};
+      return afetch('/mindmap_docs',{method:'POST',prefer:'return=minimal',body:JSON.stringify([row])})
+        .then(function(r){return r.ok;}).catch(function(){return false;});
+    }catch(e){ return Promise.resolve(false); }
+  }
+  function listLogs(limit){ limit=limit||300;
+    return afetch('/mindmap_docs?id=like._log_*&select=id,data,updated_at&order=updated_at.desc&limit='+limit)
+      .then(function(r){return r.ok?r.json():[];}).catch(function(){return [];}); }
+  function delLog(id){ return afetch('/mindmap_docs?id=eq.'+encodeURIComponent(id),{method:'DELETE',prefer:'return=minimal'}).then(function(r){return r.ok;}); }
+
   // 뒤로가기(bfcache)로 이전 사용자 화면이 남는 것 방지: 복원 시 새로고침
   try{ window.addEventListener('pageshow',function(ev){ if(ev.persisted) location.reload(); }); }catch(e){}
   window.HM={login:login,signup:signup,logout:logout,me:me,refreshProfile:refreshProfile,
     afetch:afetch,gate:requireApproved,requireMCC:requireMCC,requireInterview:requireInterview,requireAdmin:requireAdmin,
     toLogin:toLogin,refresh:refresh,bar:bar,esc:esc,
-    listMembers:listMembers,setMember:setMember,delMember:delMember,URL:URL,KEY:KEY};
+    listMembers:listMembers,setMember:setMember,delMember:delMember,
+    log:logEvent,listLogs:listLogs,delLog:delLog,URL:URL,KEY:KEY};
 })();
