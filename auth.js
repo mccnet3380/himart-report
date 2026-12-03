@@ -4,11 +4,12 @@
   var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB0enZkcndsdGplZGF5amlnYWVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1NjUwMzEsImV4cCI6MjEwODE0MTAzMX0.9kvvSaD09e3x__V_ngYrGIV7IaXSFrA5UMCQXtBKT7o';
   var LS='hm_sess';
   // 계정 정의 (이메일 소문자 기준)
-  //  scope: 'mcc'=내부 전체 노출 / 'himart'=하이마트 센터 관리자(공유 항목만)
-  //  role : 'admin'=전체권한(삭제 등) / 'manager'=기록·집계
+  //  scope: 'mcc'=MCC 내부(전체) / 'himart'=하이마트 센터
+  //  role : 하이마트 'manager'=관리자 / 'worker'=근무자 · MCC 'admin'
+  //  목록에 없는 이메일은 도메인으로 자동판별: @sf.mcc→MCC / 그 외→하이마트 근무자(최소권한)
   var ROLES={
     'admin@sf.mcc'    :{name:'김광섭',role:'admin',  title:'운영관리',scope:'mcc'},
-    'seonmi@sf.himart':{name:'이선미',role:'admin',  title:'센터장', scope:'himart'},
+    'seonmi@sf.himart':{name:'이선미',role:'manager',title:'센터장', scope:'himart'},
     'boram@sf.himart' :{name:'김보람',role:'manager',title:'실장',   scope:'himart'}
   };
   function esc(s){return (s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -38,23 +39,36 @@
     .then(function(r){return r.json();})
     .then(function(j){ if(j.access_token){ s.at=j.access_token; s.rt=j.refresh_token||s.rt; setS(s); return s.at; } clr(); throw new Error('refresh failed'); });
   }
-  function me(){ var s=sess(); if(!s)return null; var r=ROLES[s.email]||{name:(s.email||'').split('@')[0],role:'manager',title:'',scope:'himart'}; return {email:s.email,name:r.name,role:r.role,title:r.title,scope:r.scope||'himart',isAdmin:r.role==='admin',isMCC:(r.scope||'himart')==='mcc'}; }
-  // 항목 노출 판단: tag 'mcc'=MCC 내부만 / 'all'=로그인한 모두(하이마트 관리자 포함)
-  function sees(tag){ var m=me(); if(!m)return false; return tag==='mcc' ? m.scope==='mcc' : true; }
+  function me(){
+    var s=sess(); if(!s)return null;
+    var r=ROLES[s.email];
+    if(!r){ var dom=(s.email||'').split('@')[1]||''; var mcc=(dom==='sf.mcc');
+            r={name:(s.email||'').split('@')[0],role:mcc?'admin':'worker',title:'',scope:mcc?'mcc':'himart'}; }
+    var scope=r.scope||'himart';
+    var isMCC=scope==='mcc';
+    var isHimartMgr=!isMCC && (r.role==='manager'||r.role==='admin');
+    var isWorker=!isMCC && !isHimartMgr;
+    return {email:s.email,name:r.name,role:r.role,title:r.title,scope:scope,
+      isMCC:isMCC, isHimartMgr:isHimartMgr, isWorker:isWorker,
+      isAdmin:(r.role==='admin'),            // MCC 삭제권한
+      canInterview:(isMCC||isHimartMgr)};    // 면접평가서: MCC+하이마트 관리자
+  }
   function hdr(extra){ var s=sess(); var h={apikey:KEY,'Content-Type':'application/json'}; if(s&&s.at)h['Authorization']='Bearer '+s.at; if(extra)for(var k in extra)h[k]=extra[k]; return h; }
   function _do(path,o){ return fetch(URL+'/rest/v1'+path,{method:o.method||'GET',headers:hdr(o.prefer?{'Prefer':o.prefer}:null),body:o.body}); }
   function afetch(path,o){ o=o||{}; return _do(path,o).then(function(r){ if(r.status!==401)return r; return refresh().then(function(){return _do(path,o);}).catch(function(){ return r; }); }); }
   function logout(){ clr(); }
   function toLogin(){ var next=encodeURIComponent(location.pathname+location.search+location.hash); location.replace('../login/?next='+next); }
   function gate(){ if(!sess()){ toLogin(); return false; } return true; }
-  // MCC 내부 전용 페이지 보호: 미로그인→로그인, 로그인했지만 MCC 아님→차단 안내
-  function requireMCC(){
-    if(!sess()){ toLogin(); return false; }
-    var m=me(); if(m && m.isMCC) return true;
-    document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f1420;color:#e8edf5;font-family:-apple-system,\'Apple SD Gothic Neo\',sans-serif;text-align:center"><div style="max-width:300px;padding:24px"><div style="font-size:44px">🔒</div><h2 style="font-size:17px;margin:10px 0 6px">MCC 내부 전용</h2><p style="color:#8591a8;font-size:13px;line-height:1.6">면담 자료는 MCC 내부 계정만 열람할 수 있습니다.<br>('+esc(m?m.name:'')+' · 하이마트 계정)</p><p style="margin-top:14px"><a href="../hub/" style="color:#60a5fa;font-size:13px;text-decoration:none">← 허브로 돌아가기</a> &nbsp; <a href="#" id="hmre" style="color:#8591a8;font-size:13px;text-decoration:none">다른 계정으로 로그인</a></p></div></div>';
+  function deny(title,sub){
+    var m=me();
+    document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f1420;color:#e8edf5;font-family:-apple-system,\'Apple SD Gothic Neo\',sans-serif;text-align:center"><div style="max-width:320px;padding:24px"><div style="font-size:44px">🔒</div><h2 style="font-size:17px;margin:10px 0 6px">'+esc(title)+'</h2><p style="color:#8591a8;font-size:13px;line-height:1.6">'+sub+'<br><span style="color:#5f6b80">('+esc(m?m.name:'')+(m&&m.title?' '+esc(m.title):'')+')</span></p><p style="margin-top:14px"><a href="../hub/" style="color:#60a5fa;font-size:13px;text-decoration:none">← 허브로 돌아가기</a> &nbsp; <a href="#" id="hmre" style="color:#8591a8;font-size:13px;text-decoration:none">다른 계정으로 로그인</a></p></div></div>';
     var re=document.getElementById('hmre'); if(re)re.onclick=function(ev){ev.preventDefault();logout();toLogin();};
     return false;
   }
+  // MCC 내부 전용(면담): 미로그인→로그인 / MCC 아님→차단
+  function requireMCC(){ if(!sess()){ toLogin(); return false; } return me().isMCC ? true : deny('MCC 내부 전용','면담 자료는 MCC 내부 계정만 열람할 수 있습니다.'); }
+  // 면접평가서: MCC + 하이마트 관리자 / 근무자 차단
+  function requireInterview(){ if(!sess()){ toLogin(); return false; } return me().canInterview ? true : deny('관리자 전용','면접평가서는 MCC·관리자만 이용할 수 있습니다.'); }
   function bar(){
     var m=me(); if(!m||document.getElementById('hmbar'))return;
     var st=document.createElement('style');
@@ -65,5 +79,5 @@
     document.body.appendChild(d);
     document.getElementById('hmout').onclick=function(){ logout(); toLogin(); };
   }
-  window.HM={login:login,logout:logout,me:me,sees:sees,afetch:afetch,gate:gate,requireMCC:requireMCC,toLogin:toLogin,refresh:refresh,bar:bar,esc:esc,URL:URL,KEY:KEY};
+  window.HM={login:login,logout:logout,me:me,afetch:afetch,gate:gate,requireMCC:requireMCC,requireInterview:requireInterview,toLogin:toLogin,refresh:refresh,bar:bar,esc:esc,URL:URL,KEY:KEY};
 })();

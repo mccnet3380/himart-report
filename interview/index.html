@@ -101,6 +101,7 @@
     <label>■ 면접자 <input id="f_name" placeholder="이름"></label>
     <label>■ 팀 or 직무 <input id="f_team"></label>
     <label>■ 면접관 <input id="f_judge"></label>
+    <label>■ 희망 연봉 <input id="f_salary" placeholder="예: 3,200만원 / 월 280만"></label>
   </div>
 
   <table id="sheet">
@@ -132,6 +133,7 @@
   <div class="hint">[PDF로 저장] → 인쇄 창의 대상(프린터)에서 <b>「PDF로 저장」</b>을 고르면 「면접평가서_지원자명_날짜.pdf」로 저장됩니다. 입력 내용은 이 기기 브라우저에 자동 저장되며, 다음 지원자는 [새 평가]를 누르세요.</div>
 </div>
 
+<script src="../auth.js"></script>
 <script>
 /*__CORE_START__*/
 var CORE=(function(){
@@ -179,6 +181,7 @@ var CORE=(function(){
 
 (function(){
   if(typeof document==='undefined') return;
+  if(!window.HM||!HM.requireInterview()) return; HM.bar();
   var $=function(i){return document.getElementById(i);};
   var STORE='interview_eval_v1';
   var state={scores:{},memo:{},meta:{}};
@@ -222,7 +225,7 @@ var CORE=(function(){
     t.addEventListener('input',function(){ state.memo[k]=t.value; save(); });
   });
   $('m_total').value=state.memo.total||''; $('m_total').addEventListener('input',function(){ state.memo.total=this.value; save(); });
-  ['f_date','f_name','f_team','f_judge'].forEach(function(id){
+  ['f_date','f_name','f_team','f_judge','f_salary'].forEach(function(id){
     $(id).value=state.meta[id]||''; $(id).addEventListener('input',function(){ state.meta[id]=this.value; save(); });
   });
   if(!state.meta.f_date){ var d=new Date(); $('f_date').value=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); state.meta.f_date=$('f_date').value; save(); }
