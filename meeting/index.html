@@ -252,10 +252,11 @@ var CORE=(function(){
   paint();
 })();
 </script>
+<script src="../auth.js"></script>
 <script>
 (function(){
- var SB='https://ptzvdrwltjedayjigaei.supabase.co', SK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB0enZkcndsdGplZGF5amlnYWVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1NjUwMzEsImV4cCI6MjEwODE0MTAzMX0.9kvvSaD09e3x__V_ngYrGIV7IaXSFrA5UMCQXtBKT7o';
- var H={apikey:SK,'Authorization':'Bearer '+SK,'Content-Type':'application/json'};
+ if(!HM.gate()) return;
+ HM.bar();
  var g=function(i){return document.getElementById(i);};
  async function shareSave(){
   var name=(g('f_name').value||'').trim();
@@ -267,10 +268,10 @@ var CORE=(function(){
   var rec={id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),counselor:name,date:g('f_date').value,interviewer:(g('f_judge').value||'').trim(),team:(g('f_team').value||'').trim(),scores:scores,notes:notes,issues:issues,ts:Date.now()};
   var b=g('share'); b.disabled=true; b.textContent='저장 중…';
   try{
-   var r=await fetch(SB+'/rest/v1/mindmap_docs?id=eq._meetings&select=data',{headers:H}); var j=await r.json();
+   var r=await HM.afetch('/mindmap_docs?id=eq._meetings&select=data'); if(r.status===401){ HM.toLogin(); return; } var j=await r.json();
    var data=(j&&j[0]&&j[0].data)?j[0].data:{records:[]}; if(!data.records)data.records=[];
    data.records.push(rec);
-   var rr=await fetch(SB+'/rest/v1/mindmap_docs',{method:'POST',headers:Object.assign({'Prefer':'resolution=merge-duplicates'},H),body:JSON.stringify([{id:'_meetings',data:data,title:'면담기록'}])});
+   var rr=await HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates',body:JSON.stringify([{id:'_meetings',data:data,title:'면담기록'}])});
    if(!rr.ok) throw new Error('save');
    b.textContent='✅ 저장됨 — 집계에 반영'; setTimeout(function(){b.textContent='💾 공유 저장(집계용)';b.disabled=false;},1600);
   }catch(e){ alert('저장 실패 — 네트워크(폐쇄망) 확인'); b.textContent='💾 공유 저장(집계용)'; b.disabled=false; }

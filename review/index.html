@@ -50,17 +50,15 @@
 <div id="tab_act" style="display:none"></div>
 
 </div>
+<script src="../auth.js"></script>
 <script>
-var SB='https://ptzvdrwltjedayjigaei.supabase.co',
-    SK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB0enZkcndsdGplZGF5amlnYWVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1NjUwMzEsImV4cCI6MjEwODE0MTAzMX0.9kvvSaD09e3x__V_ngYrGIV7IaXSFrA5UMCQXtBKT7o';
-var H={apikey:SK,'Authorization':'Bearer '+SK,'Content-Type':'application/json'};
 var $=function(i){return document.getElementById(i);};
 function esc(s){return (s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function norm(t){return (t||'').trim().replace(/\s+/g,' ').replace(/[.,·…]+$/,'').toLowerCase();}
 var recs=[], acts=[];
 
-async function getDoc(id){ try{ var r=await fetch(SB+'/rest/v1/mindmap_docs?id=eq.'+id+'&select=data',{headers:H}); var j=await r.json(); return (j&&j[0]&&j[0].data)?j[0].data:null; }catch(e){ return null; } }
-async function putDoc(id,data,title){ try{ await fetch(SB+'/rest/v1/mindmap_docs',{method:'POST',headers:Object.assign({'Prefer':'resolution=merge-duplicates'},H),body:JSON.stringify([{id:id,data:data,title:title||id}])}); return true; }catch(e){ return false; } }
+async function getDoc(id){ try{ var r=await HM.afetch('/mindmap_docs?id=eq.'+id+'&select=data'); if(r.status===401){ HM.toLogin(); return null; } var j=await r.json(); return (j&&j[0]&&j[0].data)?j[0].data:null; }catch(e){ return null; } }
+async function putDoc(id,data,title){ try{ var r=await HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates',body:JSON.stringify([{id:id,data:data,title:title||id}])}); return r.ok; }catch(e){ return false; } }
 
 async function load(){
  var m=await getDoc('_meetings'); recs=(m&&m.records)?m.records:[];
@@ -104,7 +102,7 @@ function renderAct(){
  h+='<div class="card">';
  if(!acts.length) h+='<div class="empty">반영할 항목이 없습니다. 집계에서 📌로 올리거나 위에서 직접 추가하세요.</div>';
  else acts.slice().sort(function(a,b){return (a.done?1:0)-(b.done?1:0)||(b.ts||0)-(a.ts||0);}).forEach(function(it){
-  h+='<div class="rowline"><input type="checkbox" '+(it.done?'checked':'')+' data-done="'+it.id+'" style="width:18px;height:18px"><span class="txt '+(it.done?'done':'')+'">'+esc(it.content)+(it.source?'<div class="who">출처: '+esc(it.source)+'</div>':'')+'</span><button class="mini del" data-del="'+it.id+'">삭제</button></div>';
+  h+='<div class="rowline"><input type="checkbox" '+(it.done?'checked':'')+' data-done="'+it.id+'" style="width:18px;height:18px"><span class="txt '+(it.done?'done':'')+'">'+esc(it.content)+(it.source?'<div class="who">출처: '+esc(it.source)+'</div>':'')+'</span>'+((HM.me()&&HM.me().isAdmin)?'<button class="mini del" data-del="'+it.id+'">삭제</button>':'')+'</div>';
  });
  h+='</div>';
  $('tab_act').innerHTML=h;
@@ -126,5 +124,5 @@ Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(
  ['agg','by','act'].forEach(function(t){ $('tab_'+t).style.display = (t===b.getAttribute('data-tab'))?'':'none'; });
 };});
 $('refresh').onclick=load;
-load();
+if(HM.gate()){ HM.bar(); load(); }
 </script></body></html>

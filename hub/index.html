@@ -7,56 +7,86 @@
  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif}
  .wrap{max-width:640px;margin:0 auto;padding:22px 16px 48px}
  h1{font-size:20px;margin:2px 0 2px}
- .sub{color:var(--sub);font-size:12.5px;margin:0 0 18px}
+ .sub{color:var(--sub);font-size:12.5px;margin:0 0 16px}
  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
- a.btn{display:flex;flex-direction:column;gap:3px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 15px;transition:.12s}
+ a.btn,div.btn{display:flex;flex-direction:column;gap:3px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 15px;transition:.12s}
  a.btn:active{transform:scale(.98)}
- a.btn .ic{font-size:26px}
- a.btn .tt{font-weight:800;font-size:15px;margin-top:4px}
- a.btn .ds{color:var(--sub);font-size:11.5px;line-height:1.4}
- a.btn.wide{grid-column:1 / -1}
- .sec{color:var(--sub);font-size:12px;font-weight:700;margin:20px 2px 8px}
+ a.btn .ic,div.btn .ic{font-size:26px}
+ a.btn .tt,div.btn .tt{font-weight:800;font-size:15px;margin-top:4px}
+ a.btn .ds,div.btn .ds{color:var(--sub);font-size:11.5px;line-height:1.4}
+ .btn.wide{grid-column:1 / -1}
+ .sec{color:var(--sub);font-size:12px;font-weight:700;margin:20px 2px 8px;display:flex;align-items:center;gap:6px}
  .accent{border-color:#3b3f8f;background:#161a33}
+ .lock{opacity:.6;cursor:pointer;border-style:dashed}
+ .lock .ds{color:#c084628f}
+ .me{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:6px}
+ .me .nm{font-weight:800;font-size:14px}
+ .me .rl{color:var(--sub);font-size:11.5px;margin-top:2px}
+ .me .badge{font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 9px;background:#1e2a1a;color:#86efac;border:1px solid #2f5}
+ .me .badge.mg{background:#1a2230;color:#93c5fd;border-color:#2b4668}
+ .me button{font:inherit;font-weight:700;font-size:12px;border:1px solid var(--line);background:#0f1420;color:var(--sub);border-radius:9px;padding:7px 11px;cursor:pointer;white-space:nowrap}
+ .cta{display:flex;align-items:center;gap:12px;text-decoration:none;background:linear-gradient(135deg,#1b3a6b,#1e2a52);border:1px solid #2f4d83;border-radius:16px;padding:15px 16px;color:#fff;margin-bottom:6px}
+ .cta .ic{font-size:24px}
+ .cta .tt{font-weight:800;font-size:15px}
+ .cta .ds{color:#bcd0f0;font-size:11.5px;margin-top:2px}
 </style></head><body><div class="wrap">
 <h1>🏢 SF오프라인 운영 허브</h1>
-<p class="sub">자주 쓰는 도구를 버튼으로 바로 여세요. 공유 링크 하나로 팀이 함께 사용합니다.</p>
-
-<div class="sec">업무 아이디어</div>
-<div class="grid">
- <a class="btn accent wide" href="../map/#d=mccwork">
-   <span class="ic">🧠</span><span class="tt">업무 아이디어 맵</span>
-   <span class="ds">MCC·원모바일·하이마트 업무 가지치기 · 우선순위·상태 관리</span></a>
+<p class="sub">자주 쓰는 도구를 버튼으로 바로 여세요.</p>
+<div id="app"></div>
+<p class="sub" style="margin-top:24px;text-align:center">SF오프라인 개통센터 · 운영 도구 모음</p>
 </div>
+<script src="../auth.js"></script>
+<script>
+ var e=HM.esc;
+ function card(href,ic,tt,ds,cls){ return '<a class="btn '+(cls||'')+'" href="'+href+'"><span class="ic">'+ic+'</span><span class="tt">'+tt+'</span><span class="ds">'+ds+'</span></a>'; }
+ function lockCard(next,ic,tt,ds){ return '<a class="btn lock" href="../login/?next='+encodeURIComponent(next)+'"><span class="ic">🔒</span><span class="tt">'+tt+'</span><span class="ds">로그인 후 이용 · '+ds+'</span></a>'; }
+ function sec(t,extra){ return '<div class="sec">'+t+(extra||'')+'</div>'; }
 
-<div class="sec">상담사 면담</div>
-<div class="grid">
- <a class="btn" href="../meeting/">
-   <span class="ic">🗣️</span><span class="tt">미팅 기록지</span>
-   <span class="ds">상담사별 점수·건의·불편 기록 + 공유 저장</span></a>
- <a class="btn" href="../review/">
-   <span class="ic">📊</span><span class="tt">면담 집계·관리</span>
-   <span class="ds">중복 건의 추출 · 상담사별 내역 · 꼭 반영 항목</span></a>
-</div>
+ function render(){
+   var m=HM.me(), h='';
+   // 상단: 로그인 상태
+   if(m){
+     h+='<div class="me"><div><div class="nm">👤 '+e(m.name)+(m.title?' '+e(m.title):'')+'</div><div class="rl">'+e(m.email)+'</div></div>'
+       +'<span class="badge'+(m.isAdmin?'':' mg')+'">'+(m.isMCC?'MCC 내부':'하이마트')+' · '+(m.isAdmin?'관리자':'실장')+'</span>'
+       +'<button id="out">로그아웃</button></div>';
+   } else {
+     h+='<a class="cta" href="../login/?next='+encodeURIComponent('../hub/')+'"><span class="ic">🔐</span><span><span class="tt">로그인</span><div class="ds">면담 기록·집계 등 관리자 도구를 열려면 로그인하세요</div></span></a>';
+   }
 
-<div class="sec">채용 · 검증</div>
-<div class="grid">
- <a class="btn" href="../interview/">
-   <span class="ic">📋</span><span class="tt">면접평가서</span>
-   <span class="ds">항목별 점수·채용 판정 + PDF</span></a>
- <a class="btn" href="../check/">
-   <span class="ic">🔎</span><span class="tt">개통 대조</span>
-   <span class="ds">포털 vs 하이시스 사진 OCR 일치 검증</span></a>
-</div>
+   // 1) 업무 아이디어 맵 — MCC 내부 전용(하이마트 관리자 화면에는 표시 안 함)
+   if(!m || m.isMCC){
+     h+=sec('🧠 업무 아이디어'+(m?'':' · <span style="color:#8591a8">MCC</span>'));
+     h+='<div class="grid">'+card('../map/#d=mccwork','🧠','업무 아이디어 맵','MCC·원모바일·하이마트 업무 가지치기 · 우선순위·상태','accent wide')+'</div>';
+   }
 
-<div class="sec">근무 · 문서</div>
-<div class="grid">
- <a class="btn" href="https://calendar.google.com/calendar/u/0/r/month" target="_blank" rel="noopener">
-   <span class="ic">📅</span><span class="tt">근무 캘린더</span>
-   <span class="ds">날짜별 근무/휴무·관리자·대무·망별 (구글 캘린더)</span></a>
- <a class="btn" href="https://www.notion.so/428f98c6cde9816196bdc3a7940c5745" target="_blank" rel="noopener">
-   <span class="ic">📒</span><span class="tt">노션 업무 허브</span>
-   <span class="ds">개통 프로세스 SOP · 면담 가이드 · 도출표</span></a>
-</div>
+   // 2) 상담사 면담 (로그인 필요)
+   h+=sec('🗣️ 상담사 면담', m?'':' · <span style="color:#c08462">로그인 필요</span>');
+   h+='<div class="grid">';
+   if(m){
+     h+=card('../meeting/','📝','미팅 기록지','상담사별 점수·건의·불편 기록 + 공유 저장');
+     h+=card('../review/','📊','면담 집계·관리','중복 건의 추출 · 상담사별 내역 · 꼭 반영'+(m.isAdmin?' · 삭제 가능':''));
+   } else {
+     h+=lockCard('../meeting/','📝','미팅 기록지','상담사 면담 기록');
+     h+=lockCard('../review/','📊','면담 집계·관리','건의 집계·꼭 반영');
+   }
+   h+='</div>';
 
-<p class="sub" style="margin-top:22px;text-align:center">SF오프라인 개통센터 · 운영 도구 모음</p>
-</div></body></html>
+   // 3) 채용·검증 (공개)
+   h+=sec('📋 채용 · 검증');
+   h+='<div class="grid">'+card('../interview/','📋','면접평가서','항목별 점수·채용 판정 + PDF')
+     +card('../check/','🔎','개통 대조','포털 vs 하이시스 사진 OCR 검증')+'</div>';
+
+   // 4) 근무·문서 (공개)
+   h+=sec('📅 근무 · 문서');
+   h+='<div class="grid">'
+     +card('https://calendar.google.com/calendar/u/0/r/month','📅','근무 캘린더','날짜별 근무/휴무·관리자·대무·망별')
+     +card('https://www.notion.so/428f98c6cde9816196bdc3a7940c5745','📒','노션 업무 허브','SOP · 면담 가이드 · 도출표')+'</div>';
+
+   document.getElementById('app').innerHTML=h;
+   // 외부링크 새 탭
+   Array.prototype.forEach.call(document.querySelectorAll('#app a[href^="http"]'),function(a){ a.target='_blank'; a.rel='noopener'; });
+   if(m){ document.getElementById('out').onclick=function(){ HM.logout(); render(); }; }
+ }
+ render();
+</script>
+</body></html>
