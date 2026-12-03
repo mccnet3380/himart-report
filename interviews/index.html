@@ -1,0 +1,86 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>면접 기록</title>
+<style>
+ :root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--accent:#3b82f6}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:15px}
+ .wrap{max-width:720px;margin:0 auto;padding:14px 14px 48px}
+ .top{display:flex;justify-content:space-between;align-items:center}
+ h1{font-size:18px;margin:4px 0 2px}
+ .sub{color:var(--sub);font-size:12px;margin:0 0 12px}
+ a.home{color:var(--sub);font-size:12px;text-decoration:none}
+ .bar{display:flex;gap:8px;margin-bottom:12px}
+ .bar input{flex:1;background:#0b0f17;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:13.5px}
+ .rf{font:inherit;font-size:12px;color:var(--sub);background:none;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer}
+ .rec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+ .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer}
+ .nm{font-weight:800;font-size:15px}
+ .meta{color:var(--sub);font-size:12px}
+ .pill{font-size:11px;font-weight:800;border-radius:8px;padding:2px 9px;margin-left:auto}
+ .v1{background:#0e2a1a;color:#86efac}.v2{background:#13233a;color:#93c5fd}.v3{background:#2a1113;color:#fca5a5}
+ .sal{font-size:12px;font-weight:800;color:#fcd34d;background:#241a10;border:1px solid #6b4e12;border-radius:8px;padding:2px 8px}
+ .score{font-size:12px;color:var(--sub)}
+ .bd{display:none;margin-top:10px;border-top:1px solid #1e2636;padding-top:10px;font-size:12.5px;color:#cdd6e5;white-space:pre-wrap;line-height:1.6}
+ .rec.open .bd{display:block}
+ .del{float:right;font:inherit;font-size:11.5px;font-weight:700;border:1px solid #7f1d1d;background:#2a1113;color:#fca5a5;border-radius:8px;padding:5px 10px;cursor:pointer;margin-top:8px}
+ .empty{color:var(--sub);font-size:13px;padding:14px 2px}
+ .grp{color:var(--sub);font-size:12px;font-weight:700;margin:14px 2px 6px}
+</style></head><body><div class="wrap">
+<div class="top"><h1>📋 면접 기록</h1><a class="home" href="../hub/">← 허브</a></div>
+<p class="sub">저장된 면접평가서를 모아 봅니다. 이름·희망연봉으로 비슷한 사례를 찾을 때 쓰세요. · <a class="home" href="../interview/">+ 새 평가</a></p>
+<div class="bar"><input id="q" placeholder="이름·연봉·직무 검색"><button class="rf" id="refresh">↻ 새로고침</button></div>
+<div id="list"><p class="sub">불러오는 중…</p></div>
+</div>
+<script src="../auth.js"></script>
+<script>
+ var e=HM.esc, $=function(i){return document.getElementById(i);};
+ var VC={1:'v1',2:'v2',3:'v3'}, VL={1:'반드시 채용',2:'채용희망',3:'채용불가'};
+ var SECN={s1:'기본인성',s2:'전문성',s3:'성장성',s4:'기타'};
+ var recs=[];
+ function detail(r){
+   var h='';
+   if(r.salary) h+='💰 희망연봉: '+e(r.salary)+'\n';
+   h+='총점: '+r.total+'점 · 판정: '+(r.verdictLabel||VL[r.verdict]||'-')+'\n';
+   if(r.team) h+='직무/팀: '+e(r.team)+'\n';
+   if(r.interviewer) h+='면접관: '+e(r.interviewer)+'\n';
+   var nt=r.notes||{}; var noteTxt=Object.keys(nt).map(function(k){return (SECN[k]||(k==='total'?'종합':k))+': '+nt[k];}).join('\n');
+   if(noteTxt) h+='\n'+noteTxt;
+   return h||'(상세 없음)';
+ }
+ function render(){
+   var q=($('q').value||'').trim().toLowerCase();
+   var arr=recs.slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);});
+   if(q) arr=arr.filter(function(r){ return ((r.applicant||'')+' '+(r.salary||'')+' '+(r.team||'')+' '+(r.interviewer||'')).toLowerCase().indexOf(q)>=0; });
+   if(!arr.length){ $('list').innerHTML='<div class="empty">'+(recs.length?'검색 결과가 없습니다.':'저장된 면접 기록이 없습니다. 면접평가서에서 ‘저장’을 누르면 모입니다.')+'</div>'; return; }
+   var isAdmin=HM.me()&&HM.me().isAdmin;
+   var h='';
+   arr.forEach(function(r){
+     h+='<div class="rec" data-id="'+r.id+'"><div class="hd"><span class="nm">'+e(r.applicant||'-')+'</span>'
+       +'<span class="meta">'+e(r.date||'')+(r.team?' · '+e(r.team):'')+'</span>'
+       +(r.salary?'<span class="sal">'+e(r.salary)+'</span>':'')
+       +'<span class="pill '+(VC[r.verdict]||'v2')+'">'+e(r.verdictLabel||VL[r.verdict]||'')+' '+r.total+'점</span></div>'
+       +'<div class="bd">'+e(detail(r))+(isAdmin?'<button class="del" data-del="'+r.id+'">삭제</button>':'')+'</div></div>';
+   });
+   $('list').innerHTML=h;
+   Array.prototype.forEach.call(document.querySelectorAll('.rec'),function(el){
+     el.querySelector('.hd').onclick=function(){ el.classList.toggle('open'); };
+     var db=el.querySelector('[data-del]'); if(db) db.onclick=function(ev){ ev.stopPropagation(); if(confirm('이 기록을 삭제할까요?')) del(db.getAttribute('data-del')); };
+   });
+ }
+ async function load(){
+   try{
+     var r=await HM.afetch('/mindmap_docs?id=eq._interviews&select=data'); if(r.status===401){ HM.toLogin(); return; }
+     var j=await r.json(); var d=(j&&j[0]&&j[0].data)?j[0].data:null; recs=(d&&d.records)?d.records:[];
+     render();
+   }catch(e){ $('list').innerHTML='<div class="empty">불러오지 못했습니다.</div>'; }
+ }
+ async function del(id){
+   recs=recs.filter(function(x){return x.id!==id;});
+   await HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates',body:JSON.stringify([{id:'_interviews',data:{records:recs},title:'면접기록'}])});
+   render();
+ }
+ $('q').addEventListener('input',render); $('refresh').onclick=load;
+ if(HM.requireInterview()){ HM.bar(); load(); }
+</script>
+</body></html>

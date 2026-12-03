@@ -1,0 +1,124 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>근무표 · 2026년 12월</title>
+<style>
+ :root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--work:#22c55e;--off:#ef4444;--accent:#3b82f6}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:15px}
+ .wrap{max-width:860px;margin:0 auto;padding:14px 12px 48px}
+ .top{display:flex;justify-content:space-between;align-items:center}
+ h1{font-size:18px;margin:4px 0 2px}
+ .sub{color:var(--sub);font-size:12px;margin:0 0 12px}
+ a.home{color:var(--sub);font-size:12px;text-decoration:none}
+ .tabs{display:flex;gap:6px;margin-bottom:12px}
+ .tabs button{flex:1;font:inherit;font-weight:700;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--sub);border-radius:10px;padding:10px;cursor:pointer}
+ .tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+ /* 일자별 */
+ .days{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;-webkit-overflow-scrolling:touch}
+ .dchip{flex:0 0 auto;min-width:46px;text-align:center;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 4px;cursor:pointer}
+ .dchip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+ .dchip.we{color:#fca5a5}.dchip.on.we{color:#fff}
+ .dchip .d{font-weight:800;font-size:15px}.dchip .w{font-size:10px;opacity:.8}
+ .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+ .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+ .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 6px;text-align:center}
+ .kpi b{display:block;font-size:20px}.kpi span{font-size:11px;color:var(--sub)}
+ .kpi.w b{color:var(--work)}.kpi.o b{color:var(--off)}
+ .net{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+ .net .n{background:#0f1420;border:1px solid var(--line);border-radius:10px;padding:9px;text-align:center;font-size:12px}
+ .net .n b{font-size:15px}
+ .mgroff{background:#241a10;border:1px solid #6b4e12;border-radius:10px;padding:9px 11px;font-size:12.5px;margin-bottom:10px}
+ .mgroff.none{background:#0e2a1a;border-color:#1f5f3a;color:#86efac}
+ .lst h4{margin:12px 0 6px;font-size:13px;color:var(--sub)}
+ .chips{display:flex;flex-wrap:wrap;gap:6px}
+ .p{font-size:12.5px;border-radius:999px;padding:4px 10px;border:1px solid var(--line)}
+ .p.w{background:#0e2a1a;color:#86efac;border-color:#1f5f3a}
+ .p.o{background:#2a1113;color:#fca5a5;border-color:#7f1d1d}
+ .p .nt{opacity:.7;font-size:11px}
+ .badge{font-size:10px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:4px}
+ .b_KT{background:#13233a;color:#93c5fd}.b_SKT{background:#1a2a14;color:#bbf7a0}.b_LG{background:#2a1430;color:#e4a0f7}.b_mgr{background:#3a2a10;color:#fcd34d}
+ /* 전체표 */
+ .gwrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+ table{border-collapse:collapse;font-size:12px;white-space:nowrap}
+ th,td{border:1px solid #223049;padding:4px 6px;text-align:center}
+ th.nm,td.nm{position:sticky;left:0;background:var(--panel);text-align:left;z-index:1;min-width:92px}
+ thead th{background:#1b2336;position:sticky;top:0}
+ td.on{background:#123a24;color:#86efac;font-weight:700}
+ td.of{background:#2a1113;color:#fca5a5}
+ td.we{outline:1px solid #3a2130}
+ .leg{color:var(--sub);font-size:11.5px;margin:8px 2px}
+</style></head><body><div class="wrap">
+<div class="top"><h1>📅 근무표 · 2026년 12월</h1><a class="home" href="../hub/">← 허브</a></div>
+<p class="sub">회사 근무표만 표시됩니다 (개인 일정 없음). 근무 <span style="color:var(--work)">●</span> / 휴무 <span style="color:var(--off)">●</span></p>
+<div class="tabs"><button data-t="day" class="on">📆 일자별</button><button data-t="grid">🗓 전체표</button></div>
+<div id="view"></div>
+</div>
+<script src="../auth.js"></script>
+<script>
+var DATA={"month": "2026-12", "dates": ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"], "alldates": ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"], "people": [{"no": 1, "gubun": "A", "name": "이선미", "net": null, "net_raw": "제외", "mgr": true, "days": {"2026-12-01": "A", "2026-12-02": "A", "2026-12-03": "OFF", "2026-12-04": "OFF", "2026-12-05": "A", "2026-12-06": "A", "2026-12-07": "OFF", "2026-12-08": "A", "2026-12-09": "A", "2026-12-10": "A", "2026-12-11": "OFF", "2026-12-12": "A", "2026-12-13": "A", "2026-12-14": "A", "2026-12-15": "A", "2026-12-16": "A", "2026-12-17": "A", "2026-12-18": "OFF", "2026-12-19": "A", "2026-12-20": "OFF", "2026-12-21": "A", "2026-12-22": "A", "2026-12-23": "A", "2026-12-24": "OFF", "2026-12-25": "OFF", "2026-12-26": "A", "2026-12-27": "OFF", "2026-12-28": "A", "2026-12-29": "A", "2026-12-30": "A", "2026-12-31": "A", "2027-01-01": "OFF", "2027-01-02": "OFF", "2027-01-03": "OFF"}}, {"no": 2, "gubun": "G-A", "name": "김보람", "net": "KT", "net_raw": "K", "mgr": true, "days": {"2026-12-01": "A", "2026-12-02": "OFF", "2026-12-03": "A", "2026-12-04": "A", "2026-12-05": "A", "2026-12-06": "OFF", "2026-12-07": "A", "2026-12-08": "OFF", "2026-12-09": "A", "2026-12-10": "A", "2026-12-11": "A", "2026-12-12": "OFF", "2026-12-13": "OFF", "2026-12-14": "A", "2026-12-15": "OFF", "2026-12-16": "A", "2026-12-17": "OFF", "2026-12-18": "A", "2026-12-19": "A", "2026-12-20": "A", "2026-12-21": "A", "2026-12-22": "OFF", "2026-12-23": "OFF", "2026-12-24": "A", "2026-12-25": "A", "2026-12-26": "A", "2026-12-27": "A", "2026-12-28": "OFF", "2026-12-29": "A", "2026-12-30": "A", "2026-12-31": "A", "2027-01-01": "OFF", "2027-01-02": "A", "2027-01-03": "OFF"}}, {"no": 3, "gubun": "G", "name": "김민지", "net": "SKT", "net_raw": "S", "mgr": false, "days": {"2026-12-01": "A", "2026-12-02": "OFF", "2026-12-03": "A", "2026-12-04": "OFF", "2026-12-05": "A", "2026-12-06": "A", "2026-12-07": "OFF", "2026-12-08": "A", "2026-12-09": "A", "2026-12-10": "A", "2026-12-11": "A", "2026-12-12": "OFF", "2026-12-13": "OFF", "2026-12-14": "A", "2026-12-15": "OFF", "2026-12-16": "A", "2026-12-17": "A", "2026-12-18": "A", "2026-12-19": "A", "2026-12-20": "OFF", "2026-12-21": "A", "2026-12-22": "A", "2026-12-23": "OFF", "2026-12-24": "OFF", "2026-12-25": "A", "2026-12-26": "A", "2026-12-27": "A", "2026-12-28": "A", "2026-12-29": "A", "2026-12-30": "OFF", "2026-12-31": "A", "2027-01-01": "OFF", "2027-01-02": "A", "2027-01-03": "OFF"}}, {"no": 4, "gubun": "G", "name": "박서원", "net": "SKT", "net_raw": "S", "mgr": false, "days": {"2026-12-01": "A", "2026-12-02": "A", "2026-12-03": "A", "2026-12-04": "OFF", "2026-12-05": "A", "2026-12-06": "OFF", "2026-12-07": "A", "2026-12-08": "OFF", "2026-12-09": "A", "2026-12-10": "A", "2026-12-11": "OFF", "2026-12-12": "A", "2026-12-13": "A", "2026-12-14": "OFF", "2026-12-15": "A", "2026-12-16": "A", "2026-12-17": "A", "2026-12-18": "OFF", "2026-12-19": "A", "2026-12-20": "OFF", "2026-12-21": "A", "2026-12-22": "A", "2026-12-23": "A", "2026-12-24": "A", "2026-12-25": "OFF", "2026-12-26": "OFF", "2026-12-27": "OFF", "2026-12-28": "A", "2026-12-29": "A", "2026-12-30": "A", "2026-12-31": "OFF", "2027-01-01": "OFF", "2027-01-02": "A", "2027-01-03": "A"}}, {"no": 5, "gubun": "G", "name": "김상형", "net": "SKT", "net_raw": "S", "mgr": false, "days": {"2026-12-01": "OFF", "2026-12-02": "A", "2026-12-03": "A", "2026-12-04": "A", "2026-12-05": "OFF", "2026-12-06": "A", "2026-12-07": "A", "2026-12-08": "A", "2026-12-09": "OFF", "2026-12-10": "OFF", "2026-12-11": "A", "2026-12-12": "A", "2026-12-13": "OFF", "2026-12-14": "OFF", "2026-12-15": "A", "2026-12-16": "OFF", "2026-12-17": "A", "2026-12-18": "A", "2026-12-19": "A", "2026-12-20": "OFF", "2026-12-21": "A", "2026-12-22": "A", "2026-12-23": "OFF", "2026-12-24": "A", "2026-12-25": "A", "2026-12-26": "A", "2026-12-27": "OFF", "2026-12-28": "A", "2026-12-29": "OFF", "2026-12-30": "A", "2026-12-31": "OFF", "2027-01-01": "A", "2027-01-02": "A", "2027-01-03": "A"}}, {"no": 6, "gubun": "G", "name": "임연수", "net": "SKT", "net_raw": "S", "mgr": false, "days": {"2026-12-01": "A", "2026-12-02": "A", "2026-12-03": "OFF", "2026-12-04": "A", "2026-12-05": "A", "2026-12-06": "OFF", "2026-12-07": "OFF", "2026-12-08": "A", "2026-12-09": "A", "2026-12-10": "A", "2026-12-11": "OFF", "2026-12-12": "A", "2026-12-13": "OFF", "2026-12-14": "A", "2026-12-15": "A", "2026-12-16": "A", "2026-12-17": "OFF", "2026-12-18": "OFF", "2026-12-19": "A", "2026-12-20": "A", "2026-12-21": "A", "2026-12-22": "OFF", "2026-12-23": "A", "2026-12-24": "A", "2026-12-25": "A", "2026-12-26": "A", "2026-12-27": "OFF", "2026-12-28": "A", "2026-12-29": "A", "2026-12-30": "A", "2026-12-31": "A", "2027-01-01": "OFF", "2027-01-02": "OFF", "2027-01-03": "OFF"}}, {"no": 7, "gubun": "G", "name": "김지효", "net": "KT", "net_raw": "K", "mgr": false, "days": {"2026-12-01": "A", "2026-12-02": "A", "2026-12-03": "OFF", "2026-12-04": "A", "2026-12-05": "A", "2026-12-06": "OFF", "2026-12-07": "A", "2026-12-08": "OFF", "2026-12-09": "A", "2026-12-10": "A", "2026-12-11": "OFF", "2026-12-12": "A", "2026-12-13": "A", "2026-12-14": "A", "2026-12-15": "OFF", "2026-12-16": "A", "2026-12-17": "OFF", "2026-12-18": "A", "2026-12-19": "A", "2026-12-20": "OFF", "2026-12-21": "OFF", "2026-12-22": "A", "2026-12-23": "A", "2026-12-24": "A", "2026-12-25": "A", "2026-12-26": "OFF", "2026-12-27": "OFF", "2026-12-28": "A", "2026-12-29": "A", "2026-12-30": "A", "2026-12-31": "OFF", "2027-01-01": "OFF", "2027-01-02": "A", "2027-01-03": "A"}}, {"no": 8, "gubun": "G", "name": "장희라", "net": "KT", "net_raw": "K", "mgr": false, "days": {"2026-12-01": "A", "2026-12-02": "A", "2026-12-03": "A", "2026-12-04": "A", "2026-12-05": "OFF", "2026-12-06": "OFF", "2026-12-07": "A", "2026-12-08": "A", "2026-12-09": "A", "2026-12-10": "OFF", "2026-12-11": "A", "2026-12-12": "A", "2026-12-13": "OFF", "2026-12-14": "OFF", "2026-12-15": "A", "2026-12-16": "A", "2026-12-17": "A", "2026-12-18": "OFF", "2026-12-19": "A", "2026-12-20": "A", "2026-12-21": "A", "2026-12-22": "OFF", "2026-12-23": "OFF", "2026-12-24": "A", "2026-12-25": "A", "2026-12-26": "A", "2026-12-27": "OFF", "2026-12-28": "A", "2026-12-29": "OFF", "2026-12-30": "OFF", "2026-12-31": "A", "2027-01-01": "A", "2027-01-02": "A", "2027-01-03": "OFF"}}, {"no": 9, "gubun": "G", "name": "이초희", "net": "KT", "net_raw": "K", "mgr": false, "days": {"2026-12-01": "A", "2026-12-02": "OFF", "2026-12-03": "A", "2026-12-04": "OFF", "2026-12-05": "A", "2026-12-06": "A", "2026-12-07": "A", "2026-12-08": "A", "2026-12-09": "OFF", "2026-12-10": "A", "2026-12-11": "A", "2026-12-12": "OFF", "2026-12-13": "OFF", "2026-12-14": "A", "2026-12-15": "A", "2026-12-16": "OFF", "2026-12-17": "A", "2026-12-18": "A", "2026-12-19": "A", "2026-12-20": "OFF", "2026-12-21": "A", "2026-12-22": "A", "2026-12-23": "A", "2026-12-24": "OFF", "2026-12-25": "OFF", "2026-12-26": "A", "2026-12-27": "A", "2026-12-28": "OFF", "2026-12-29": "A", "2026-12-30": "A", "2026-12-31": "A", "2027-01-01": "OFF", "2027-01-02": "A", "2027-01-03": "OFF"}}, {"no": 10, "gubun": "G", "name": "최희주", "net": "LG", "net_raw": "L", "mgr": false, "days": {"2026-12-01": "A", "2026-12-02": "OFF", "2026-12-03": "A", "2026-12-04": "OFF", "2026-12-05": "A", "2026-12-06": "A", "2026-12-07": "A", "2026-12-08": "A", "2026-12-09": "OFF", "2026-12-10": "A", "2026-12-11": "A", "2026-12-12": "OFF", "2026-12-13": "OFF", "2026-12-14": "A", "2026-12-15": "A", "2026-12-16": "A", "2026-12-17": "OFF", "2026-12-18": "A", "2026-12-19": "A", "2026-12-20": "OFF", "2026-12-21": "A", "2026-12-22": "A", "2026-12-23": "A", "2026-12-24": "OFF", "2026-12-25": "OFF", "2026-12-26": "A", "2026-12-27": "A", "2026-12-28": "OFF", "2026-12-29": "A", "2026-12-30": "A", "2026-12-31": "A", "2027-01-01": "OFF", "2027-01-02": "A", "2027-01-03": "OFF"}}, {"no": 11, "gubun": "G", "name": "김미리", "net": "LG", "net_raw": "L", "mgr": false, "days": {"2026-12-01": "A", "2026-12-02": "A", "2026-12-03": "OFF", "2026-12-04": "A", "2026-12-05": "A", "2026-12-06": "OFF", "2026-12-07": "A", "2026-12-08": "A", "2026-12-09": "A", "2026-12-10": "OFF", "2026-12-11": "OFF", "2026-12-12": "A", "2026-12-13": "A", "2026-12-14": "A", "2026-12-15": "OFF", "2026-12-16": "A", "2026-12-17": "A", "2026-12-18": "OFF", "2026-12-19": "A", "2026-12-20": "OFF", "2026-12-21": "OFF", "2026-12-22": "A", "2026-12-23": "A", "2026-12-24": "A", "2026-12-25": "A", "2026-12-26": "OFF", "2026-12-27": "OFF", "2026-12-28": "A", "2026-12-29": "A", "2026-12-30": "OFF", "2026-12-31": "A", "2027-01-01": "A", "2027-01-02": "A", "2027-01-03": "OFF"}}, {"no": 12, "gubun": "G", "name": "김란", "net": "LG", "net_raw": "L", "mgr": false, "days": {"2026-12-01": "OFF", "2026-12-02": "A", "2026-12-03": "A", "2026-12-04": "A", "2026-12-05": "A", "2026-12-06": "OFF", "2026-12-07": "OFF", "2026-12-08": "OFF", "2026-12-09": "A", "2026-12-10": "A", "2026-12-11": "A", "2026-12-12": "A", "2026-12-13": "OFF", "2026-12-14": "A", "2026-12-15": "A", "2026-12-16": "OFF", "2026-12-17": "A", "2026-12-18": "A", "2026-12-19": "OFF", "2026-12-20": "A", "2026-12-21": "A", "2026-12-22": "OFF", "2026-12-23": "OFF", "2026-12-24": "A", "2026-12-25": "A", "2026-12-26": "A", "2026-12-27": "OFF", "2026-12-28": "A", "2026-12-29": "A", "2026-12-30": "A", "2026-12-31": "OFF", "2027-01-01": "OFF", "2027-01-02": "A", "2027-01-03": "A"}}, {"no": 13, "gubun": "총책임자", "name": "SF1", "net": null, "net_raw": "", "mgr": false, "days": {"2026-12-01": "기본교육 5일후 투입", "2026-12-04": "A", "2026-12-05": "A", "2026-12-06": "A", "2026-12-07": "A", "2026-12-11": "A", "2026-12-14": "A", "2026-12-15": "A", "2026-12-18": "A", "2026-12-21": "A", "2026-12-22": "A", "2026-12-23": "A", "2026-12-27": "A", "2026-12-29": "A", "2026-12-30": "A"}}, {"no": 14, "gubun": "S", "name": "SF2", "net": null, "net_raw": "", "mgr": false, "days": {"2026-12-01": "기본교육 5일후 투입", "2026-12-05": "A", "2026-12-07": "A", "2026-12-14": "A", "2026-12-19": "A", "2026-12-21": "A", "2026-12-28": "A", "2027-01-02": "A"}}, {"no": 15, "gubun": "S", "name": "SF3", "net": null, "net_raw": "", "mgr": false, "days": {"2026-12-01": "기본교육 5일후 투입", "2026-12-07": "A", "2026-12-12": "A", "2026-12-14": "A", "2026-12-21": "A", "2026-12-26": "A", "2026-12-28": "A"}}, {"no": 16, "gubun": "S", "name": "SF4", "net": null, "net_raw": "", "mgr": false, "days": {"2026-12-01": "기본교육 5일후 투입", "2026-12-05": "판단후 투입"}}, {"no": 17, "gubun": "S", "name": "HMT1", "net": null, "net_raw": "지원확정 후 투입 계획", "mgr": false, "days": {}}, {"no": 18, "gubun": "S", "name": "HMT2", "net": null, "net_raw": "지원확정 후 투입 계획", "mgr": false, "days": {}}, {"no": 19, "gubun": "S", "name": "HMT3", "net": null, "net_raw": "지원확정 후 투입 계획", "mgr": false, "days": {}}, {"no": 20, "gubun": "S", "name": "HMT4", "net": null, "net_raw": "지원확정 후 투입 계획", "mgr": false, "days": {}}, {"no": 21, "gubun": "G", "name": "채용1", "net": null, "net_raw": "기본교육 5일후 투입", "mgr": false, "days": {}}, {"no": 22, "gubun": "G", "name": "채용2", "net": null, "net_raw": "기본교육 5일후 투입", "mgr": false, "days": {}}, {"no": 23, "gubun": "G", "name": "채용3", "net": null, "net_raw": "기본교육 5일후 투입", "mgr": false, "days": {}}, {"no": 24, "gubun": "G", "name": "채용4", "net": null, "net_raw": "기본교육 5일후 투입", "mgr": false, "days": {}}, {"no": 25, "gubun": "G", "name": "채용5", "net": null, "net_raw": "기본교육 5일후 투입", "mgr": false, "days": {}}, {"no": 26, "gubun": "G", "name": "채용6", "net": null, "net_raw": "기본교육 5일후 투입", "mgr": false, "days": {}}, {"no": 27, "gubun": "G", "name": "채용7", "net": null, "net_raw": "기본교육 5일후 투입", "mgr": false, "days": {}}, {"no": 28, "gubun": "G", "name": "채용8", "net": null, "net_raw": "기본교육 5일후 투입", "mgr": false, "days": {}}]};
+var $=function(i){return document.getElementById(i);}, e=function(s){return (window.HM&&HM.esc)?HM.esc(s):s;};
+var WD=['일','월','화','수','목','금','토'];
+function isWork(v){ return !!v && v.charAt(0)==='A'; }
+function isOff(v){ return !!v && v.slice(0,3)==='OFF'; }
+function wd(ds){ var p=ds.split('-'); return new Date(+p[0],+p[1]-1,+p[2]).getDay(); }
+function netBadge(p){ if(p.mgr) return '<span class="badge b_mgr">관리자</span>'; if(p.net) return '<span class="badge b_'+p.net+'">'+p.net+'</span>'; return ''; }
+// 실제 근무 데이터가 있는 인원만(채용/투입예정 텍스트만 있는 행 제외는 근무/휴무 집계에서)
+function active(p){ for(var d in p.days){ if(isWork(p.days[d])||isOff(p.days[d])) return true; } return false; }
+
+function renderDay(sel){
+  var dates=DATA.dates, people=DATA.people;
+  var today=new Date().toISOString().slice(0,10);
+  var cur=sel|| (dates.indexOf(today)>=0?today:dates[0]);
+  var h='<div class="days">'+dates.map(function(d){ var w=wd(d), we=(w===0||w===6); var day=+d.split('-')[2];
+     return '<div class="dchip'+(d===cur?' on':'')+(we?' we':'')+'" data-d="'+d+'"><div class="d">'+day+'</div><div class="w">'+WD[w]+'</div></div>'; }).join('')+'</div>';
+
+  var work=[],off=[]; people.forEach(function(p){ var v=p.days[cur]; if(isWork(v))work.push(p); else if(isOff(v))off.push(p); });
+  // 망별
+  var nets=['KT','SKT','LG'], netc={};
+  nets.forEach(function(n){ netc[n]={w:0,o:0}; });
+  people.forEach(function(p){ if(!p.net)return; var v=p.days[cur]; if(isWork(v))netc[p.net].w++; else if(isOff(v))netc[p.net].o++; });
+  // 관리자 휴무 + 대무
+  var mgrs=people.filter(function(p){return p.mgr;});
+  var mgrOff=mgrs.filter(function(p){return isOff(p.days[cur]);});
+  var mgrWork=mgrs.filter(function(p){return isWork(p.days[cur]);});
+
+  h+='<div class="kpis"><div class="kpi w"><b>'+work.length+'</b><span>근무</span></div><div class="kpi o"><b>'+off.length+'</b><span>휴무</span></div>'
+    +'<div class="kpi"><b>'+mgrWork.length+'</b><span>관리자 근무</span></div><div class="kpi"><b>'+mgrs.length+'</b><span>관리자</span></div></div>';
+
+  h+='<div class="net">'+nets.map(function(n){ return '<div class="n"><div class="badge b_'+n+'">'+n+'</div><b style="color:var(--work)">'+netc[n].w+'</b> / <b style="color:var(--off)">'+netc[n].o+'</b><div style="color:var(--sub);font-size:10px">근무/휴무</div></div>'; }).join('')+'</div>';
+
+  if(mgrOff.length){ var sub=mgrWork.length?(' · 대무: '+mgrWork.map(function(p){return e(p.name);}).join(', ')):' · 대무자 없음';
+    h+='<div class="mgroff">👤 관리자 휴무: <b>'+mgrOff.map(function(p){return e(p.name);}).join(', ')+'</b>'+sub+'</div>'; }
+  else { h+='<div class="mgroff none">👤 관리자 전원 근무</div>'; }
+
+  h+='<div class="card lst"><h4>🟢 근무 ('+work.length+')</h4><div class="chips">'
+    + (work.length?work.map(function(p){ var nt=p.days[cur]; var ex=(nt!=='A')?(' <span class="nt">'+e(nt)+'</span>'):''; return '<span class="p w">'+e(p.name)+netBadge(p)+ex+'</span>'; }).join(''):'<span class="sub">없음</span>')
+    + '</div><h4>🔴 휴무 ('+off.length+')</h4><div class="chips">'
+    + (off.length?off.map(function(p){ var nt=p.days[cur]; var ex=(nt!=='OFF')?(' <span class="nt">'+e(nt)+'</span>'):''; return '<span class="p o">'+e(p.name)+netBadge(p)+ex+'</span>'; }).join(''):'<span class="sub">없음</span>')
+    + '</div></div>';
+
+  $('view').innerHTML=h;
+  Array.prototype.forEach.call(document.querySelectorAll('.dchip'),function(c){ c.onclick=function(){ renderDay(c.getAttribute('data-d')); }; });
+}
+
+function renderGrid(){
+  var dates=DATA.dates, people=DATA.people.filter(active);
+  var h='<div class="gwrap"><table><thead><tr><th class="nm">성명</th>'
+    + dates.map(function(d){ var w=wd(d),we=(w===0||w===6); return '<th class="'+(we?'we':'')+'">'+(+d.split('-')[2])+'<br><span style="font-weight:400;color:#8591a8">'+WD[w]+'</span></th>'; }).join('')
+    + '</tr></thead><tbody>';
+  people.forEach(function(p){
+    h+='<tr><td class="nm">'+e(p.name)+netBadge(p)+'</td>'
+      + dates.map(function(d){ var v=p.days[d]; var w=wd(d),we=(w===0||w===6); var cls=isWork(v)?'on':(isOff(v)?'of':''); var t=isWork(v)?'근':(isOff(v)?'휴':''); return '<td class="'+cls+(we?' we':'')+'">'+t+'</td>'; }).join('')
+      + '</tr>';
+  });
+  h+='</tbody></table></div><div class="leg">근=근무 · 휴=휴무 · 주말 테두리 표시 · 좌우로 스크롤</div>';
+  $('view').innerHTML=h;
+}
+
+var curTab='day';
+function show(t){ curTab=t; Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){ b.classList.toggle('on',b.getAttribute('data-t')===t); }); if(t==='day')renderDay(); else renderGrid(); }
+Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){ b.onclick=function(){ show(b.getAttribute('data-t')); }; });
+
+if(HM.gate()){ HM.bar(); show('day'); }
+</script>
+</body></html>

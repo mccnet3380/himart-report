@@ -127,8 +127,10 @@
   </div>
 
   <div class="tools">
+    <button id="isave">💾 저장(목록 보관)</button>
     <button class="ghost" id="reset">새 평가 (초기화)</button>
     <button id="print">📄 PDF로 저장 / 인쇄</button>
+    <a href="../interviews/" style="align-self:center;color:#1d4ed8;font-size:13px;font-weight:700;text-decoration:none">📋 저장 목록 →</a>
   </div>
   <div class="hint">[PDF로 저장] → 인쇄 창의 대상(프린터)에서 <b>「PDF로 저장」</b>을 고르면 「면접평가서_지원자명_날짜.pdf」로 저장됩니다. 입력 내용은 이 기기 브라우저에 자동 저장되며, 다음 지원자는 [새 평가]를 누르세요.</div>
 </div>
@@ -249,6 +251,35 @@ var CORE=(function(){
     setTimeout(function(){ document.title=old; Array.prototype.forEach.call(document.querySelectorAll('textarea[data-memo]'),function(t){ t.rows=2; }); },500);
   };
   paint();
+})();
+</script>
+<script>
+(function(){
+ if(typeof document==='undefined'||!window.HM) return;
+ var g=function(i){return document.getElementById(i);};
+ var VD=['','반드시 채용','채용희망','채용불가'];
+ async function saveInterview(){
+   var name=(g('f_name').value||'').trim();
+   if(!name){ alert('면접자 이름을 입력하세요'); return; }
+   var scores={}; Array.prototype.forEach.call(document.querySelectorAll('td.pick input:checked'),function(r){ scores[r.name]=+r.value; });
+   var r=CORE.calc(scores);
+   var notes={}; Array.prototype.forEach.call(document.querySelectorAll('textarea[data-memo]'),function(t){ if(t.value.trim()) notes[t.getAttribute('data-memo')]=t.value.trim(); });
+   if(g('m_total').value.trim()) notes.total=g('m_total').value.trim();
+   var rec={id:'iv'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
+     applicant:name, date:g('f_date').value, team:(g('f_team').value||'').trim(),
+     interviewer:(g('f_judge').value||'').trim(), salary:(g('f_salary').value||'').trim(),
+     total:r.total, verdict:r.verdict, verdictLabel:VD[r.verdict], scores:scores, notes:notes, ts:Date.now()};
+   var b=g('isave'); b.disabled=true; b.textContent='저장 중…';
+   try{
+     var rr=await HM.afetch('/mindmap_docs?id=eq._interviews&select=data'); if(rr.status===401){ HM.toLogin(); return; }
+     var j=await rr.json(); var data=(j&&j[0]&&j[0].data)?j[0].data:{records:[]}; if(!data.records)data.records=[];
+     data.records.push(rec);
+     var sv=await HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates',body:JSON.stringify([{id:'_interviews',data:data,title:'면접기록'}])});
+     if(!sv.ok) throw new Error('save');
+     b.textContent='✅ 저장됨 — 목록에 보관'; setTimeout(function(){ b.textContent='💾 저장(목록 보관)'; b.disabled=false; },1600);
+   }catch(e){ alert('저장 실패 — 로그인/권한을 확인하세요'); b.textContent='💾 저장(목록 보관)'; b.disabled=false; }
+ }
+ var sb=g('isave'); if(sb) sb.onclick=saveInterview;
 })();
 </script>
 </body>
