@@ -97,7 +97,7 @@
 <div class="raw" id="rawA"></div><div class="raw" id="rawB"></div>
 
 </div><div class="toast" id="toast"></div>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="./tess/tesseract.min.js"></script>
 <script>
 var $=function(s){return document.getElementById(s);};
 var FIELDS=[
@@ -204,7 +204,10 @@ FIELDS.forEach(function(f){ $('a_'+f.k).addEventListener('input',compare); $('b_
 var worker=null;
 function lbl(s){ s=(s||'').toLowerCase(); if(s.indexOf('traineddata')>=0||s.indexOf('lang')>=0)return '언어데이터 받는 중'; if(s.indexOf('recogniz')>=0)return '글자 인식 중'; if(s.indexOf('initial')>=0||s.indexOf('api')>=0)return '준비 중'; if(s.indexOf('core')>=0||s.indexOf('wasm')>=0)return '엔진 로딩 중'; return '처리 중'; }
 async function getWorker(){ if(worker)return worker;
- worker=await Tesseract.createWorker(['kor','eng'],1,{ logger:function(m){ if(m&&m.status){ var pr=(m.progress!=null)?Math.round(m.progress*100):0; $('pct').textContent=lbl(m.status)+' '+pr+'%'; } } });
+ var BASE=location.origin+location.pathname.replace(/[^/]*$/,'')+'tess/';
+ worker=await Tesseract.createWorker(['kor','eng'],1,{
+   workerPath:BASE+'worker.min.js', corePath:BASE, langPath:BASE+'lang',
+   logger:function(m){ if(m&&m.status){ var pr=(m.progress!=null)?Math.round(m.progress*100):0; $('pct').textContent=lbl(m.status)+' '+pr+'%'; } } });
  return worker; }
 async function ocr(file){ var w=await getWorker(); var r=await w.recognize(file); return r.data.text; }
 function withTimeout(pr,ms,msg){ return Promise.race([pr, new Promise(function(_,rej){ setTimeout(function(){ rej(new Error(msg)); }, ms); })]); }
