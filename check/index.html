@@ -3,6 +3,7 @@
 <meta name="theme-color" content="#0f1420">
 <link rel="stylesheet" href="../theme.css?v=4">
 <script src="../theme.js?v=4"></script>
+<script src="../auth.js?v=4"></script>
 
 <title>개통 대조 · 사진 OCR</title>
 <style>
@@ -160,4 +161,14 @@ $('toggleRaw').onclick=function(e){ e.preventDefault(); var show=$('rawA').style
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1900);}
 // 테스트 훅
 window.__extract=extract; window.__fillCompare=function(a,b){ fill('a',extract(a)); fill('b',extract(b)); $('resCard').style.display=''; return compare(); };
-</script></body></html>
+</script>
+<script>
+ // 공용 페이지: 로그인 시 하단 바(홈·로그아웃), 비로그인 시 홈 버튼만
+ (function(){
+   if(window.HM && HM.me()){ HM.bar(); return; }
+   var h=document.createElement('a'); h.href='../hub/'; h.title='허브'; h.setAttribute('aria-label','허브'); h.textContent='🏠';
+   h.style.cssText='position:fixed;left:12px;bottom:12px;z-index:99999;width:42px;height:42px;border-radius:999px;border:1px solid var(--line,#2a3447);background:var(--panel,#171d2b);color:var(--ink,#e8edf5);font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 2px 12px rgba(0,0,0,.22)';
+   document.body.appendChild(h);
+ })();
+</script>
+</body></html>
