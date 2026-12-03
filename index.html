@@ -51,6 +51,7 @@
 </style>
 </head>
 <body>
+<script src="auth.js?v=5"></script>
 <div class="wrap">
   <div id="nojs" style="background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.55"><b>⚠ 지금은 미리보기 화면이라 작동하지 않습니다.</b><br>아이폰: 오른쪽 위 공유(□↑) → <b>「Safari로 열기」</b> 또는 받은 <b>링크</b>로 열어주세요.</div>
   <h1><span class="tag">HIMART</span>개통실적관리</h1>
@@ -182,6 +183,41 @@ var CORE=(function(){
   var state=load(); state.days=state.days||{};
   function load(){ try{ return JSON.parse(localStorage.getItem(STORE)||'{}')||{}; }catch(e){ return {}; } }
   function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
+  // 로그인 필요(서버 누적 저장용) — 세션은 유지되어 매번은 아님. (루트 경로 기준)
+  if(window.HM){
+    var _me=HM.me();
+    if(!_me){ location.replace('login/?next='+encodeURIComponent(location.pathname)); return; }
+    if(!_me.approved){ document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;color:#555;text-align:center;padding:24px">가입 승인 후 이용할 수 있습니다.<br>('+(_me.name||'')+')</div>'; return; }
+    var _bs=document.createElement('style'); _bs.textContent='#rhome,#rout{position:fixed;bottom:12px;z-index:99999;height:42px;border-radius:999px;border:1px solid #d0d5dd;background:#fff;color:#1c2230;font:600 13px/1 sans-serif;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 2px 12px rgba(0,0,0,.15)}#rhome{left:12px;width:42px;font-size:18px}#rout{right:12px;padding:0 14px;cursor:pointer}@media print{#rhome,#rout{display:none}}';
+    document.head.appendChild(_bs);
+    var _h=document.createElement('a'); _h.id='rhome'; _h.href='hub/'; _h.title='허브'; _h.textContent='🏠'; document.body.appendChild(_h);
+    var _o=document.createElement('button'); _o.id='rout'; _o.textContent='로그아웃'; _o.onclick=function(){ HM.logout(); location.replace('login/'); }; document.body.appendChild(_o);
+  }
+  // ───── 서버 누적 동기화 (공유: 어느 기기/날짜든 누적 이어짐) ─────
+  function pullServer(cb){
+    if(!window.HM){ cb&&cb(); return; }
+    HM.afetch('/mindmap_docs?id=eq._actuals&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){
+      var sd=(j&&j[0]&&j[0].data)||{};
+      if(sd.days){ state.days=state.days||{}; Object.keys(sd.days).forEach(function(d){ state.days[d]=state.days[d]||{}; state.days[d].end=sd.days[d]; }); }
+      if(sd.base && !state.base) state.base=sd.base;
+      save(); cb&&cb();
+    }).catch(function(){ cb&&cb(); });
+  }
+  var pushTimer=null;
+  function pushServer(){
+    if(!window.HM) return;
+    clearTimeout(pushTimer);
+    pushTimer=setTimeout(function(){
+      var mine={}; Object.keys(state.days||{}).forEach(function(d){ var e=state.days[d]&&state.days[d].end; if(e) mine[d]=e; });
+      HM.afetch('/mindmap_docs?id=eq._actuals&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){
+        var sd=(j&&j[0]&&j[0].data)||{}; var days=sd.days||{};
+        Object.keys(mine).forEach(function(d){ days[d]=mine[d]; });
+        var payload={id:'_actuals',title:'개통실적',data:{days:days,base:state.base||null}};
+        return HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates',body:JSON.stringify([payload])});
+      }).catch(function(){});
+    },500);
+  }
+  function serverRefresh(){ pullServer(function(){ if(typeof render==='function') render(); }); }
   function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
   function D(){ return $('date').value; }
   var COL={'SKT':'#2563eb','KT':'#ef4444','LGU+':'#db2777','유선':'#8b5cf6'};
@@ -199,7 +235,7 @@ var CORE=(function(){
     if(any){ var o={}; K.forEach(function(k){ o[k]=CORE.num(inputs[k].value); }); state.days[d][mode]=o; }
     else delete state.days[d][mode];
     if(!Object.keys(state.days[d]).length) delete state.days[d];
-    save();
+    save(); pushServer();
   }
   var lastData=null, drawTimer=null;
   function render(fromInput){
@@ -302,8 +338,8 @@ var CORE=(function(){
     save(); $('date').value=t; $('baseDate').value=CORE.addDays(t,-1); fill();
   }
   setInterval(dayCheck,30000);
-  document.addEventListener('visibilitychange',function(){ if(!document.hidden) dayCheck(); });
-  window.addEventListener('focus',dayCheck);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ dayCheck(); serverRefresh(); } });
+  window.addEventListener('focus',function(){ dayCheck(); serverRefresh(); });
 
   $('m15').onclick=function(){setMode('15');};
   $('mEnd').onclick=function(){setMode('end');};
@@ -327,16 +363,17 @@ var CORE=(function(){
     if(!r.cumHits){ $('baseMsg').textContent='누적값을 찾지 못했습니다. 마감실적 문구(누적/금일)를 붙여넣어 주세요.'; return; }
     if(!bd){ $('baseMsg').textContent='기준일을 선택해주세요.'; return; }
     var v={}; K.forEach(function(k){ v[k]=r.cum[k]||0; });
-    state.base={asOf:bd, values:v}; save();
+    state.base={asOf:bd, values:v}; save(); pushServer();
     $('baseMsg').textContent='✔ 적용했습니다.'; $('basePaste').value=''; render(); toast('누적 기준을 적용했습니다');
   };
   var armed=false;
   $('baseReset').onclick=function(){
     if(!armed){ armed=true; this.textContent='한 번 더 누르면 지웁니다'; var b=this; setTimeout(function(){armed=false;b.textContent='누적 기준 지우기';},3000); return; }
-    armed=false; this.textContent='누적 기준 지우기'; delete state.base; save(); render(); toast('누적 기준을 지웠습니다');
+    armed=false; this.textContent='누적 기준 지우기'; delete state.base; save(); pushServer(); render(); toast('누적 기준을 지웠습니다');
   };
   $('copy').onclick=function(){ copyText($('out').textContent); };
   $('copyReq').onclick=function(){ copyText(CORE.request(mode,D())); };
+  pullServer(function(){ dayCheck(); fill(); });
   $('copyImg').onclick=function(){
     var fail=function(){ toast('복사가 안 되는 환경입니다 — 위 이미지를 길게 눌러(PC는 우클릭) 「이미지 복사」를 누르세요'); };
     if(!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write)){ fail(); return; }
