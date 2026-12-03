@@ -11,7 +11,7 @@
   function mount(){
     if(document.getElementById('themeBtn'))return;
     var st=document.createElement('style');
-    st.textContent='#themeBtn{position:fixed;left:10px;bottom:10px;z-index:99999;width:42px;height:42px;border-radius:999px;border:1px solid var(--line,#2a3447);background:var(--panel,#171d2b);color:var(--ink,#e8edf5);font-size:19px;line-height:1;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center}#themeBtn:active{transform:scale(.94)}@media print{#themeBtn{display:none!important}}';
+    st.textContent='#themeBtn{position:fixed;left:62px;bottom:12px;z-index:99999;width:42px;height:42px;border-radius:999px;border:1px solid var(--line,#2a3447);background:var(--panel,#171d2b);color:var(--ink,#e8edf5);font-size:19px;line-height:1;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center}#themeBtn:active{transform:scale(.94)}@media print{#themeBtn{display:none!important}}';
     document.head.appendChild(st);
     btn=document.createElement('button'); btn.id='themeBtn'; btn.type='button'; btn.setAttribute('aria-label','라이트/다크 전환'); btn.onclick=toggle;
     document.body.appendChild(btn); paint();

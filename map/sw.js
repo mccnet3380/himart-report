@@ -1,5 +1,5 @@
 // 앱 셸 캐시 (오프라인에서도 열림). 데이터는 항상 네트워크(Supabase)에서.
-var CACHE='ideamap-v13';
+var CACHE='ideamap-v14';
 var SHELL=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',function(e){
   self.skipWaiting();

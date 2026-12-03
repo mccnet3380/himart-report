@@ -105,12 +105,16 @@
   function bar(){
     var m=me(); if(!m||document.getElementById('hmbar'))return;
     var st=document.createElement('style');
-    st.textContent='#hmbar{position:fixed;top:8px;right:8px;z-index:99999;display:flex;align-items:center;gap:8px;background:rgba(18,24,38,.94);color:#e8edf5;border:1px solid #2a3447;border-radius:999px;padding:5px 7px 5px 12px;font:600 12px/1 -apple-system,"Apple SD Gothic Neo",sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.28)}#hmbar b{font-weight:800}#hmbar a,#hmbar button{font:inherit;font-weight:700;border:0;background:#2b3550;color:#fff;border-radius:999px;padding:5px 11px;cursor:pointer;text-decoration:none}@media print{#hmbar{display:none!important}}';
+    st.textContent=
+      '#hmhome{position:fixed;left:12px;bottom:12px;z-index:99999;width:42px;height:42px;border-radius:999px;border:1px solid var(--line,#2a3447);background:var(--panel,#171d2b);color:var(--ink,#e8edf5);font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 2px 12px rgba(0,0,0,.22)}#hmhome:active{transform:scale(.94)}'+
+      '#hmbar{position:fixed;right:12px;bottom:12px;z-index:99999;display:flex;align-items:center;gap:8px;background:var(--panel,#171d2b);color:var(--ink,#e8edf5);border:1px solid var(--line,#2a3447);border-radius:999px;padding:5px 7px 5px 13px;font:600 12px/1 -apple-system,"Apple SD Gothic Neo",sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.22)}#hmbar b{font-weight:800}#hmbar button{font:inherit;font-weight:700;border:0;background:#2b3550;color:#fff;border-radius:999px;padding:6px 12px;cursor:pointer}'+
+      '@media print{#hmhome,#hmbar{display:none!important}}';
     document.head.appendChild(st);
+    var home=document.createElement('a'); home.id='hmhome'; home.href='../hub/'; home.title='허브'; home.setAttribute('aria-label','허브'); home.textContent='🏠';
     var d=document.createElement('div'); d.id='hmbar';
     var tag=m.isMCC?'운영':(m.isHimartMgr?'하이마트 관리자':'하이마트 근무자');
-    d.innerHTML='<span>👤 <b>'+esc(m.name)+'</b> · '+tag+'</span><a href="../hub/" title="허브">🏠</a><button id="hmout">로그아웃</button>';
-    document.body.appendChild(d);
+    d.innerHTML='<span>👤 <b>'+esc(m.name)+'</b> · '+tag+'</span><button id="hmout">로그아웃</button>';
+    document.body.appendChild(home); document.body.appendChild(d);
     document.getElementById('hmout').onclick=function(){ logout(); toLogin(); };
   }
 
