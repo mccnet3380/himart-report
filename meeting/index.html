@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상담사 미팅 기록지</title>
+<style>
+  :root{--ink:#1c2230;--sub:#6b7385;--line:#cfd4dc;--head:#eef1f6;--sec:#f6f7fa;--accent:#1d4ed8;--bg:#f4f5f7}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px}
+  .page{max-width:980px;margin:16px auto;background:#fff;border:1px solid #e2e5ea;border-radius:12px;padding:22px}
+  h1{text-align:center;font-size:24px;letter-spacing:6px;margin:4px 0 18px}
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;margin-bottom:16px}
+  .meta label{display:flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap}
+  .meta input{flex:1;min-width:0;font:inherit;font-weight:400;padding:7px 9px;border:1px solid var(--line);border-radius:6px}
+  table{width:100%;border-collapse:collapse}
+  th,td{border:1px solid var(--line);padding:7px 8px;vertical-align:middle}
+  th{background:var(--head);font-size:13px}
+  td.sec{background:var(--sec);font-weight:800;text-align:center;width:72px}
+  td.item{font-weight:700;width:150px}
+  td.q{color:#333}
+  th.sc{width:58px;line-height:1.25}
+  td.pick{text-align:center;cursor:pointer;width:58px;padding:0}
+  td.pick label{display:flex;align-items:center;justify-content:center;height:100%;min-height:38px;cursor:pointer}
+  td.pick input{width:18px;height:18px;cursor:pointer;accent-color:var(--accent)}
+  td.pick.on{background:#e8efff}
+  tr.sub td{background:#fafbfc;font-weight:700}
+  tr.sub td.v{text-align:center;color:var(--accent);font-size:15px}
+  tr.memo td{background:#fff}
+  .memo-l{font-weight:700;font-size:13px;color:var(--sub);margin-bottom:4px}
+  textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;resize:vertical;min-height:52px}
+  tr.total td{background:#fff7e6;font-weight:800;font-size:16px}
+  .bottom{display:grid;grid-template-columns:1fr 280px;gap:14px;margin-top:16px}
+  .box{border:1px solid var(--line);border-radius:8px;padding:12px}
+  .box h3{margin:0 0 8px;font-size:15px}
+  .box textarea{min-height:150px}
+  .verdict .vr{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;font-weight:700}
+  .verdict .vr small{display:block;font-weight:400;color:var(--sub);font-size:12px}
+  .verdict .vr .o{font-size:20px;color:var(--accent);min-width:24px;text-align:center}
+  .verdict .vr.hit{border-color:var(--accent);background:#e8efff}
+  .score-big{font-size:30px;font-weight:900;color:var(--accent);text-align:center;margin:4px 0 10px}
+  .score-big small{font-size:14px;color:var(--sub);font-weight:600}
+  .warn{color:#b45309;font-size:12px;text-align:center;margin-bottom:8px;min-height:16px}
+  .tools{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+  .tools button{font:inherit;font-weight:700;padding:10px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+  .tools button.ghost{background:#fff;color:var(--ink)}
+  .hint{font-size:12px;color:var(--sub);margin-top:8px}
+  /* 모바일 */
+  @media (max-width:720px){
+    .page{margin:0;border-radius:0;padding:14px}
+    .meta{grid-template-columns:1fr}
+    td.q{display:none}
+    td.item{width:auto}
+    td.sec{width:46px;font-size:12px}
+    th.sc,td.pick{width:40px}
+    th.qh{display:none}
+    .bottom{grid-template-columns:1fr}
+  }
+  /* 인쇄 */
+  @media print{
+    @page{size:A4;margin:8mm}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{background:#fff;font-size:9.5px}
+    .page{border:0;margin:0;padding:0;max-width:none}
+    .tools,.hint,.warn{display:none}
+    td.q,th.qh{display:table-cell!important}
+    th,td{padding:2px 4px;line-height:1.25}
+    th{font-size:9px}
+    td.sec{width:52px}
+    td.item{width:118px}
+    th.sc,td.pick{width:40px}
+    td.pick label{min-height:16px}
+    td.pick input{width:11px;height:11px;margin:0}
+    td.pick.on{background:#dde6ff!important}
+    tr.sub td.v{font-size:10px}
+    tr.memo td{padding:2px 4px}
+    .memo-l{font-size:9px;margin:0;display:inline}
+    textarea{border:0;resize:none;padding:0 2px;min-height:0!important;overflow:hidden;font-size:9.5px;line-height:1.3}
+    textarea::placeholder{color:transparent}
+    tr.total td{font-size:11px}
+    h1{margin:0 0 6px;font-size:18px}
+    .meta{gap:3px 16px;margin-bottom:6px}
+    .meta input{padding:2px 6px;border:0;border-bottom:1px solid var(--line);border-radius:0}
+    .bottom{grid-template-columns:1fr 190px;gap:8px;margin-top:8px}
+    .box{padding:6px 8px}
+    .box h3{font-size:11px;margin:0 0 4px}
+    .box textarea{min-height:110px!important;border:0}
+    .score-big{font-size:18px;margin:0 0 4px}
+    .verdict .vr{padding:4px 8px;margin-bottom:4px;font-size:10px}
+    .verdict .vr .o{font-size:13px}
+    input::-webkit-calendar-picker-indicator{display:none}
+    textarea:focus,input:focus{outline:none}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>상담사 미팅 기록지</h1>
+  <div class="meta">
+    <label>■ 미팅일 <input type="date" id="f_date"></label>
+    <label>■ 상담사 <input id="f_name" placeholder="이름"></label>
+    <label>■ 소속/채널 <input id="f_team"></label>
+    <label>■ 면담자 <input id="f_judge"></label>
+  </div>
+
+  <table id="sheet">
+    <thead>
+      <tr><th>구분</th><th>항목</th><th class="qh">질문(돌려 묻기)</th><th class="sc">매우<br>좋음(5)</th><th class="sc">좋음<br>(4)</th><th class="sc">보통<br>(3)</th><th class="sc">불편<br>(2)</th><th class="sc">매우<br>불편(1)</th></tr>
+    </thead>
+    <tbody id="body"></tbody>
+  </table>
+
+  <div class="bottom">
+    <div class="box">
+      <h3>면담자 종합의견</h3>
+      <textarea id="m_total" placeholder="전반 분위기·핵심 이슈·공통 의견 등"></textarea>
+    </div>
+    <div class="box verdict">
+      <h3>케어 판정</h3>
+      <div class="score-big"><span id="sumBig">0</span> <small>/ <span id="maxBig">0</span>점</small></div>
+      <div class="warn" id="warn"></div>
+      <div class="vr" id="v1">전반 양호<small>불편(1~2점) 항목 없음</small><span class="o"></span></div>
+      <div class="vr" id="v2">부분 개선<small>불편 항목 1~2개</small><span class="o"></span></div>
+      <div class="vr" id="v3">집중 케어<small>불편 항목 3개 이상</small><span class="o"></span></div>
+    </div>
+  </div>
+
+  <div class="tools">
+    <button class="ghost" id="reset">새 기록 (초기화)</button>
+    <button id="print">📄 PDF로 저장 / 인쇄</button>
+  </div>
+  <div class="hint">[PDF로 저장] → 인쇄 창의 대상에서 <b>「PDF로 저장」</b>을 고르면 「상담사미팅_이름_날짜.pdf」로 저장됩니다. 입력 내용은 이 기기 브라우저에 자동 저장되며, 다음 상담사는 [새 기록]을 누르세요.</div>
+</div>
+
+<script>
+/*__CORE_START__*/
+var CORE=(function(){
+  var SECTIONS=[
+    {id:'s1',name:'근무·로테이션',items:[
+      ['근무 체계 만족','지금 근무 체계(시간·교대) 1~10점이면 몇 점? 왜 그 점수?'],
+      ['로테이션 공정성','로테이션이 공평하게 돌아간다고 느끼세요? 특정 요일·시간에 쏠리진 않나요?'],
+      ['업무량 적정','하루 업무량이 감당할 만한가요? 제일 몰리는 시간대는?'],
+      ['교대·휴게','교대나 휴게 시간은 충분한가요?']]},
+    {id:'s2',name:'업무·불편사항',items:[
+      ['반복작업 부담','손 많이 가고 비효율적이라 느끼는 반복 작업 하나 꼽으면?'],
+      ['업무 순서','업무 순서 중 바꿨으면 하는 부분, 딱 하나면?'],
+      ['응대 난이도','특히 처리하기 어려운 유형·상황이 있나요?'],
+      ['스트레스 요인','요즘 가장 스트레스 받는 요인은 무엇인가요?']]},
+    {id:'s3',name:'도구·시스템',items:[
+      ['하이시스 사용성','하이시스 때문에 막히거나 느린 부분이 있나요?'],
+      ['공유 도구 편의','공유엑셀·실적도구 등은 쓰기 편한가요?'],
+      ['장애 대응','전산 장애가 날 때 대처가 원활한가요?']]},
+    {id:'s4',name:'소통·성장',items:[
+      ['정보·공지 전달','필요한 정보·공지가 제때 전달되나요?'],
+      ['교육·숙련 지원','업무 익히는 데 가이드·도움이 충분한가요?'],
+      ['개선 반영 기대','의견이 실제로 반영된다고 느끼시나요?']]}
+  ];
+  var LEVELS=[5,4,3,2,1];
+  // scores: { 's1-0': 5, ... }
+  function calc(scores){
+    var subs={}, total=0, missing=0, count=0;
+    SECTIONS.forEach(function(s){
+      var t=0; s.items.forEach(function(_,i){ var v=+scores[s.id+'-'+i]||0; if(v) t+=v; else missing++; count++; });
+      subs[s.id]=t; total+=t;
+    });
+    // 저점(1~2점) 항목 개수로 케어 판정
+    var low=0, lowNames=[];
+    SECTIONS.forEach(function(s2){ s2.items.forEach(function(it,i){ var v=+scores[s2.id+'-'+i]||0; if(v===1||v===2){ low++; lowNames.push(it[0]); } }); });
+    var verdict = low===0 ? 1 : (low<=2 ? 2 : 3);
+    var max = count*5;
+    return {subs:subs,total:total,missing:missing,count:count,verdict:verdict,low:low,lowNames:lowNames,max:max};
+  }
+  return {SECTIONS:SECTIONS,LEVELS:LEVELS,calc:calc};
+})();
+/*__CORE_END__*/
+
+(function(){
+  if(typeof document==='undefined') return;
+  var $=function(i){return document.getElementById(i);};
+  var STORE='sangdam_meeting_v1';
+  var state={scores:{},memo:{},meta:{}};
+  try{ var s=JSON.parse(localStorage.getItem(STORE)||'null'); if(s) state=s; }catch(e){}
+  state.scores=state.scores||{}; state.memo=state.memo||{}; state.meta=state.meta||{};
+  function save(){ try{ localStorage.setItem(STORE,JSON.stringify(state)); }catch(e){} }
+
+  var h='';
+  CORE.SECTIONS.forEach(function(s){
+    s.items.forEach(function(it,i){
+      var id=s.id+'-'+i;
+      h+='<tr>'+(i===0?'<td class="sec" rowspan="'+s.items.length+'">'+s.name+'</td>':'')+
+        '<td class="item">'+it[0]+'</td><td class="q">'+it[1]+'</td>'+
+        CORE.LEVELS.map(function(v){ return '<td class="pick" data-id="'+id+'" data-v="'+v+'"><label><input type="radio" name="'+id+'" value="'+v+'" aria-label="'+it[0]+' '+v+'점"></label></td>'; }).join('')+'</tr>';
+    });
+    h+='<tr class="sub"><td colspan="3" style="text-align:right">'+s.name+' 소계 <span style="color:#6b7385;font-weight:400">('+s.items.length*5+'점 만점)</span></td><td colspan="5" class="v"><span id="sub_'+s.id+'">0</span>점</td></tr>';
+    h+='<tr class="memo"><td colspan="8"><div class="memo-l">'+s.name+' 특이사항</div><textarea data-memo="'+s.id+'" rows="2" placeholder="'+s.name+' 관련 특이사항"></textarea></td></tr>';
+  });
+  h+='<tr class="total"><td colspan="3" style="text-align:right">합계</td><td colspan="5" style="text-align:center"><span id="sum">0</span>점</td></tr>';
+  $('body').innerHTML=h;
+
+  function paint(){
+    Array.prototype.forEach.call(document.querySelectorAll('td.pick'),function(td){
+      var on = String(state.scores[td.getAttribute('data-id')])===td.getAttribute('data-v');
+      td.classList.toggle('on',on); td.querySelector('input').checked=on;
+    });
+    var r=CORE.calc(state.scores);
+    CORE.SECTIONS.forEach(function(s){ $('sub_'+s.id).textContent=r.subs[s.id]; });
+    $('sum').textContent=r.total; $('sumBig').textContent=r.total; if($('maxBig'))$('maxBig').textContent=r.max;
+    ['v1','v2','v3'].forEach(function(id,i){ var hit=r.verdict===i+1; $(id).classList.toggle('hit',hit); $(id).querySelector('.o').textContent=hit?'O':''; });
+    var w=[]; if(r.missing)w.push('미평가 '+r.missing+'개'); if(r.low)w.push('불편 항목: '+r.lowNames.join(', '));
+    $('warn').textContent = w.join(' · ');
+  }
+  document.getElementById('body').addEventListener('click',function(e){
+    var td=e.target.closest('td.pick'); if(!td) return;
+    var id=td.getAttribute('data-id'), v=+td.getAttribute('data-v');
+    state.scores[id]=v;
+    save(); paint();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('textarea[data-memo]'),function(t){
+    var k=t.getAttribute('data-memo'); t.value=state.memo[k]||'';
+    t.addEventListener('input',function(){ state.memo[k]=t.value; save(); });
+  });
+  $('m_total').value=state.memo.total||''; $('m_total').addEventListener('input',function(){ state.memo.total=this.value; save(); });
+  ['f_date','f_name','f_team','f_judge'].forEach(function(id){
+    $(id).value=state.meta[id]||''; $(id).addEventListener('input',function(){ state.meta[id]=this.value; save(); });
+  });
+  if(!state.meta.f_date){ var d=new Date(); $('f_date').value=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); state.meta.f_date=$('f_date').value; save(); }
+
+  var armed=false;
+  $('reset').onclick=function(){
+    if(!armed){ armed=true; this.textContent='한 번 더 누르면 전부 지웁니다'; var b=this; setTimeout(function(){armed=false;b.textContent='새 기록 (초기화)';},3000); return; }
+    armed=false; this.textContent='새 기록 (초기화)';
+    var judge=state.meta.f_judge, team=state.meta.f_team;
+    state={scores:{},memo:{},meta:{f_judge:judge,f_team:team}};
+    Array.prototype.forEach.call(document.querySelectorAll('textarea'),function(t){ t.value=''; });
+    ['f_name'].forEach(function(id){ $(id).value=''; });
+    var d=new Date(); $('f_date').value=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); state.meta.f_date=$('f_date').value;
+    save(); paint();
+  };
+  $('print').onclick=function(){
+    Array.prototype.forEach.call(document.querySelectorAll('textarea[data-memo]'),function(t){ t.rows=Math.max(1,(t.value.match(/\n/g)||[]).length+1); t.style.height=''; });
+    var old=document.title, nm=($('f_name').value||'상담사').trim(), dt=($('f_date').value||'').replace(/-/g,'');
+    document.title='상담사미팅_'+nm+(dt?'_'+dt:'');   // PDF 저장 시 기본 파일명
+    window.print();
+    setTimeout(function(){ document.title=old; Array.prototype.forEach.call(document.querySelectorAll('textarea[data-memo]'),function(t){ t.rows=2; }); },500);
+  };
+  paint();
+})();
+</script>
+</body>
+</html>
