@@ -5,6 +5,10 @@
 <script src="../theme.js?v=4"></script>
 
 <title>로그인 · SF오프라인 운영</title>
+<link rel="manifest" href="../map/manifest.json">
+<link rel="apple-touch-icon" href="../map/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SF 개통 허브">
 <style>
  :root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--accent:#3b82f6}
  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -56,4 +60,5 @@
    .catch(function(err){ msg.textContent=err.message||'로그인 실패'; b.disabled=false; b.textContent='로그인'; });
  });
 </script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("../sw.js").catch(function(){});}</script>
 </body></html>

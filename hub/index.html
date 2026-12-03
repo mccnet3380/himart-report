@@ -94,4 +94,5 @@
  // 비로그인 → 바로 로그인 페이지로 (허브 비노출)
  if(HM.me()){ HM.refreshProfile().then(render).catch(render); } else { HM.toLogin(); }
 </script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("../sw.js").catch(function(){});}</script>
 </body></html>
