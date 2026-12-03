@@ -1,0 +1,50 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>회원가입 신청 · SF오프라인 운영</title>
+<style>
+ :root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--accent:#3b82f6}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif}
+ .card{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px 22px;margin:16px}
+ h1{font-size:19px;margin:0 0 4px;text-align:center}
+ .sub{color:var(--sub);font-size:12.5px;text-align:center;margin:0 0 18px;line-height:1.5}
+ label{display:block;font-size:12.5px;font-weight:700;color:var(--sub);margin:12px 2px 6px}
+ input{width:100%;background:#0b0f17;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;font-size:15px}
+ input:focus{outline:none;border-color:var(--accent)}
+ button{width:100%;margin-top:18px;background:var(--accent);color:#fff;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+ button:disabled{opacity:.6}
+ .msg{min-height:18px;margin-top:12px;font-size:12.5px;text-align:center;color:#fca5a5}
+ .foot{margin-top:16px;text-align:center}.foot a{color:var(--sub);font-size:12px;text-decoration:none}
+ .ok{text-align:center}.ok .ic{font-size:40px}.ok h2{font-size:17px;margin:10px 0 6px}.ok p{color:var(--sub);font-size:13px;line-height:1.6}
+</style></head><body>
+<form class="card" id="f">
+ <h1>✍️ 회원가입 신청</h1>
+ <p class="sub">원하는 아이디로 가입하면<br>관리자 승인 후 이용할 수 있습니다.</p>
+ <label>이름</label>
+ <input id="nm" placeholder="실명" autocomplete="name">
+ <label>아이디</label>
+ <input id="id" placeholder="원하는 아이디 (영문/숫자)" autocapitalize="none" spellcheck="false" autocomplete="username">
+ <label>비밀번호 (6자 이상)</label>
+ <input id="pw" type="password" placeholder="비밀번호" autocomplete="new-password">
+ <label>비밀번호 확인</label>
+ <input id="pw2" type="password" placeholder="비밀번호 재입력" autocomplete="new-password">
+ <button id="go" type="submit">가입 신청</button>
+ <div class="msg" id="msg"></div>
+ <div class="foot"><a href="../login/">이미 계정이 있나요? 로그인 →</a></div>
+</form>
+<script src="../auth.js"></script>
+<script>
+ var $=function(i){return document.getElementById(i);};
+ $('f').addEventListener('submit',function(ev){
+   ev.preventDefault();
+   var nm=$('nm').value.trim(), id=$('id').value.trim(), pw=$('pw').value, pw2=$('pw2').value, b=$('go'), msg=$('msg');
+   msg.textContent='';
+   if(!nm||!id||!pw){ msg.textContent='이름·아이디·비밀번호를 모두 입력하세요.'; return; }
+   if(pw!==pw2){ msg.textContent='비밀번호가 일치하지 않습니다.'; return; }
+   b.disabled=true; b.textContent='신청 중…';
+   HM.signup(id,pw,nm).then(function(){
+     document.querySelector('.card').innerHTML='<div class="ok"><div class="ic">⏳</div><h2>가입 신청 완료</h2><p>'+HM.esc(nm)+'님, 신청이 접수되었습니다.<br>관리자 승인 후 로그인하면 이용할 수 있습니다.</p><p class="foot"><a href="../login/" style="color:#60a5fa;text-decoration:none">로그인 화면으로 →</a></p></div>';
+   }).catch(function(err){ msg.textContent=err.message||'가입 실패'; b.disabled=false; b.textContent='가입 신청'; });
+ });
+</script>
+</body></html>

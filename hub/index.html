@@ -15,24 +15,29 @@
  a.btn .tt,div.btn .tt{font-weight:800;font-size:15px;margin-top:4px}
  a.btn .ds,div.btn .ds{color:var(--sub);font-size:11.5px;line-height:1.4}
  .btn.wide{grid-column:1 / -1}
- .sec{color:var(--sub);font-size:12px;font-weight:700;margin:20px 2px 8px;display:flex;align-items:center;gap:6px}
+ .sec{color:var(--sub);font-size:12px;font-weight:700;margin:20px 2px 8px}
  .accent{border-color:#3b3f8f;background:#161a33}
  .lock{opacity:.6;cursor:pointer;border-style:dashed}
  .lock .ds{color:#c084628f}
- .me{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:6px}
+ .me{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:6px;flex-wrap:wrap}
  .me .nm{font-weight:800;font-size:14px}
  .me .rl{color:var(--sub);font-size:11.5px;margin-top:2px}
  .me .badge{font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 9px;background:#1e2a1a;color:#86efac;border:1px solid #2f5}
  .me .badge.mg{background:#1a2230;color:#93c5fd;border-color:#2b4668}
- .me button{font:inherit;font-weight:700;font-size:12px;border:1px solid var(--line);background:#0f1420;color:var(--sub);border-radius:9px;padding:7px 11px;cursor:pointer;white-space:nowrap}
- .cta{display:flex;align-items:center;gap:12px;text-decoration:none;background:linear-gradient(135deg,#1b3a6b,#1e2a52);border:1px solid #2f4d83;border-radius:16px;padding:15px 16px;color:#fff;margin-bottom:6px}
- .cta .ic{font-size:24px}
- .cta .tt{font-weight:800;font-size:15px}
- .cta .ds{color:#bcd0f0;font-size:11.5px;margin-top:2px}
+ .me .badge.wk{background:#241a2a;color:#d8b4fe;border-color:#5b3b74}
+ .me .badge.wait{background:#2a230e;color:#fcd34d;border-color:#7a5c12}
+ .me .sp{flex:1}
+ .me button,.me a.mini{font:inherit;font-weight:700;font-size:12px;border:1px solid var(--line);background:#0f1420;color:var(--sub);border-radius:9px;padding:7px 11px;cursor:pointer;white-space:nowrap;text-decoration:none}
+ .me a.adm{border-color:#4338ca;background:#1e1b4b;color:#c7d2fe}
+ .cta{display:flex;align-items:center;gap:12px;text-decoration:none;background:linear-gradient(135deg,#1b3a6b,#1e2a52);border:1px solid #2f4d83;border-radius:16px;padding:15px 16px;color:#fff;margin-bottom:8px}
+ .cta .ic{font-size:24px}.cta .tt{font-weight:800;font-size:15px}.cta .ds{color:#bcd0f0;font-size:11.5px;margin-top:2px}
+ .cta.alt{background:#141a28;border-color:var(--line)}
+ .wait{background:var(--panel);border:1px solid #4a3a12;border-radius:14px;padding:18px 16px;text-align:center}
+ .wait .ic{font-size:34px}.wait h3{margin:8px 0 4px;font-size:16px}.wait p{color:var(--sub);font-size:12.5px;margin:0}
 </style></head><body><div class="wrap">
 <h1>🏢 SF오프라인 운영 허브</h1>
 <p class="sub">자주 쓰는 도구를 버튼으로 바로 여세요.</p>
-<div id="app"></div>
+<div id="app"><p class="sub">불러오는 중…</p></div>
 <p class="sub" style="margin-top:24px;text-align:center">SF오프라인 개통센터 · 운영 도구 모음</p>
 </div>
 <script src="../auth.js"></script>
@@ -40,60 +45,46 @@
  var e=HM.esc;
  function card(href,ic,tt,ds,cls){ return '<a class="btn '+(cls||'')+'" href="'+href+'"><span class="ic">'+ic+'</span><span class="tt">'+tt+'</span><span class="ds">'+ds+'</span></a>'; }
  function lockCard(next,ic,tt,ds){ return '<a class="btn lock" href="../login/?next='+encodeURIComponent(next)+'"><span class="ic">🔒</span><span class="tt">'+tt+'</span><span class="ds">로그인 후 이용 · '+ds+'</span></a>'; }
- function sec(t,extra){ return '<div class="sec">'+t+(extra||'')+'</div>'; }
+ function sec(t){ return '<div class="sec">'+t+'</div>'; }
+ function common(){ return sec('🧰 공통 도구')+'<div class="grid">'
+     +card('../check/','🔎','개통 대조','포털 vs 하이시스 사진 OCR 검증')
+     +card('https://calendar.google.com/calendar/u/0/r/month','📅','근무 캘린더','날짜별 근무/휴무·관리자·대무·망별')+'</div>'; }
 
  function render(){
    var m=HM.me(), h='';
-   // 상단: 로그인 상태
-   if(m){
-     h+='<div class="me"><div><div class="nm">👤 '+e(m.name)+(m.title?' '+e(m.title):'')+'</div><div class="rl">'+e(m.email)+'</div></div>'
-       +'<span class="badge'+(m.isMCC?'':' mg')+'">'+(m.isMCC?'MCC 내부':'하이마트')+' · '+(m.isMCC?'관리자':(m.isHimartMgr?(m.title||'관리자'):'근무자'))+'</span>'
-       +'<button id="out">로그아웃</button></div>';
-   } else {
-     h+='<a class="cta" href="../login/?next='+encodeURIComponent('../hub/')+'"><span class="ic">🔐</span><span><span class="tt">로그인</span><div class="ds">면담 기록·집계 등 관리자 도구를 열려면 로그인하세요</div></span></a>';
+   if(!m){
+     h+='<a class="cta" href="../login/?next='+encodeURIComponent('../hub/')+'"><span class="ic">🔐</span><span><span class="tt">로그인</span><div class="ds">관리자 승인 계정으로 로그인</div></span></a>';
+     h+='<a class="cta alt" href="../signup/"><span class="ic">✍️</span><span><span class="tt">회원가입 신청</span><div class="ds">원하는 아이디로 가입 → 관리자 승인 후 이용</div></span></a>';
+     h+=sec('🧠 업무 아이디어 · <span style="color:#8591a8">MCC</span>')+'<div class="grid">'+card('../map/#d=mccwork','🧠','업무 아이디어 맵','MCC·원모바일·하이마트 업무 가지치기','accent wide')+'</div>';
+     h+=sec('🗣️ 상담사 면담 · <span style="color:#8591a8">MCC · 로그인</span>')+'<div class="grid">'+lockCard('../meeting/','📝','미팅 기록지','면담 기록')+lockCard('../review/','📊','면담 집계','건의 집계')+'</div>';
+     h+=common();
+     document.getElementById('app').innerHTML=h; wire(); return;
    }
+   // 로그인됨
+   var tag,cls; if(!m.approved){tag='승인 대기';cls='wait';} else if(m.isMCC){tag='MCC · '+(m.isAdmin?'관리자':'내부');cls='';} else if(m.isHimartMgr){tag='하이마트 · 관리자';cls='mg';} else {tag='하이마트 · 근무자';cls='wk';}
+   h+='<div class="me"><div><div class="nm">👤 '+e(m.name)+'</div><div class="rl">'+e(m.email)+'</div></div><span class="badge '+cls+'">'+tag+'</span><span class="sp"></span>'
+      +(m.isAdmin?'<a class="mini adm" href="../admin/">👥 회원 승인</a>':'')+'<button id="out">로그아웃</button></div>';
 
-   // 1) 업무 아이디어 맵 — MCC 내부 전용(하이마트 관리자 화면에는 표시 안 함)
-   if(!m || m.isMCC){
-     h+=sec('🧠 업무 아이디어'+(m?'':' · <span style="color:#8591a8">MCC</span>'));
-     h+='<div class="grid">'+card('../map/#d=mccwork','🧠','업무 아이디어 맵','MCC·원모바일·하이마트 업무 가지치기 · 우선순위·상태','accent wide')+'</div>';
+   if(!m.approved){
+     h+='<div class="wait"><div class="ic">⏳</div><h3>가입 승인 대기 중</h3><p>운영 관리자가 승인하면 권한에 맞는 도구가 열립니다.<br>승인 후 이 페이지를 새로고침하세요.</p></div>';
+     document.getElementById('app').innerHTML=h; wire(); return;
    }
-
-   // 2) 상담사 면담 — MCC 내부 전용 (하이마트 관리자 화면에는 숨김)
-   if(!m || m.isMCC){
-     h+=sec('🗣️ 상담사 면담'+(m?'':' · <span style="color:#8591a8">MCC · 로그인 필요</span>'));
-     h+='<div class="grid">';
-     if(m){
-       h+=card('../meeting/','📝','미팅 기록지','상담사별 점수·건의·불편 기록 + 공유 저장');
-       h+=card('../review/','📊','면담 집계·관리','중복 건의 추출 · 상담사별 내역 · 꼭 반영 · 삭제');
-     } else {
-       h+=lockCard('../meeting/','📝','미팅 기록지','상담사 면담 기록');
-       h+=lockCard('../review/','📊','면담 집계·관리','건의 집계·꼭 반영');
-     }
-     h+='</div>';
+   if(m.isMCC){
+     h+=sec('🧠 업무 아이디어')+'<div class="grid">'+card('../map/#d=mccwork','🧠','업무 아이디어 맵','MCC·원모바일·하이마트 업무 가지치기 · 우선순위·상태','accent wide')+'</div>';
+     h+=sec('🗣️ 상담사 면담')+'<div class="grid">'+card('../meeting/','📝','미팅 기록지','상담사별 점수·건의·불편 기록 + 공유 저장')+card('../review/','📊','면담 집계·관리','중복 건의 추출 · 상담사별 내역 · 꼭 반영 · 삭제')+'</div>';
    }
-
-   // 3) 채용 (면접평가서) — MCC + 하이마트 관리자만 (근무자 제외)
-   if(!m || m.canInterview){
-     h+=sec('📋 채용'+(m?'':' · <span style="color:#8591a8">관리자 · 로그인 필요</span>'));
-     h+='<div class="grid">';
-     h+= m ? card('../interview/','📋','면접평가서','항목별 점수 · 희망연봉 · 채용 판정 + PDF','wide')
-           : lockCard('../interview/','📋','면접평가서','채용 평가');
-     h+='</div>';
+   if(m.canInterview){
+     h+=sec('📋 채용')+'<div class="grid">'+card('../interview/','📋','면접평가서','항목별 점수 · 희망연봉 · 채용 판정 + PDF','wide')+'</div>';
    }
-
-   // 4) 공통 도구 — 전원(근무자 포함)
-   h+=sec('🧰 공통 도구');
-   h+='<div class="grid">'
-     +card('../check/','🔎','개통 대조','포털 vs 하이시스 사진 OCR 검증')
-     +card('https://calendar.google.com/calendar/u/0/r/month','📅','근무 캘린더','날짜별 근무/휴무·관리자·대무·망별')
-     +'</div>';
-
-   document.getElementById('app').innerHTML=h;
-   // 외부링크 새 탭
-   Array.prototype.forEach.call(document.querySelectorAll('#app a[href^="http"]'),function(a){ a.target='_blank'; a.rel='noopener'; });
-   if(m){ document.getElementById('out').onclick=function(){ HM.logout(); render(); }; }
+   h+=common();
+   document.getElementById('app').innerHTML=h; wire();
  }
- render();
+ function wire(){
+   Array.prototype.forEach.call(document.querySelectorAll('#app a[href^="http"]'),function(a){ a.target='_blank'; a.rel='noopener'; });
+   var o=document.getElementById('out'); if(o)o.onclick=function(){ HM.logout(); render(); };
+ }
+
+ // 로그인 상태면 최신 승인/권한 반영 후 렌더
+ if(HM.me()){ HM.refreshProfile().then(render).catch(render); } else { render(); }
 </script>
 </body></html>

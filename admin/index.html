@@ -1,0 +1,91 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>회원 승인 · 관리</title>
+<style>
+ :root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--accent:#3b82f6;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:15px}
+ .wrap{max-width:720px;margin:0 auto;padding:14px 14px 48px}
+ .top{display:flex;justify-content:space-between;align-items:center}
+ h1{font-size:18px;margin:4px 0 2px}
+ .sub{color:var(--sub);font-size:12px;margin:0 0 12px}
+ a.home{color:var(--sub);font-size:12px;text-decoration:none}
+ .sec{color:var(--sub);font-size:12px;font-weight:700;margin:16px 2px 8px}
+ .row{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+ .row.pend{border-color:#7a5c12;background:#1c1a10}
+ .rtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ .nm{font-weight:800}.em{color:var(--sub);font-size:12px}
+ .st{font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 9px;margin-left:auto}
+ .st.y{background:#0e2a1a;color:#86efac;border:1px solid #2f5}.st.n{background:#2a230e;color:#fcd34d;border:1px solid #7a5c12}
+ .ctl{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+ select{background:#0b0f17;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px;font:inherit;font-size:13.5px}
+ button{font:inherit;font-weight:700;font-size:13px;border:1px solid var(--line);background:#0f1420;color:var(--ink);border-radius:9px;padding:9px 13px;cursor:pointer}
+ button.ok{border-color:#1f6f43;background:#0e2a1a;color:#86efac}
+ button.hold{border-color:#7a5c12;background:#1c1a10;color:#fcd34d}
+ button.del{border-color:#7f1d1d;background:#2a1113;color:#fca5a5;margin-left:auto}
+ .empty{color:var(--sub);font-size:13px;padding:10px 2px}
+ .hint{color:var(--sub);font-size:11.5px;margin-top:2px}
+</style></head><body><div class="wrap">
+<div class="top"><h1>👥 회원 승인 · 권한</h1><a class="home" href="../hub/">← 허브</a></div>
+<p class="sub">가입 신청을 승인하고 소속(MCC/하이마트)·권한(관리자/근무자)을 지정합니다.</p>
+<div id="list"><p class="sub">불러오는 중…</p></div>
+</div>
+<script src="../auth.js"></script>
+<script>
+ var e=HM.esc, $=function(i){return document.getElementById(i);};
+ function esc(s){return e(s);}
+ function roleOpts(scope,role){
+   var opts = scope==='mcc' ? [['admin','MCC 관리자(전체)']] : [['manager','하이마트 관리자'],['worker','하이마트 근무자']];
+   return opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===role?' selected':'')+'>'+o[1]+'</option>';}).join('');
+ }
+ function rowHtml(u){
+   var pend=!u.approved;
+   var scope=u.scope||'himart', role=u.role|| (scope==='mcc'?'admin':'worker');
+   var h='<div class="row'+(pend?' pend':'')+'" data-uid="'+u.user_id+'">';
+   h+='<div class="rtop"><span class="nm">'+esc(u.name||u.email.split("@")[0])+'</span><span class="em">'+esc(u.email)+'</span>'
+      +'<span class="st '+(u.approved?'y':'n')+'">'+(u.approved?'승인됨':'대기')+'</span></div>';
+   h+='<div class="ctl">'
+      +'<select class="sc">'
+      +'<option value="himart"'+(scope==='himart'?' selected':'')+'>하이마트</option>'
+      +'<option value="mcc"'+(scope==='mcc'?' selected':'')+'>MCC</option>'
+      +'</select>'
+      +'<select class="rl">'+roleOpts(scope,role)+'</select>'
+      +'<button class="ok act" data-approve="1">'+(u.approved?'권한 저장':'승인')+'</button>'
+      +(u.approved?'<button class="hold act" data-approve="0">보류</button>':'')
+      +'<button class="del act" data-del="1">삭제</button>'
+      +'</div>';
+   h+='</div>';
+   return h;
+ }
+ function bindRow(el,u){
+   var scSel=el.querySelector('.sc'), rlSel=el.querySelector('.rl');
+   scSel.onchange=function(){ rlSel.innerHTML=roleOpts(scSel.value, scSel.value==='mcc'?'admin':'worker'); };
+   Array.prototype.forEach.call(el.querySelectorAll('.act'),function(b){
+     b.onclick=function(){
+       var uid=el.getAttribute('data-uid');
+       if(b.getAttribute('data-del')){ if(!confirm('이 회원을 삭제할까요? (로그인 정보는 남고 권한만 제거됩니다)'))return; HM.delMember(uid).then(load); return; }
+       var approve=b.getAttribute('data-approve')==='1';
+       var fields= approve ? {approved:true,scope:scSel.value,role:rlSel.value} : {approved:false};
+       b.disabled=true; b.textContent='저장 중…';
+       HM.setMember(uid,fields).then(function(ok){ if(ok)load(); else { alert('저장 실패'); b.disabled=false; } });
+     };
+   });
+ }
+ function load(){
+   HM.listMembers().then(function(rows){
+     rows=rows||[];
+     var pend=rows.filter(function(r){return !r.approved;}), appr=rows.filter(function(r){return r.approved;});
+     var h='';
+     h+='<div class="sec">⏳ 승인 대기 ('+pend.length+')</div>';
+     h+= pend.length? pend.map(rowHtml).join('') : '<div class="empty">대기 중인 신청이 없습니다.</div>';
+     h+='<div class="sec">✅ 승인된 회원 ('+appr.length+')</div>';
+     h+= appr.length? appr.map(rowHtml).join('') : '<div class="empty">아직 승인된 회원이 없습니다.</div>';
+     $('list').innerHTML=h;
+     Array.prototype.forEach.call(document.querySelectorAll('.row'),function(el){
+       var uid=el.getAttribute('data-uid'); var u=rows.filter(function(r){return r.user_id===uid;})[0]; if(u)bindRow(el,u);
+     });
+   }).catch(function(){ $('list').innerHTML='<div class="empty">목록을 불러오지 못했습니다.</div>'; });
+ }
+ (HM.me()?HM.refreshProfile():Promise.resolve()).then(function(){ if(HM.requireAdmin()){ HM.bar(); load(); } });
+</script>
+</body></html>
