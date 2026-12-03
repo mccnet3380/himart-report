@@ -139,6 +139,7 @@
 <dialog id="menuDlg">
   <div class="dh">메뉴</div>
   <div class="menu">
+    <button id="miHub"><span class="e">🏢</span><span>운영 허브<small>면담·면접·대조·근무 캘린더 등 도구 모음</small></span></button>
     <button id="miRefresh"><span class="e">↻</span><span>새로고침<small>서버에서 최신 내용 다시 불러오기</small></span></button>
     <button id="miDup"><span class="e">🔎</span><span>중복 검사<small>같은 내용이 두 번 있는지 확인·정리</small></span></button>
     <button id="miRestore"><span class="e">⏪</span><span>복구 (이전 버전)<small>실수로 지웠을 때 예전 시점으로 되돌리기</small></span></button>
@@ -629,6 +630,7 @@
   function doUndo(){ if(!undoStack.length){ toast('되돌릴 작업이 없어요'); return; } try{ var prev=undoStack.pop(); data=JSON.parse(prev); selId=null; barNode=null; closeBar(); scheduleSave(); render(); toast('되돌렸습니다'); }catch(e){} }
   function toastUndo(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show','act'); t.onclick=function(){ t.classList.remove('show','act'); t.onclick=null; doUndo(); }; clearTimeout(t._t); t._t=setTimeout(function(){ t.classList.remove('show','act'); t.onclick=null; },5000); }
   document.addEventListener('keydown',function(e){ if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){ var a=document.activeElement; if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'))return; e.preventDefault(); doUndo(); } });
+  $('miHub').onclick=function(){ $('menuDlg').close(); window.open('../hub/','_blank'); };
   $('miRestore').onclick=openRestore;
   $('restClose').onclick=function(){ $('restDlg').close(); };
   $('miName').onclick=function(){ $('menuDlg').close(); var v=prompt('공유 맵에서 보일 내 이름', myName); if(v===null)return; setMyName(v); toast('이름: '+myName); heartbeat(); };

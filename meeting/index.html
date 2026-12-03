@@ -125,7 +125,13 @@
     </div>
   </div>
 
+  <div class="box" style="margin:14px 0">
+    <h3>건의·불편 사항 <span style="font-weight:400;color:var(--sub);font-size:12px">(한 줄에 하나씩 — 집계·중복 추출에 사용)</span></h3>
+    <textarea id="m_issues" style="min-height:90px" placeholder="예:&#10;로테이션이 특정 요일에 몰림&#10;하이시스 조회가 느림&#10;휴게 공간 부족"></textarea>
+  </div>
+
   <div class="tools">
+    <button id="share">💾 공유 저장(집계용)</button>
     <button class="ghost" id="reset">새 기록 (초기화)</button>
     <button id="print">📄 PDF로 저장 / 인쇄</button>
   </div>
@@ -244,6 +250,32 @@ var CORE=(function(){
     setTimeout(function(){ document.title=old; Array.prototype.forEach.call(document.querySelectorAll('textarea[data-memo]'),function(t){ t.rows=2; }); },500);
   };
   paint();
+})();
+</script>
+<script>
+(function(){
+ var SB='https://ptzvdrwltjedayjigaei.supabase.co', SK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB0enZkcndsdGplZGF5amlnYWVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1NjUwMzEsImV4cCI6MjEwODE0MTAzMX0.9kvvSaD09e3x__V_ngYrGIV7IaXSFrA5UMCQXtBKT7o';
+ var H={apikey:SK,'Authorization':'Bearer '+SK,'Content-Type':'application/json'};
+ var g=function(i){return document.getElementById(i);};
+ async function shareSave(){
+  var name=(g('f_name').value||'').trim();
+  if(!name){ alert('상담사 이름을 입력하세요'); return; }
+  var scores={}; Array.prototype.forEach.call(document.querySelectorAll('td.pick input:checked'),function(r){ scores[r.name]=+r.value; });
+  var notes={}; Array.prototype.forEach.call(document.querySelectorAll('textarea[data-memo]'),function(t){ if(t.value.trim()) notes[t.getAttribute('data-memo')]=t.value.trim(); });
+  if(g('m_total').value.trim()) notes.total=g('m_total').value.trim();
+  var issues=(g('m_issues').value||'').split('\n').map(function(x){return x.trim();}).filter(Boolean).map(function(t){return {text:t};});
+  var rec={id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),counselor:name,date:g('f_date').value,interviewer:(g('f_judge').value||'').trim(),team:(g('f_team').value||'').trim(),scores:scores,notes:notes,issues:issues,ts:Date.now()};
+  var b=g('share'); b.disabled=true; b.textContent='저장 중…';
+  try{
+   var r=await fetch(SB+'/rest/v1/mindmap_docs?id=eq._meetings&select=data',{headers:H}); var j=await r.json();
+   var data=(j&&j[0]&&j[0].data)?j[0].data:{records:[]}; if(!data.records)data.records=[];
+   data.records.push(rec);
+   var rr=await fetch(SB+'/rest/v1/mindmap_docs',{method:'POST',headers:Object.assign({'Prefer':'resolution=merge-duplicates'},H),body:JSON.stringify([{id:'_meetings',data:data,title:'면담기록'}])});
+   if(!rr.ok) throw new Error('save');
+   b.textContent='✅ 저장됨 — 집계에 반영'; setTimeout(function(){b.textContent='💾 공유 저장(집계용)';b.disabled=false;},1600);
+  }catch(e){ alert('저장 실패 — 네트워크(폐쇄망) 확인'); b.textContent='💾 공유 저장(집계용)'; b.disabled=false; }
+ }
+ g('share').onclick=shareSave;
 })();
 </script>
 </body>
