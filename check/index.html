@@ -60,7 +60,7 @@
  .camctl button{font:inherit;font-weight:800;font-size:15px;border-radius:14px;padding:15px 24px;border:1px solid #ffffff55;background:#00000088;color:#fff;cursor:pointer}
  .camctl button.key{background:#3b82f6;border-color:#3b82f6;flex:0 0 auto;min-width:120px}
 </style></head><body><div class="wrap">
-<h1>🔎 개통 대조 <span style="font-size:12px;color:var(--sub);font-weight:600">사진 OCR · 틀촬영 v2</span></h1>
+<h1>🔎 개통 대조 <span style="font-size:12px;color:var(--sub);font-weight:600">사진 OCR · 틀촬영 v3·고속OCR</span></h1>
 <p class="sub">전산(포털)·하이시스 화면을 <b>가이드 틀에 맞춰 촬영</b>하면, <b>모델명·일련번호·출고가·공시/추가지원금·유심번호·판가</b>를 뽑아 항목별로 맞춰봅니다. 인식이 애매하면 값을 직접 고쳐 비교하세요.</p>
 <div class="priv">🔒 <b>틀 촬영은 기기·서버에 저장되지 않습니다</b> — 메모리에서만 읽어 대조 후 즉시 폐기(서버 전송 없음). 민감정보 보호를 위해 <b>개통서류는 틀 촬영을 권장</b>합니다.<br>⚠ 📁 파일로 고른 사진/스크린샷은 <b>기기에 그대로 남으니</b> 대조 후 직접 삭제하세요.</div>
 
@@ -69,7 +69,7 @@
  <div class="shot" id="sB"><span class="ic">📷</span><span class="lb">하이시스</span><span class="st" id="stB">틀 맞춰 촬영</span></div>
 </div>
 <div class="pick"><a id="fileA">📁 전산 파일</a><a id="fileB">📁 하이시스 파일</a></div>
-<div style="text-align:center;color:#c08462;font-size:10.5px;margin:-6px 0 12px">※ 파일(사진)은 기기에 남습니다 — 민감정보는 위의 <b>틀 촬영</b> 권장</div>
+<div style="text-align:center;color:#c08462;font-size:10.5px;margin:-6px 0 12px">※ 파일(사진)은 기기에 남습니다 — 민감정보는 위의 <b>틀 촬영</b> 권장<br><span style="color:#93b7e8">⚡ 전산(PC 포털)은 <b>화면 캡처</b>가 가장 빠르고 정확합니다 (사진보다 오인식 적음)</span></div>
 <input type="file" accept="image/*" id="fA" style="display:none"><input type="file" accept="image/*" id="fB" style="display:none">
 
 <div id="cam">
@@ -161,7 +161,7 @@ $('camShot').onclick=function(){
 };
 
 function digits(s){return (s||'').replace(/[^0-9]/g,'');}
-function amountNear(t,keys){ for(var i=0;i<keys.length;i++){ var idx=t.indexOf(keys[i]); if(idx>=0){ var seg=t.slice(idx,idx+22); var m=seg.match(/([0-9][0-9,\.\s]{2,})/); if(m)return digits(m[1]); } } return ''; }
+function amountNear(t,keys){ for(var i=0;i<keys.length;i++){ var idx=t.indexOf(keys[i]); if(idx>=0){ var seg=t.slice(idx+keys[i].length,idx+keys[i].length+40); var m=seg.match(/([0-9][0-9,\.\s]{2,})/); if(m)return digits(m[1]); } } return ''; }
 function findModel(t){ var m=(t||'').toUpperCase().replace(/\s+/g,'').match(/SM-?([A-Z0-9]{5,})/); return m?('SM-'+m[1]):''; }
 function findSerial(t){ t=t||''; var m=t.match(/일\s*련\s*번\s*호[^0-9]{0,8}([0-9]{5,9})/); if(m)return m[1]; m=t.toUpperCase().match(/SM-?[A-Z0-9]+[\/\s]+([0-9]{6,9})/); return m?m[1]:''; }
 function findUsim(t){ t=t||''; var idx=t.search(/USIM|U\s*S\s*I\s*M|유\s*심|ESIM/i);
@@ -208,8 +208,30 @@ async function getWorker(){ if(worker)return worker;
  worker=await Tesseract.createWorker(['kor','eng'],1,{
    workerPath:BASE+'worker.min.js', corePath:BASE, langPath:BASE+'lang',
    logger:function(m){ if(m&&m.status){ var pr=(m.progress!=null)?Math.round(m.progress*100):0; $('pct').textContent=lbl(m.status)+' '+pr+'%'; } } });
+ try{ await worker.setParameters({ preserve_interword_spaces:'1' }); }catch(_){}
  return worker; }
-async function ocr(file){ var w=await getWorker(); var r=await w.recognize(file); return r.data.text; }
+// 전처리: 크기 정규화(긴 변 1800) + 흑백 + 대비 스트레치 → 인식 빠르고 정확해짐
+function prep(file){ return new Promise(function(res){
+  var img=new Image();
+  img.onload=function(){
+    var W=img.naturalWidth||img.width, H=img.naturalHeight||img.height; if(!W||!H){res(file);return;}
+    var lng=Math.max(W,H), MAX=1800, s=lng>MAX?MAX/lng:1;
+    var w=Math.round(W*s), h=Math.round(H*s);
+    var c=document.createElement('canvas'); c.width=w; c.height=h;
+    var ctx=c.getContext('2d'); ctx.drawImage(img,0,0,w,h);
+    try{
+      var d=ctx.getImageData(0,0,w,h), a=d.data, i, lum, mn=255, mx=0;
+      for(i=0;i<a.length;i+=4){ lum=a[i]*0.299+a[i+1]*0.587+a[i+2]*0.114; a[i]=a[i+1]=a[i+2]=lum; if(lum<mn)mn=lum; if(lum>mx)mx=lum; }
+      var rng=(mx-mn)||1;
+      for(i=0;i<a.length;i+=4){ var v=(a[i]-mn)*255/rng; v=v<0?0:(v>255?255:v); a[i]=a[i+1]=a[i+2]=v; }
+      ctx.putImageData(d,0,0);
+    }catch(_){}
+    c.toBlob(function(b){ res(b||file); },'image/png');
+  };
+  img.onerror=function(){ res(file); };
+  img.src=URL.createObjectURL(file);
+}); }
+async function ocr(file){ var w=await getWorker(); var img=await prep(file); var r=await w.recognize(img); return r.data.text; }
 function withTimeout(pr,ms,msg){ return Promise.race([pr, new Promise(function(_,rej){ setTimeout(function(){ rej(new Error(msg)); }, ms); })]); }
 $('run').onclick=async function(){
  if(!imgA){ toast('「전산(포털)」 사진을 먼저 올려주세요'); return; }
