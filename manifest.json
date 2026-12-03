@@ -1,0 +1,17 @@
+{
+  "id": "/himart-report/hub/?v=sf2",
+  "name": "SF 개통 허브",
+  "short_name": "SF개통",
+  "description": "SF오프라인 개통센터 운영 도구",
+  "start_url": "/himart-report/hub/",
+  "scope": "/himart-report/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f1420",
+  "theme_color": "#0f1420",
+  "icons": [
+    { "src": "sf-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "sf-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "sf-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
