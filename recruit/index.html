@@ -1,0 +1,230 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1420">
+<link rel="stylesheet" href="../theme.css?v=4">
+<script src="../theme.js?v=4"></script>
+<title>채용 보드</title>
+<style>
+ :root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--accent:#3b82f6;--input:#0f1626}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:15px}
+ .wrap{max-width:760px;margin:0 auto;padding:14px 14px 56px}
+ .top{display:flex;justify-content:space-between;align-items:center}
+ h1{font-size:18px;margin:4px 0 2px}
+ .sub{color:var(--sub);font-size:12px;margin:0 0 12px}
+ a.home{color:var(--sub);font-size:12px;text-decoration:none}
+ .bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+ .bar input,.bar select{background:var(--input);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:13px}
+ .bar input.q{flex:1;min-width:120px}
+ .addb{font:inherit;font-weight:800;font-size:13px;color:#0b1220;background:#60a5fa;border:none;border-radius:10px;padding:9px 14px;cursor:pointer}
+ .rf{font:inherit;font-size:12px;color:var(--sub);background:none;border:1px solid var(--line);border-radius:9px;padding:8px 11px;cursor:pointer}
+ .grp{color:var(--sub);font-size:12px;font-weight:800;margin:16px 2px 7px;display:flex;align-items:center;gap:7px}
+ .grp .cnt{color:#64748b;font-weight:600}
+ .rec{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px 13px;margin-bottom:10px}
+ .rh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ .nm{font-weight:800;font-size:16px}
+ .badge{font-size:11px;font-weight:800;border-radius:7px;padding:2px 8px}
+ .b_KT{background:#13233a;color:#93c5fd}.b_SKT{background:#1a2a14;color:#bbf7a0}.b_LGUp{background:#2a1430;color:#e4a0f7}
+ .b_wire{background:#2a2113;color:#fcd34d}.b_multi{background:#1e2636;color:#cbd5e1}.b_none{background:#1e2636;color:#8591a8}
+ .st{font-size:11px;font-weight:800;border-radius:7px;padding:2px 9px;margin-left:auto}
+ .s0{background:#1e2636;color:#cbd5e1}.s1{background:#13233a;color:#93c5fd}.s2{background:#241a10;color:#fcd34d}
+ .s3{background:#0e2a1a;color:#86efac}.s4{background:#2a1113;color:#fca5a5}.s5{background:#1e2636;color:#8591a8}
+ .meta{color:var(--sub);font-size:12.5px;margin-top:7px;display:flex;flex-wrap:wrap;gap:4px 14px}
+ .meta b{color:#cdd6e5;font-weight:700}
+ .career{margin-top:8px;font-size:12.5px;color:#cdd6e5;white-space:pre-wrap;line-height:1.55;background:#0f1626;border:1px solid #223049;border-radius:9px;padding:8px 10px}
+ .acts{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+ .acts button,.acts a{font:inherit;font-size:12px;font-weight:700;border-radius:8px;padding:6px 11px;cursor:pointer;text-decoration:none;border:1px solid var(--line);background:#121a2b;color:#cdd6e5}
+ .acts .cv{border-color:#1f5f3a;background:#0e2a1a;color:#86efac}
+ .acts .ev{border-color:#2a3f6b;background:#111f3a;color:#93c5fd}
+ .acts .del{border-color:#7f1d1d;background:#2a1113;color:#fca5a5;margin-left:auto}
+ .empty{color:var(--sub);font-size:13px;padding:18px 2px}
+ /* modal */
+ .ov{position:fixed;inset:0;background:rgba(5,9,16,.72);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;z-index:50}
+ .ov.on{display:flex}
+ .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:100%;max-width:480px;padding:16px}
+ .modal h3{margin:0 0 12px;font-size:16px}
+ .fl{display:block;font-size:12px;color:var(--sub);font-weight:700;margin:10px 0 4px}
+ .modal input,.modal select,.modal textarea{width:100%;background:var(--input);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:14px}
+ .modal textarea{min-height:76px;resize:vertical;line-height:1.5}
+ .row2{display:flex;gap:8px}.row2>div{flex:1}
+ .cvpick{font-size:12px;color:var(--sub)}
+ .cvpick .cur{color:#86efac;font-weight:700}
+ .mbtns{display:flex;gap:8px;margin-top:16px}
+ .mbtns button{flex:1;font:inherit;font-weight:800;font-size:14px;border-radius:11px;padding:11px;cursor:pointer;border:none}
+ .save{background:#60a5fa;color:#0b1220}.cancel{background:#1e2636;color:#cbd5e1}
+ .hint{color:var(--sub);font-size:11px;margin-top:6px;line-height:1.5}
+</style></head><body><div class="wrap">
+<div class="top"><h1>🗂 채용 보드</h1><a class="home" href="../hub/">🏠 허브</a></div>
+<p class="sub">지원자별 면접 일정 · 이력서 · 평가서를 한곳에서. 면접 일정 순으로 정렬됩니다.</p>
+<div class="bar">
+ <button class="addb" id="add">＋ 새 지원자</button>
+ <select id="fStatus"><option value="">상태 전체</option></select>
+ <select id="fNet"><option value="">망 전체</option></select>
+ <input class="q" id="q" placeholder="이름 검색">
+ <button class="rf" id="refresh">↻</button>
+</div>
+<div id="board"><div class="empty">불러오는 중…</div></div>
+</div>
+
+<div class="ov" id="ov"><div class="modal">
+ <h3 id="mTitle">새 지원자</h3>
+ <label class="fl">이름 *</label><input id="m_name" placeholder="지원자 이름">
+ <div class="row2">
+  <div><label class="fl">지원 망</label><select id="m_net"></select></div>
+  <div><label class="fl">상태</label><select id="m_status"></select></div>
+ </div>
+ <label class="fl">연락처</label><input id="m_phone" inputmode="tel" placeholder="010-0000-0000">
+ <div class="row2">
+  <div><label class="fl">면접 날짜</label><input type="date" id="m_date"></div>
+  <div><label class="fl">면접 시간</label><input type="time" id="m_time"></div>
+ </div>
+ <label class="fl">경력 · 지원 요약</label><textarea id="m_career" placeholder="경력, 지원 동기, 특이사항 등"></textarea>
+ <label class="fl">이력서 원본 (PDF/사진)</label>
+ <input type="file" id="m_file" accept=".pdf,image/*">
+ <div class="cvpick" id="cvcur"></div>
+ <div class="hint">※ 파일은 최대 6MB. 저장하면 승인된 관리자만 볼 수 있어요.</div>
+ <div class="mbtns"><button class="cancel" id="mCancel">취소</button><button class="save" id="mSave">저장</button></div>
+</div></div>
+
+<script src="../auth.js?v=5"></script>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i);};
+ var e=function(s){return (window.HM&&HM.esc)?HM.esc(s):String(s==null?'':s);};
+ var NETS=[['SKT','b_SKT'],['KT','b_KT'],['LGU+','b_LGUp'],['유선','b_wire'],['멀티','b_multi'],['미정','b_none']];
+ var STATUS=['지원접수','면접예정','면접완료','합격','불합격','보류'];
+ function stCls(s){ var i=STATUS.indexOf(s); return 's'+(i<0?0:i); }
+ function netCls(n){ for(var i=0;i<NETS.length;i++)if(NETS[i][0]===n)return NETS[i][1]; return 'b_none'; }
+ function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+ function uid(){ return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+ var recs=[], editId=null, pickedFile=null;
+
+ if(!window.HM||!HM.requireInterview()) return; HM.bar();
+ // 필터 옵션
+ $('fStatus').innerHTML='<option value="">상태 전체</option>'+STATUS.map(function(s){return '<option>'+s+'</option>';}).join('');
+ $('fNet').innerHTML='<option value="">망 전체</option>'+NETS.map(function(n){return '<option>'+n[0]+'</option>';}).join('');
+ $('m_net').innerHTML=NETS.map(function(n){return '<option>'+n[0]+'</option>';}).join('');
+ $('m_status').innerHTML=STATUS.map(function(s){return '<option>'+s+'</option>';}).join('');
+
+ function load(){
+  $('board').innerHTML='<div class="empty">불러오는 중…</div>';
+  HM.afetch('/mindmap_docs?id=eq._candidates&select=data').then(function(r){ if(r.status===401){HM.toLogin&&HM.toLogin();return[];} return r.ok?r.json():[]; })
+   .then(function(j){ var d=(j&&j[0]&&j[0].data)||{}; recs=d.records||[]; render(); })
+   .catch(function(){ $('board').innerHTML='<div class="empty">불러오기 실패 — 새로고침 해주세요.</div>'; });
+ }
+ function persist(){ return HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_candidates',title:'채용 지원자',data:{records:recs}}])}); }
+
+ function render(){
+  var fs=$('fStatus').value, fn=$('fNet').value, q=$('q').value.trim();
+  var arr=recs.filter(function(r){
+    if(fs&&r.status!==fs)return false; if(fn&&r.net!==fn)return false;
+    if(q&&(r.name||'').indexOf(q)<0)return false; return true; });
+  // 면접일정 그룹: 날짜 있는 건 날짜오름차순, 미정은 맨 뒤
+  arr.sort(function(a,b){ var ad=a.iDate||'9999',bd=b.iDate||'9999'; if(ad!==bd)return ad<bd?-1:1; return (a.iTime||'')<(b.iTime||'')?-1:1; });
+  if(!arr.length){ $('board').innerHTML='<div class="empty">지원자가 없습니다. ＋ 새 지원자로 추가하세요.</div>'; return; }
+  var h='', curG=null;
+  arr.forEach(function(r){
+    var g=r.iDate?dLabel(r.iDate):'📥 면접 일정 미정';
+    if(g!==curG){ curG=g; var cnt=arr.filter(function(x){return (x.iDate?dLabel(x.iDate):'📥 면접 일정 미정')===g;}).length;
+      h+='<div class="grp">'+e(g)+'<span class="cnt">· '+cnt+'명</span></div>'; }
+    h+=card(r);
+  });
+  $('board').innerHTML=h;
+  bindCards();
+ }
+ function dLabel(d){ var p=d.split('-'); var wd=['일','월','화','수','목','금','토'][new Date(d+'T00:00').getDay()]; return '📅 '+(+p[1])+'/'+(+p[2])+'('+wd+')'; }
+ function card(r){
+  var net=r.net||'미정', cv=r.cv;
+  var meta=[];
+  if(r.iTime)meta.push('<b>⏰ '+e(r.iTime)+'</b>');
+  if(r.phone)meta.push('📞 '+e(r.phone));
+  var h='<div class="rec" data-id="'+r.id+'"><div class="rh"><span class="nm">'+e(r.name||'(이름없음)')+'</span>'
+    +'<span class="badge '+netCls(net)+'">'+e(net)+'</span>'
+    +'<span class="st '+stCls(r.status)+'">'+e(r.status||'지원접수')+'</span></div>';
+  if(meta.length)h+='<div class="meta">'+meta.join('')+'</div>';
+  if(r.career)h+='<div class="career">'+e(r.career)+'</div>';
+  h+='<div class="acts">';
+  if(cv&&cv.name)h+='<button class="cv" data-cv="'+r.id+'">📄 이력서 보기</button>';
+  h+='<a class="ev" href="../interview/?name='+encodeURIComponent(r.name||'')+(r.iDate?'&date='+r.iDate:'')+'">📋 면접평가서</a>';
+  h+='<button class="edit" data-ed="'+r.id+'">✏️ 수정</button>';
+  h+='<button class="del" data-del="'+r.id+'">삭제</button>';
+  h+='</div></div>';
+  return h;
+ }
+ function bindCards(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(b){ b.onclick=function(){ openModal(b.getAttribute('data-ed')); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-del]'),function(b){ b.onclick=function(){ delRec(b.getAttribute('data-del')); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cv]'),function(b){ b.onclick=function(){ viewCV(b.getAttribute('data-cv'),b); }; });
+ }
+
+ // ── 모달 ──
+ function openModal(id){
+  editId=id||null; pickedFile=null; $('m_file').value='';
+  var r=id?recs.filter(function(x){return x.id===id;})[0]:null;
+  $('mTitle').textContent=r?'지원자 수정':'새 지원자';
+  $('m_name').value=r?(r.name||''):''; $('m_net').value=r?(r.net||'미정'):'미정';
+  $('m_status').value=r?(r.status||'지원접수'):'지원접수'; $('m_phone').value=r?(r.phone||''):'';
+  $('m_date').value=r?(r.iDate||''):''; $('m_time').value=r?(r.iTime||''):'';
+  $('m_career').value=r?(r.career||''):'';
+  $('cvcur').innerHTML=(r&&r.cv&&r.cv.name)?'현재 파일: <span class="cur">'+e(r.cv.name)+'</span> (새로 올리면 교체)':'';
+  $('ov').classList.add('on');
+ }
+ function closeModal(){ $('ov').classList.remove('on'); }
+ $('add').onclick=function(){ openModal(null); };
+ $('mCancel').onclick=closeModal;
+ $('ov').onclick=function(ev){ if(ev.target===$('ov'))closeModal(); };
+ $('m_file').onchange=function(ev){ var f=ev.target.files[0]; if(!f){pickedFile=null;return;}
+   if(f.size>6*1024*1024){ alert('파일이 너무 큽니다 (최대 6MB).'); ev.target.value=''; pickedFile=null; return; }
+   pickedFile=f; $('cvcur').innerHTML='선택됨: <span class="cur">'+e(f.name)+'</span>'; };
+
+ $('mSave').onclick=function(){
+  var name=$('m_name').value.trim(); if(!name){ alert('이름을 입력하세요.'); return; }
+  var btn=$('mSave'); btn.disabled=true; btn.textContent='저장 중…';
+  var r=editId?recs.filter(function(x){return x.id===editId;})[0]:{id:uid()};
+  r.name=name; r.net=$('m_net').value; r.status=$('m_status').value; r.phone=$('m_phone').value.trim();
+  r.iDate=$('m_date').value||''; r.iTime=$('m_time').value||''; r.career=$('m_career').value.trim();
+  if(!editId)recs.push(r);
+
+  function finish(){ persist().then(function(res){ btn.disabled=false; btn.textContent='저장';
+     if(res&&res.ok){ closeModal(); render(); } else alert('저장 실패 — 권한을 확인하세요.'); })
+    .catch(function(){ btn.disabled=false; btn.textContent='저장'; alert('저장 실패'); }); }
+
+  if(pickedFile){
+   var rd=new FileReader();
+   rd.onload=function(){ var url=rd.result;
+    HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_cv_'+r.id,title:'이력서',data:{url:url,name:pickedFile.name,type:pickedFile.type}}])})
+     .then(function(cr){ if(cr&&cr.ok){ r.cv={name:pickedFile.name,type:pickedFile.type,size:pickedFile.size}; } else { alert('이력서 저장 실패 — 지원자 정보만 저장합니다.'); } finish(); })
+     .catch(function(){ alert('이력서 저장 실패 — 지원자 정보만 저장합니다.'); finish(); }); };
+   rd.onerror=function(){ alert('파일을 읽지 못했습니다.'); finish(); };
+   rd.readAsDataURL(pickedFile);
+  } else finish();
+ };
+
+ function viewCV(id,btn){
+  var old=btn.textContent; btn.textContent='여는 중…'; btn.disabled=true;
+  HM.afetch('/mindmap_docs?id=eq._cv_'+id+'&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){
+   var d=(j&&j[0]&&j[0].data); btn.textContent=old; btn.disabled=false;
+   if(!d||!d.url){ alert('이력서 파일을 찾지 못했습니다.'); return; }
+   try{ var parts=d.url.split(','); var bin=atob(parts[1]); var mime=(parts[0].match(/:(.*?);/)||[])[1]||d.type||'application/octet-stream';
+     var arr=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+     var blob=new Blob([arr],{type:mime}); var u=URL.createObjectURL(blob); window.open(u,'_blank');
+   }catch(err){ window.open(d.url,'_blank'); }
+  }).catch(function(){ btn.textContent=old; btn.disabled=false; alert('이력서를 불러오지 못했습니다.'); });
+ }
+
+ function delRec(id){
+  var r=recs.filter(function(x){return x.id===id;})[0]; if(!r)return;
+  if(!confirm('"'+(r.name||'')+'" 지원자를 삭제할까요? 이력서도 함께 삭제됩니다.'))return;
+  recs=recs.filter(function(x){return x.id!==id;});
+  persist().then(function(){ render(); });
+  if(r.cv)HM.afetch('/mindmap_docs?id=eq._cv_'+id,{method:'DELETE',prefer:'return=minimal'}).catch(function(){});
+ }
+
+ ['fStatus','fNet'].forEach(function(id){ $(id).onchange=render; });
+ $('q').addEventListener('input',render);
+ $('refresh').onclick=load;
+ load();
+})();
+</script>
+</body></html>

@@ -230,6 +230,10 @@ var CORE=(function(){
   ['f_date','f_name','f_team','f_judge','f_salary'].forEach(function(id){
     $(id).value=state.meta[id]||''; $(id).addEventListener('input',function(){ state.meta[id]=this.value; save(); });
   });
+  // 채용 보드에서 ?name=&date= 로 넘어오면 이름·면접일 자동 채움
+  try{ var qp=new URLSearchParams(location.search); var qn=qp.get('name'), qd=qp.get('date');
+    if(qn){ $('f_name').value=qn; state.meta.f_name=qn; } if(qd){ $('f_date').value=qd; state.meta.f_date=qd; } if(qn||qd)save();
+  }catch(e){}
   if(!state.meta.f_date){ var d=new Date(); $('f_date').value=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); state.meta.f_date=$('f_date').value; save(); }
 
   var armed=false;
