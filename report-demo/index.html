@@ -1,0 +1,147 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1420">
+<title>개통실적 새 양식 (예시본)</title>
+<style>
+ :root{--bg:#eef1f6;--panel:#fff;--line:#d7dce5;--ink:#111827;--sub:#6b7280;--accent:#2563eb}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:15px}
+ .wrap{max-width:760px;margin:0 auto;padding:14px 13px 60px}
+ .demo{background:#fff6e0;border:1px solid #e3c766;color:#8a6d1a;border-radius:10px;padding:8px 11px;font-size:12px;text-align:center;margin-bottom:12px}
+ h1{font-size:18px;margin:2px 0 2px}
+ .sub{color:var(--sub);font-size:12px;margin:0 0 14px}
+ .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+ .card h2{font-size:14px;margin:0 0 10px;color:var(--accent);font-weight:800}
+ .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+ label.s{display:block;font-size:11px;font-weight:700;color:var(--sub);margin-bottom:3px;text-align:center}
+ input,textarea{width:100%;font:inherit;background:#fff;border:1px solid #cfd4dc;border-radius:9px;padding:9px;color:var(--ink)}
+ input.num{text-align:center;font-size:19px;font-weight:800}
+ .date input{font-size:15px}
+ .tg{display:grid;grid-template-columns:46px 1fr 1fr 1fr 1fr 52px;gap:5px;align-items:center}
+ .tg .h{font-size:10.5px;color:var(--sub);font-weight:700;text-align:center}
+ .tg .cl{font-weight:800;font-size:12.5px}
+ .tg input{font-size:15px;font-weight:800;text-align:center;padding:7px 2px}
+ .tg .ct{font-weight:900;font-size:16px;text-align:center}
+ textarea{min-height:44px;resize:vertical}
+ .bl{font-size:12px;font-weight:800;margin:9px 0 3px}
+ .prev{margin-top:4px}
+ .prev canvas{width:100%;border:1px solid var(--line);border-radius:12px;display:block}
+ .copy{width:100%;font:inherit;font-weight:900;font-size:16px;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:15px;margin-top:10px;cursor:pointer}
+</style></head>
+<body>
+<div class="wrap">
+ <div class="demo">⚙️ 예시본(목업) — 레이아웃·이미지 복사 흐름만 보는 용도입니다. 인원 현황은 실제론 근무표에서 자동으로 채워집니다.</div>
+ <h1>📊 개통실적 (새 양식)</h1>
+ <p class="sub">① 인원 현황 → ② 개통실적 → ③ 데일리 브리핑 · 작성하면 이미지에 그대로 담겨 복사됩니다</p>
+
+ <div class="card date">
+  <h2>📅 날짜</h2>
+  <input type="date" id="date">
+ </div>
+
+ <div class="card">
+  <h2>👥 인원 현황 <span style="font-weight:500;color:#9ca3af;font-size:11px">(근무표 기준 — 예시)</span></h2>
+  <div class="g4">
+   <div><label class="s">총원</label><input class="num" id="p_total" value="12"></div>
+   <div><label class="s">출근</label><input class="num" id="p_work" value="10"></div>
+   <div><label class="s">휴무</label><input class="num" id="p_off" value="2"></div>
+   <div><label class="s">대무</label><input class="num" id="p_sub" value="1"></div>
+  </div>
+ </div>
+
+ <div class="card">
+  <h2>📡 개통실적</h2>
+  <div class="tg" id="tg"></div>
+  <div style="margin-top:8px;display:flex;gap:8px;align-items:center"><label class="s" style="margin:0">월 누적</label><input class="num" id="cum" value="672" style="width:120px;font-size:16px"></div>
+ </div>
+
+ <div class="card">
+  <h2>📝 데일리 브리핑 현황</h2>
+  <div class="bl">1. 특이사항</div><textarea id="b1" placeholder="예: 피크시간 응대 지연 없음, OO 반차">오전 피크 응대 원활, 특이 민원 없음</textarea>
+  <div class="bl">2. 전산 이슈</div><textarea id="b2" placeholder="예: 14시경 하이시스 지연 10분">14:10경 하이시스 조회 지연 약 10분 발생 후 정상화</textarea>
+  <div class="bl">3. 기타 이슈</div><textarea id="b3" placeholder="예: 유심 재고 부족 임박">유심 재고 부족 임박 — 금일 발주 요청</textarea>
+ </div>
+
+ <div class="card">
+  <h2>🖼 미리보기 (이미지로 복사됩니다)</h2>
+  <div class="prev"><canvas id="cv"></canvas></div>
+  <button class="copy" id="copy">📋 이미지 복사 (카톡에 붙여넣기)</button>
+ </div>
+</div>
+<script>
+ var $=function(i){return document.getElementById(i);};
+ var CH=[['SKT','#2563eb'],['KT','#ef4444'],['LGU+','#db2777'],['유선','#8b5cf6']];
+ var TY=[['n','신규'],['b','번이'],['g','기변']];
+ var SAMPLE={SKT:{n:10,b:5,g:5},KT:{n:8,b:4,g:3},'LGU+':{n:6,b:3,g:1},'유선':{n:3,b:1,g:1}};
+ var inputs={};
+ (function(){ var h='<div class="h"></div>'+TY.map(function(t){return '<div class="h">'+t[1]+'</div>';}).join('')+'<div class="h">수량만</div><div class="h">합계</div>';
+   CH.forEach(function(c){ var k=c[0]; h+='<div class="cl" style="color:'+c[1]+'">'+k+'</div>';
+     TY.forEach(function(t){ h+='<input data-k="'+k+'" data-t="'+t[0]+'" inputmode="numeric" value="'+(SAMPLE[k]?SAMPLE[k][t[0]]:'')+'">'; });
+     h+='<input data-k="'+k+'" data-t="x" inputmode="numeric" placeholder="0">';
+     h+='<div class="ct" id="ct_'+k+'">0</div>'; });
+   $('tg').innerHTML=h;
+   CH.forEach(function(c){ inputs[c[0]]={}; });
+   Array.prototype.forEach.call($('tg').querySelectorAll('input'),function(el){ var k=el.getAttribute('data-k'),t=el.getAttribute('data-t'); inputs[k][t]=el; el.addEventListener('input',function(){ el.value=el.value.replace(/[^\d]/g,''); draw(); }); });
+ })();
+ function num(v){ return parseInt(v||'0',10)||0; }
+ function cTot(k){ var o=inputs[k]; return num(o.n.value)+num(o.b.value)+num(o.g.value)+num(o.x.value); }
+ function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+ $('date').value=today();
+ ['p_total','p_work','p_off','p_sub','cum','b1','b2','b3','date'].forEach(function(id){ $(id).addEventListener('input',draw); });
+
+ var FONT='"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+ function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+ function T(c,s,x,y,sz,col,w,al){ c.font=(w||600)+' '+sz+'px '+FONT; c.fillStyle=col; c.textAlign=al||'left'; c.textBaseline='alphabetic'; c.fillText(String(s),x,y); }
+ function wrap(c,s,maxw,sz,w){ c.font=(w||400)+' '+sz+'px '+FONT; s=String(s||''); var words=s.split(''); var line='',lines=[]; for(var i=0;i<words.length;i++){ var test=line+words[i]; if(c.measureText(test).width>maxw && line){ lines.push(line); line=words[i]; } else line=test; } if(line)lines.push(line); return lines.length?lines:['-']; }
+ function dlabel(d){ var x=new Date(d+'T00:00'); var w='일월화수목금토'[x.getDay()]; return (x.getMonth()+1)+'/'+x.getDate()+'('+w+')'; }
+
+ function draw(){
+   CH.forEach(function(c){ $('ct_'+c[0]).textContent=cTot(c[0]); });
+   var scale=2, W=720, P=36;
+   var cv=$('cv'), c=cv.getContext('2d');
+   // 높이 계산용 임시 폰트 측정
+   c.font='400 20px '+FONT;
+   var bItems=[['특이사항',$('b1').value],['전산 이슈',$('b2').value],['기타 이슈',$('b3').value]];
+   var bLines=bItems.map(function(it){ return wrap(c,(it[1]||'-'),W-P*2-20,20,400); });
+   var brH=0; bLines.forEach(function(ls){ brH+= 26 + ls.length*27 + 6; });
+   var H = 150 /*header*/ + 92 /*인원*/ + (60+CH.length*40+34) /*실적*/ + (54+brH) /*브리핑*/ + 46 /*footer*/;
+   cv.width=W*scale; cv.height=H*scale; cv.style.height=(cv.clientWidth*H/W)+'px';
+   c.setTransform(scale,0,0,scale,0,0);
+   c.fillStyle='#ffffff'; c.fillRect(0,0,W,H);
+   // 헤더
+   c.fillStyle='#0f1b2d'; rr(c,0,0,W,118,0); c.fill(); c.fillRect(0,100,W,18);
+   c.fillStyle='#e60012'; rr(c,P,30,116,34,8); c.fill(); T(c,'HIMART',P+16,53,20,'#fff',800);
+   T(c,'개통실적',P,96,30,'#fff',900);
+   T(c,dlabel($('date').value)+' 마감',W-P,52,22,'#cbd5e1',800,'right');
+   var y=150;
+   // ① 인원 현황
+   T(c,'① 인원 현황 (근무표)',P,y,20,'#2563eb',800); y+=14;
+   c.fillStyle='#f3f6fb'; rr(c,P,y,W-P*2,54,12); c.fill();
+   var pts=[['총원',$('p_total').value],['출근',$('p_work').value],['휴무',$('p_off').value],['대무',$('p_sub').value]];
+   var cw=(W-P*2)/4;
+   pts.forEach(function(p,i){ var cx=P+cw*i+cw/2; T(c,p[0],cx,y+22,15,'#6b7280',700,'center'); T(c,p[1],cx,y+46,24,'#111827',900,'center'); });
+   y+=54+34;
+   // ② 개통실적
+   var total=CH.reduce(function(s,c2){return s+cTot(c2[0]);},0);
+   T(c,'② 개통실적',P,y,20,'#2563eb',800); T(c,'총 '+total+'건',W-P,y,22,'#111827',900,'right'); y+=16;
+   CH.forEach(function(cc){ var k=cc[0],o=inputs[k],tt=cTot(k);
+     c.fillStyle=cc[1]; c.beginPath(); c.arc(P+8,y+13,7,0,7); c.fill();
+     T(c,k,P+26,y+19,18,'#111827',800);
+     T(c,tt+'건',P+120,y+19,18,'#111827',800);
+     var det='신규'+num(o.n.value)+'·번이'+num(o.b.value)+'·기변'+num(o.g.value)+(num(o.x.value)?'·기타'+num(o.x.value):'');
+     T(c,det,P+185,y+19,14,'#6b7280',600);
+     y+=36; });
+   T(c,'월 누적 '+num($('cum').value)+'건',W-P,y+6,16,'#2563eb',800,'right'); y+=34;
+   // ③ 데일리 브리핑
+   T(c,'③ 데일리 브리핑',P,y,20,'#2563eb',800); y+=20;
+   bItems.forEach(function(it,idx){ T(c,(idx+1)+'. '+it[0],P,y+14,15,'#374151',800); y+=24;
+     bLines[idx].forEach(function(ln){ T(c,ln,P+14,y+14,18,'#111827',400); y+=27; }); y+=6; });
+   // footer
+   T(c,'SF오프라인 개통센터 · 생성 '+today(),W/2,H-18,13,'#9ca3af',600,'center');
+ }
+ $('copy').onclick=function(){ var cv=$('cv');
+   if(!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write)){ alert('이 브라우저는 자동 복사가 안 됩니다. 미리보기 이미지를 길게 눌러 복사하세요.'); return; }
+   cv.toBlob(function(b){ navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(function(){ alert('이미지 복사됨 — 카톡에 붙여넣으세요'); },function(){ alert('복사 실패 — 이미지를 길게 눌러 복사하세요'); }); },'image/png'); };
+ draw();
+</script>
+</body></html>
