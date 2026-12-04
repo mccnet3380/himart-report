@@ -26,6 +26,18 @@
   .parsed div small{display:block;font-size:13px;font-weight:800;margin-bottom:4px}
   .parsed input{width:100%;min-width:0;font:inherit;font-size:24px;font-weight:800;text-align:center;padding:10px 4px;border:1px solid #cfd4dc;border-radius:9px;background:#fff}
   .parsed input:focus{outline:2px solid var(--ink);border-color:transparent}
+  #typeGrid{display:grid;grid-template-columns:50px 1fr 1fr 1fr 62px;gap:6px;align-items:center}
+  #typeGrid .h{font-size:11px;color:#6b7280;font-weight:700;text-align:center}
+  #typeGrid .cl{font-weight:800;font-size:13px}
+  #typeGrid input{width:100%;min-width:0;font:inherit;font-size:17px;font-weight:800;text-align:center;padding:9px 2px;border:1px solid #cfd4dc;border-radius:8px;background:#fff}
+  #typeGrid input:focus{outline:2px solid var(--ink);border-color:transparent}
+  #typeGrid .ct{text-align:center}
+  #typeGrid .ct b{font-weight:900;font-size:17px;color:#111827}
+  #typeGrid .ct i{display:block;font-style:normal;font-size:10px;color:#9ca3af;font-weight:700}
+  #xGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  #xGrid small{display:block;font-size:11px;font-weight:700;margin-bottom:3px;text-align:center}
+  #xGrid input{width:100%;min-width:0;font:inherit;font-size:20px;font-weight:800;text-align:center;padding:9px 2px;border:1px solid #cfd4dc;border-radius:9px;background:#fff}
+  #xGrid input:focus{outline:2px solid var(--ink);border-color:transparent}
   .parsed div i{display:block;font-style:normal;font-size:11px;color:var(--blue);font-weight:600;min-height:14px;margin-top:4px}
   .sum{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:12px 14px;background:#fff7e6;border-radius:10px;font-weight:700}
   .sum .v{font-size:22px;text-align:right}
@@ -67,7 +79,9 @@
 
   <div class="card">
     <p class="sec-t">✏️ 수량 입력</p>
-    <div class="parsed" id="parsed"><div><small style="color:#2563eb">SKT</small><input data-k="SKT" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off"><i class="end-only" data-c="SKT"></i></div><div><small style="color:#ef4444">KT</small><input data-k="KT" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off"><i class="end-only" data-c="KT"></i></div><div><small style="color:#db2777">LGU+</small><input data-k="LGU+" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off"><i class="end-only" data-c="LGU+"></i></div><div><small style="color:#8b5cf6">유선</small><input data-k="유선" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off"><i class="end-only" data-c="유선"></i></div></div>
+    <div id="typeGrid"></div>
+    <p class="sec-t" style="margin-top:14px">🔢 유형 미상 — 수량만 <small style="font-weight:400;color:#9ca3af">(유형 구분이 안 될 때 여기에)</small></p>
+    <div id="xGrid"></div>
     <div class="sum"><span>✅ 합계</span><span class="v"><span id="total">0건</span><small class="end-only" id="totalCum"></small></span></div>
     <button class="btn sub" id="clear">입력 지우기</button>
     <details style="margin-top:10px">
@@ -219,25 +233,43 @@ var CORE=(function(){
   function D(){ return $('date').value; }
   var COL={'SKT':'#2563eb','KT':'#ef4444','LGU+':'#db2777','유선':'#8b5cf6'};
 
-  // 통신사별 숫자 입력칸
-  var inputs={}; Array.prototype.forEach.call(document.querySelectorAll('#parsed input'),function(el){ inputs[el.getAttribute('data-k')]=el; });
+  // 통신사별 입력칸 (신규/번이/기변 + 수량만) 동적 생성
+  var inputs={};
+  (function buildInputs(){
+    var tg=document.getElementById('typeGrid');
+    var h='<div class="h"></div><div class="h">신규</div><div class="h">번이</div><div class="h">기변</div><div class="h">합계</div>';
+    K.forEach(function(k){ h+='<div class="cl" style="color:'+COL[k]+'">'+k+'</div>'
+      +'<input data-k="'+k+'" data-t="n" type="text" inputmode="numeric" placeholder="0">'
+      +'<input data-k="'+k+'" data-t="b" type="text" inputmode="numeric" placeholder="0">'
+      +'<input data-k="'+k+'" data-t="g" type="text" inputmode="numeric" placeholder="0">'
+      +'<div class="ct"><b id="ct_'+k+'">0</b><i class="end-only" data-c="'+k+'"></i></div>'; });
+    tg.innerHTML=h;
+    document.getElementById('xGrid').innerHTML=K.map(function(k){ return '<div><small style="color:'+COL[k]+'">'+k+'</small><input data-k="'+k+'" data-t="x" type="text" inputmode="numeric" placeholder="0"></div>'; }).join('');
+    K.forEach(function(k){ inputs[k]={}; });
+    Array.prototype.forEach.call(document.querySelectorAll('#typeGrid input, #xGrid input'),function(el){ var k=el.getAttribute('data-k'),t=el.getAttribute('data-t'); inputs[k][t]=el;
+      el.addEventListener('input',function(){ el.value=el.value.replace(/[^\d]/g,''); render(true); }); });
+  })();
+  function cTot(k){ var o=inputs[k]; return CORE.num(o.n.value)+CORE.num(o.b.value)+CORE.num(o.g.value)+CORE.num(o.x.value); }
   function fill(){
-    var v=(state.days[D()]||{})[mode];
-    K.forEach(function(k){ inputs[k].value=(v && v[k]!=null && v[k]!=='') ? String(v[k]) : ''; });
+    var dd=state.days[D()]||{}, v=dd[mode]||{}, vd=dd[mode+'D']||{};
+    K.forEach(function(k){ var o=inputs[k], bd=vd[k], tot=CORE.num(v[k]);
+      if(bd && (CORE.num(bd.n)+CORE.num(bd.b)+CORE.num(bd.g)+CORE.num(bd.x))===tot && tot>0){ o.n.value=bd.n||''; o.b.value=bd.b||''; o.g.value=bd.g||''; o.x.value=bd.x||''; }
+      else { o.n.value=''; o.b.value=''; o.g.value=''; o.x.value=(tot>0?String(tot):''); }
+    });
     $('qty').value=''; render();
   }
   function store(){
-    var d=D(), any=K.some(function(k){ return inputs[k].value!==''; });
+    var d=D(), any=K.some(function(k){ return cTot(k)>0; });
     state.days[d]=state.days[d]||{};
-    if(any){ var o={}; K.forEach(function(k){ o[k]=CORE.num(inputs[k].value); }); state.days[d][mode]=o; }
-    else delete state.days[d][mode];
+    if(any){ var o={},od={}; K.forEach(function(k){ o[k]=cTot(k); od[k]={n:CORE.num(inputs[k].n.value),b:CORE.num(inputs[k].b.value),g:CORE.num(inputs[k].g.value),x:CORE.num(inputs[k].x.value)}; }); state.days[d][mode]=o; state.days[d][mode+'D']=od; }
+    else { delete state.days[d][mode]; delete state.days[d][mode+'D']; }
     if(!Object.keys(state.days[d]).length) delete state.days[d];
     save(); pushServer();
   }
   var lastData=null, drawTimer=null;
   function render(fromInput){
     var c={}, d=D();
-    K.forEach(function(k){ c[k]=CORE.num(inputs[k].value); });
+    K.forEach(function(k){ c[k]=cTot(k); var ct=document.getElementById('ct_'+k); if(ct)ct.textContent=c[k]; });
     if(fromInput) store();
     var cum=CORE.cumulative(state,d);
     if(mode==='end'){
@@ -341,15 +373,14 @@ var CORE=(function(){
   $('m15').onclick=function(){setMode('15');};
   $('mEnd').onclick=function(){setMode('end');};
   $('date').onchange=function(){ $('baseDate').value=CORE.addDays(D(),-1); fill(); };
-  K.forEach(function(k){ inputs[k].addEventListener('input',function(){ this.value=this.value.replace(/[^\d]/g,''); render(true); }); });
   $('qty').addEventListener('input',function(){
     var r=CORE.parse(this.value), msg=$('msg');
     if(!this.value.trim()){ msg.className='hint'; msg.textContent='여러 명 회신을 한꺼번에 붙여넣으면 통신사별로 더해집니다.'; return; }
-    if(r.hits){ K.forEach(function(k){ inputs[k].value=String(r.cur[k]||0); }); render(true); }
+    if(r.hits){ K.forEach(function(k){ inputs[k].x.value=String(r.cur[k]||0); inputs[k].n.value=''; inputs[k].b.value=''; inputs[k].g.value=''; }); render(true); }
     if(r.unknown.length){ msg.className='hint warn'; msg.textContent='⚠ 인식 못 한 줄: '+r.unknown.join(' / '); }
-    else { msg.className='hint'; msg.textContent='✔ '+r.hits+'개 수량을 위 칸에 채웠습니다. 숫자를 확인해주세요.'; }
+    else { msg.className='hint'; msg.textContent='✔ '+r.hits+'개 수량을 「수량만」 칸에 채웠습니다. 유형을 나눌 거면 위에 옮겨 적으세요.'; }
   });
-  $('clear').onclick=function(){ K.forEach(function(k){ inputs[k].value=''; }); $('qty').value=''; render(true); };
+  $('clear').onclick=function(){ K.forEach(function(k){ ['n','b','g','x'].forEach(function(t){ inputs[k][t].value=''; }); }); $('qty').value=''; render(true); };
   $('basePaste').addEventListener('input',function(){
     var r=CORE.parse(this.value);
     if(r.date){ var y=+D().slice(0,4); if(r.date.m>+D().slice(5,7)) y--; $('baseDate').value=y+'-'+('0'+r.date.m).slice(-2)+'-'+('0'+r.date.d).slice(-2); }
