@@ -92,6 +92,16 @@
   <div class="card"><h2>📡 통신사별 (담당/지원)</h2><table id="chTbl"></table></div>
   <div class="card"><h2>🧑‍💼 근무자별</h2><table id="stfTbl"></table></div>
   <div class="card">
+   <h2>🏢 타 부서 지원 <span style="font-weight:500;color:var(--sub);font-size:11.5px">(총 실적에 포함·구분 표기)</span></h2>
+   <div class="srow">
+    <select id="eCh"></select><select id="eType"></select>
+    <input id="eQty" type="number" inputmode="numeric" placeholder="수량" style="width:76px">
+    <input class="note" id="eDept" placeholder="부서명 (예: 둔산점)">
+    <button class="addbtn" id="eAdd">추가</button>
+   </div>
+   <div id="extList"></div>
+  </div>
+  <div class="card">
    <h2>🔎 전산 대조 · 마감</h2>
    <div>시스템 집계 총수량: <span class="tot" id="sysTotal">0</span> 건</div>
    <div class="recon">전산(포털) 총수량: <input id="portal" type="number" placeholder="예: 24"> <span id="reconMsg"></span></div>
@@ -148,6 +158,10 @@
    $('date').onchange=function(){ if(dirty && !confirm('저장하지 않은 변경이 있습니다. 날짜를 바꿀까요?')){ $('date').value=D; return; } D=this.value||today(); loadDay(); };
    $('sCh').innerHTML=CH.map(function(c){return '<option>'+c[0]+'</option>';}).join('');
    $('sType').innerHTML=TY.map(function(t){return '<option>'+t+'</option>';}).join('');
+   if($('eCh')){ $('eCh').innerHTML=CH.map(function(c){return '<option>'+c[0]+'</option>';}).join(''); $('eType').innerHTML=TY.map(function(t){return '<option>'+t+'</option>';}).join('');
+     $('eAdd').onclick=function(){ var q=parseInt($('eQty').value||'0',10); if(q<=0){alert('수량을 입력하세요');return;}
+       HM.afetch('/tally_ext',{method:'POST',prefer:'return=minimal',body:JSON.stringify([{d:D,ch:$('eCh').value,ty:$('eType').value,qty:q,dept:$('eDept').value.trim(),note:''}])}).then(function(r){ if(r.ok){ $('eQty').value='';$('eDept').value=''; loadMgr(); } else alert('추가 실패'); }); };
+   }
    $('sAdd').onclick=function(){ if(closed){alert('마감된 날짜입니다');return;} var ch=$('sCh').value,ty=$('sType').value,note=$('sNote').value.trim();
      var sup=(ch!==M.channel); var cur=getP(ch,ty,sup); setP(ch,ty,sup,cur.qty+1,note||cur.note); $('sNote').value=''; renderList(); };
    $('saveBtn').onclick=saveEntries;
@@ -228,14 +242,28 @@
  }
 
  // ── 관리자 ──
- var allRows=[];
- function loadMgr(){ HM.afetch('/tally_entries?d=eq.'+D+'&select=staff_name,home_ch,ch,ty,qty,support').then(function(r){return r.ok?r.json():[];}).then(function(rows){ allRows=rows||[]; renderMgr(); }); }
- function carrierTotals(){ var t={}; CH.forEach(function(c){t[c[0]]={own:0,sup:0};}); allRows.forEach(function(e){ if(!t[e.ch])t[e.ch]={own:0,sup:0}; if(e.support)t[e.ch].sup+=e.qty; else t[e.ch].own+=e.qty; }); return t; }
+ var allRows=[], extRows=[];
+ function loadMgr(){
+   Promise.all([
+     HM.afetch('/tally_entries?d=eq.'+D+'&select=staff_name,home_ch,ch,ty,qty,support').then(function(r){return r.ok?r.json():[];}),
+     HM.afetch('/tally_ext?d=eq.'+D+'&select=id,ch,ty,qty,dept').then(function(r){return r.ok?r.json():[];})
+   ]).then(function(res){ allRows=res[0]||[]; extRows=res[1]||[]; renderMgr(); renderExt(); });
+ }
+ function carrierTotals(){ var t={}; CH.forEach(function(c){t[c[0]]={own:0,sup:0,ext:0};});
+   allRows.forEach(function(e){ if(!t[e.ch])t[e.ch]={own:0,sup:0,ext:0}; if(e.support)t[e.ch].sup+=e.qty; else t[e.ch].own+=e.qty; });
+   extRows.forEach(function(e){ if(!t[e.ch])t[e.ch]={own:0,sup:0,ext:0}; t[e.ch].ext+=e.qty; });
+   return t; }
+ function renderExt(){
+   $('extList').innerHTML=(extRows.length?extRows.map(function(e){
+     return '<div class="li"><span class="chip" style="background:'+chColor(e.ch)+'">'+e.ch+'</span><div class="g">'+e.ty+' '+e.qty+'건 <span style="color:#93c5fd;font-size:11px">· 타부서'+(e.dept?' '+esc(e.dept):'')+'</span></div><button class="x" data-id="'+e.id+'">🗑</button></div>';
+   }).join(''):'<div style="color:var(--sub);font-size:12px;padding:8px 0">없음</div>');
+   Array.prototype.forEach.call($('extList').querySelectorAll('.x'),function(b){ b.onclick=function(){ if(!confirm('삭제할까요?'))return; HM.afetch('/tally_ext?id=eq.'+b.getAttribute('data-id'),{method:'DELETE',prefer:'return=minimal'}).then(function(){ loadMgr(); }); }; });
+ }
  function renderMgr(){
    var t=carrierTotals(), grand=0;
-   var h='<tr><th class="l">통신사</th><th>담당</th><th>지원</th><th class="tot">합계</th></tr>';
-   CH.forEach(function(c){ var o=t[c[0]]||{own:0,sup:0}, tt=o.own+o.sup; grand+=tt; h+='<tr><td class="l"><span class="chip" style="background:'+c[1]+'">'+c[0]+'</span></td><td>'+o.own+'</td><td class="sup">'+(o.sup||'-')+'</td><td class="tot">'+tt+'</td></tr>'; });
-   h+='<tr><td class="l tot">합계</td><td colspan="2"></td><td class="tot">'+grand+'</td></tr>';
+   var h='<tr><th class="l">통신사</th><th>담당</th><th>지원</th><th>타부서</th><th class="tot">합계</th></tr>';
+   CH.forEach(function(c){ var o=t[c[0]]||{own:0,sup:0,ext:0}, tt=o.own+o.sup+o.ext; grand+=tt; h+='<tr><td class="l"><span class="chip" style="background:'+c[1]+'">'+c[0]+'</span></td><td>'+o.own+'</td><td class="sup">'+(o.sup||'-')+'</td><td style="color:#93c5fd">'+(o.ext||'-')+'</td><td class="tot">'+tt+'</td></tr>'; });
+   h+='<tr><td class="l tot">합계</td><td colspan="3"></td><td class="tot">'+grand+'</td></tr>';
    $('chTbl').innerHTML=h;
    var staff={}; allRows.forEach(function(e){ var n=e.staff_name||'?'; if(!staff[n])staff[n]={home:e.home_ch,own:0,sup:0}; if(e.support)staff[n].sup+=e.qty; else staff[n].own+=e.qty; });
    var s2='<tr><th class="l">상담사</th><th>담당</th><th>본인</th><th>지원</th><th class="tot">합계</th></tr>';
@@ -252,7 +280,7 @@
    if(p!=='' && (+p)!==sys){ if(!confirm('전산과 수량이 다릅니다. 그래도 마감할까요?'))return; }
    if(!confirm(D+' 실적을 마감 승인할까요?'))return;
    $('approve').disabled=true;
-   var t=carrierTotals(), day={}; CH.forEach(function(c){ day[c[0]]=(t[c[0]].own+t[c[0]].sup); });
+   var t=carrierTotals(), day={}; CH.forEach(function(c){ day[c[0]]=(t[c[0]].own+t[c[0]].sup+t[c[0]].ext); });
    var mnote=$('mgrNote').value.trim();
    HM.afetch('/tally_close',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{d:D,closed_by:M.name,closed_at:new Date().toISOString(),portal:(p===''?null:+p),note:mnote}])})
    .then(function(){ return HM.afetch('/mindmap_docs?id=eq._actuals&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){
@@ -260,7 +288,7 @@
        return HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_actuals',title:'개통실적',data:{days:days,base:sd.base||null}}])});
    }); }).then(function(){
      var lines=['[개통실적] '+D+' 마감 (승인완료)']; var grand=0;
-     CH.forEach(function(c){ var tt=day[c[0]]; grand+=tt; if(tt){ var sup=t[c[0]].sup; lines.push('· '+c[0]+' '+tt+'건'+(sup?' (지원 '+sup+')':'')); } });
+     CH.forEach(function(c){ var tt=day[c[0]]; grand+=tt; if(tt){ var sup=t[c[0]].sup, ex=t[c[0]].ext; var tag=[]; if(sup)tag.push('지원 '+sup); if(ex)tag.push('타부서 '+ex); lines.push('· '+c[0]+' '+tt+'건'+(tag.length?' ('+tag.join(', ')+')':'')); } });
      lines.splice(1,0,'■ 총 '+grand+'건');
      if(mnote) lines.push('ㅇ 특이사항: '+mnote);
      $('report').style.display='block'; $('report').textContent=lines.join('\n')+'\n— 마감: '+M.name;
