@@ -1,0 +1,203 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1420">
+<title>개통실적 모듈 (예시본)</title>
+<style>
+ :root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--soft:#0b0f17;--accent:#3b82f6}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:15px}
+ .wrap{max-width:760px;margin:0 auto;padding:14px 13px 60px}
+ .demo{background:#241a10;border:1px solid #6b4e12;color:#fcd34d;border-radius:10px;padding:8px 11px;font-size:12px;text-align:center;margin-bottom:12px}
+ h1{font-size:18px;margin:2px 0 2px}
+ .sub{color:var(--sub);font-size:12px;margin:0 0 12px}
+ .tabs{display:flex;gap:6px;margin-bottom:14px}
+ .tabs button{flex:1;font:inherit;font-weight:800;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--sub);border-radius:11px;padding:11px;cursor:pointer}
+ .tabs button.on{background:#17305a;border-color:#3b5172;color:#fff}
+ .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+ .card h2{font-size:14.5px;margin:0 0 10px;display:flex;align-items:center;gap:7px}
+ .me{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+ .me select{font:inherit;font-size:13px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+ .chip{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;color:#fff}
+ .qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+ .qbtn{font:inherit;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:13px;padding:16px 8px;cursor:pointer;text-align:center}
+ .qbtn b{display:block;font-size:15px;margin-bottom:5px}
+ .qbtn .n{font-size:26px;font-weight:900;color:#60a5fa}
+ .qbtn .m{display:flex;justify-content:center;gap:10px;margin-top:7px}
+ .qbtn .m span{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800}
+ .support{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+ .srow{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+ .srow select,.srow input{font:inherit;font-size:13px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px}
+ .srow input.note{flex:1;min-width:120px}
+ .addbtn{font:inherit;font-weight:800;background:#3a2a16;color:#f0b37b;border:1px solid #6b4e12;border-radius:10px;padding:10px 14px;cursor:pointer}
+ .list{margin-top:10px}
+ .li{display:flex;align-items:center;gap:8px;font-size:13px;padding:8px 0;border-top:1px solid var(--line)}
+ .li .g{flex:1}
+ .li .note{color:var(--sub);font-size:11.5px}
+ .li .x{background:none;border:0;color:#5f6b80;font-size:15px;cursor:pointer}
+ table{width:100%;border-collapse:collapse;font-size:13px}
+ th,td{border:1px solid var(--line);padding:7px 6px;text-align:center}
+ th{background:var(--soft);color:var(--sub);font-weight:700;font-size:11.5px}
+ td.l,th.l{text-align:left}
+ .tot{font-weight:900;color:#60a5fa}
+ .sup{color:#f0b37b;font-size:11px}
+ .recon{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+ .recon input{width:110px;font:inherit;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px;text-align:right}
+ .ok{color:#86efac;font-weight:800}.bad{color:#fca5a5;font-weight:800}
+ .approve{width:100%;font:inherit;font-weight:900;font-size:16px;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:15px;margin-top:10px;cursor:pointer}
+ .report{white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;line-height:1.7;margin-top:10px;display:none}
+ .hide{display:none}
+</style></head>
+<body>
+<div class="wrap">
+ <div class="demo">⚙️ 예시본(목업)입니다 — 샘플 데이터로 흐름만 보여줍니다. 실제 저장·연동은 안 됩니다.</div>
+ <h1>📊 개통실적 모듈</h1>
+ <p class="sub">상담사 입력 → 관리자 대조·마감 → 자동 보고</p>
+
+ <div class="tabs">
+  <button id="tabIn" class="on">🧑‍💻 상담사 입력</button>
+  <button id="tabMgr">👑 관리자 집계·마감</button>
+ </div>
+
+ <!-- 상담사 입력 -->
+ <div id="viewIn">
+  <div class="card">
+   <div class="me">나:
+    <select id="who"></select>
+    <span id="meChip" class="chip"></span>
+   </div>
+   <h2>내 담당 — 탭하면 +1</h2>
+   <div class="qgrid" id="qgrid"></div>
+
+   <div class="support">
+    <h2 style="margin-bottom:8px">🤝 타사 업무 지원</h2>
+    <div class="srow">
+     <select id="sCh"></select>
+     <select id="sType"></select>
+     <input class="note" id="sNote" placeholder="비고 (예: KT파트 요청)">
+     <button class="addbtn" id="sAdd">지원 +1</button>
+    </div>
+   </div>
+
+   <div class="list" id="myList"></div>
+  </div>
+ </div>
+
+ <!-- 관리자 -->
+ <div id="viewMgr" class="hide">
+  <div class="card">
+   <h2>📡 통신사별 (담당 / 지원 분리)</h2>
+   <table id="chTbl"></table>
+  </div>
+  <div class="card">
+   <h2>🧑‍💼 근무자별</h2>
+   <table id="stfTbl"></table>
+  </div>
+  <div class="card">
+   <h2>🔎 전산 대조 · 마감</h2>
+   <div>시스템 집계 총수량: <span class="tot" id="sysTotal">0</span> 건</div>
+   <div class="recon">전산(포털) 수치 입력: <input id="portal" type="number" placeholder="예: 24"> <span id="reconMsg"></span></div>
+   <button class="approve" id="approve">✅ 전산 일치 확인 · 마감 승인</button>
+   <div class="report" id="report"></div>
+  </div>
+ </div>
+</div>
+<script>
+ var $=function(i){return document.getElementById(i);};
+ var CH=[['SKT','S','#2563eb'],['KT','K','#ef4444'],['LGU+','L','#db2777'],['유선','W','#8b5cf6']];
+ var TY=['신규','번이','기변'];
+ var STAFF=[{n:'김민준',c:'KT'},{n:'이서연',c:'SKT'},{n:'박도윤',c:'LGU+'},{n:'최유나',c:'SKT'}];
+ function chColor(c){ for(var i=0;i<CH.length;i++)if(CH[i][0]===c)return CH[i][2]; return '#64748b'; }
+ // 샘플 엔트리
+ var E=[
+  {staff:'김민준',home:'KT',ch:'KT',ty:'신규',q:3,sup:false,note:''},
+  {staff:'김민준',home:'KT',ch:'KT',ty:'번이',q:2,sup:false,note:''},
+  {staff:'이서연',home:'SKT',ch:'SKT',ty:'신규',q:4,sup:false,note:''},
+  {staff:'이서연',home:'SKT',ch:'KT',ty:'신규',q:2,sup:true,note:'KT파트 지원'},
+  {staff:'박도윤',home:'LGU+',ch:'LGU+',ty:'기변',q:3,sup:false,note:''},
+  {staff:'최유나',home:'SKT',ch:'유선',ty:'신규',q:1,sup:true,note:'유선 지원'}
+ ];
+ var me='김민준';
+ function meObj(){ for(var i=0;i<STAFF.length;i++)if(STAFF[i].n===me)return STAFF[i]; return STAFF[0]; }
+
+ // 셀렉트 채우기
+ $('who').innerHTML=STAFF.map(function(s){return '<option value="'+s.n+'">'+s.n+' ('+s.c+')</option>';}).join('');
+ $('sCh').innerHTML=CH.map(function(c){return '<option value="'+c[0]+'">'+c[0]+'</option>';}).join('');
+ $('sType').innerHTML=TY.map(function(t){return '<option>'+t+'</option>';}).join('');
+ $('who').value=me;
+
+ function myCount(ty){ var o=meObj(); var s=0; E.forEach(function(e){ if(e.staff===me&&!e.sup&&e.ch===o.c&&e.ty===ty)s+=e.q; }); return s; }
+ function renderIn(){
+  var o=meObj();
+  $('meChip').textContent='담당 '+o.c; $('meChip').style.background=chColor(o.c);
+  $('qgrid').innerHTML=TY.map(function(ty){
+   return '<div class="qbtn"><b>'+ty+'</b><div class="n" id="n_'+ty+'">'+myCount(ty)+'</div>'
+    +'<div class="m"><span data-ty="'+ty+'" data-d="-1">−</span><span data-ty="'+ty+'" data-d="1">＋</span></div></div>';
+  }).join('');
+  Array.prototype.forEach.call($('qgrid').querySelectorAll('.m span'),function(b){ b.onclick=function(){ bump(b.getAttribute('data-ty'),+b.getAttribute('data-d')); }; });
+  // 내 오늘 건 목록
+  var mine=E.filter(function(e){return e.staff===me;});
+  $('myList').innerHTML='<div style="font-size:11.5px;color:var(--sub);font-weight:700;margin:6px 0">오늘 내 입력</div>'+(mine.length?mine.map(function(e,idx){
+   var gi=E.indexOf(e);
+   return '<div class="li"><span class="chip" style="background:'+chColor(e.ch)+'">'+e.ch+'</span>'
+    +'<div class="g">'+e.ty+' '+e.q+'건'+(e.sup?' <span class="sup">· 지원</span>':'')+(e.note?'<div class="note">'+e.note+'</div>':'')+'</div>'
+    +'<button class="x" data-i="'+gi+'">🗑</button></div>';
+  }).join(''):'<div style="color:var(--sub);font-size:12.5px;padding:8px 0">아직 없음</div>');
+  Array.prototype.forEach.call($('myList').querySelectorAll('.x'),function(b){ b.onclick=function(){ E.splice(+b.getAttribute('data-i'),1); renderIn(); }; });
+ }
+ function bump(ty,d){ var o=meObj();
+  var found=null; E.forEach(function(e){ if(e.staff===me&&!e.sup&&e.ch===o.c&&e.ty===ty)found=e; });
+  if(found){ found.q+=d; if(found.q<=0)E.splice(E.indexOf(found),1); }
+  else if(d>0){ E.push({staff:me,home:o.c,ch:o.c,ty:ty,q:1,sup:false,note:''}); }
+  renderIn();
+ }
+ $('who').onchange=function(){ me=this.value; renderIn(); };
+ $('sAdd').onclick=function(){ var o=meObj(); var ch=$('sCh').value, ty=$('sType').value, note=$('sNote').value.trim();
+  var sup=(ch!==o.c); // 본인 담당과 다르면 자동 지원
+  E.push({staff:me,home:o.c,ch:ch,ty:ty,q:1,sup:sup,note:note||(sup?'타파트 지원':'')});
+  $('sNote').value=''; renderIn();
+ };
+
+ // 관리자 집계
+ function renderMgr(){
+  // 통신사별
+  var h='<tr><th class="l">통신사</th><th>담당</th><th>지원</th><th class="tot">합계</th></tr>';
+  var grand=0;
+  CH.forEach(function(c){ var own=0,sup=0; E.forEach(function(e){ if(e.ch===c[0]){ if(e.sup)sup+=e.q; else own+=e.q; } }); var tt=own+sup; grand+=tt;
+   if(tt===0 && c[0]==='유선') { /* still show */ }
+   h+='<tr><td class="l"><span class="chip" style="background:'+c[2]+'">'+c[0]+'</span></td><td>'+own+'</td><td class="sup">'+(sup||'-')+'</td><td class="tot">'+tt+'</td></tr>';
+  });
+  h+='<tr><td class="l tot">합계</td><td colspan="2"></td><td class="tot">'+grand+'</td></tr>';
+  $('chTbl').innerHTML=h;
+  // 근무자별
+  var s2='<tr><th class="l">상담사</th><th>담당</th><th>본인</th><th>지원</th><th class="tot">합계</th></tr>';
+  STAFF.forEach(function(st){ var own=0,sup=0; E.forEach(function(e){ if(e.staff===st.n){ if(e.sup)sup+=e.q; else own+=e.q; } });
+   s2+='<tr><td class="l">'+st.n+'</td><td><span class="chip" style="background:'+chColor(st.c)+'">'+st.c+'</span></td><td>'+own+'</td><td class="sup">'+(sup||'-')+'</td><td class="tot">'+(own+sup)+'</td></tr>';
+  });
+  $('stfTbl').innerHTML=s2;
+  $('sysTotal').textContent=grand;
+  reconCheck();
+ }
+ function reconCheck(){ var sys=+$('sysTotal').textContent; var p=$('portal').value; var m=$('reconMsg');
+  if(p===''){ m.textContent=''; return; } var diff=(+p)-sys;
+  m.innerHTML = diff===0 ? '<span class="ok">✓ 전산과 일치</span>' : '<span class="bad">✗ '+(diff>0?'전산이 +':'시스템이 +')+Math.abs(diff)+'건 차이 — 누락/오입력 확인</span>';
+ }
+ $('portal').addEventListener('input',reconCheck);
+ $('approve').onclick=function(){
+  var sys=+$('sysTotal').textContent, p=$('portal').value;
+  if(p!=='' && (+p)!==sys){ if(!confirm('전산과 수량이 다릅니다. 그래도 마감할까요?'))return; }
+  // 보고 문구 생성
+  var _d=new Date(); var ds=(_d.getMonth()+1)+'/'+_d.getDate();
+  var lines=['[개통실적] '+ds+' 마감 (승인완료)'];
+  var grand=0;
+  CH.forEach(function(c){ var own=0,sup=0; E.forEach(function(e){ if(e.ch===c[0]){ if(e.sup)sup+=e.q; else own+=e.q;} }); var tt=own+sup; grand+=tt; if(tt) lines.push('· '+c[0]+' '+tt+'건'+(sup?' (지원 '+sup+')':'')); });
+  lines.splice(1,0,'■ 총 '+grand+'건');
+  $('report').style.display='block'; $('report').textContent=lines.join('\n')+'\n— 관리자 마감 승인';
+ };
+
+ // 탭 전환
+ $('tabIn').onclick=function(){ this.classList.add('on'); $('tabMgr').classList.remove('on'); $('viewIn').classList.remove('hide'); $('viewMgr').classList.add('hide'); renderIn(); };
+ $('tabMgr').onclick=function(){ this.classList.add('on'); $('tabIn').classList.remove('on'); $('viewMgr').classList.remove('hide'); $('viewIn').classList.add('hide'); renderMgr(); };
+
+ renderIn();
+</script>
+</body></html>
