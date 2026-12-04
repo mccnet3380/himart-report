@@ -29,9 +29,14 @@
  input.v{width:100%;background:var(--input);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 7px;font:inherit;font-size:13px}
  input.v.amt{text-align:right}
  td.res{text-align:center;width:30px;font-size:17px}
+ tr.ok td{background:#0e1f16}
  tr.ok input.v{border-color:#1f5134}
+ tr.chk td{background:#241a10}
+ tr.chk input.v{border-color:#6b4e12}
+ tr.bad td{background:#2a1113}
+ tr.bad td:first-child{box-shadow:inset 3px 0 #ef4444}
  tr.bad input.v{border-color:#7f1d1d;background:#1e1113}
- tr.near input.v{border-color:#6b4e12;background:#241a10}
+ tr.bad .res{color:#fca5a5;font-weight:800}
  .diff{font-size:11px;color:#fca5a5;margin-top:2px;text-align:right}
  .btns{display:flex;gap:8px;margin-top:4px}
  button{font:inherit;font-weight:800;border-radius:10px;padding:13px 14px;cursor:pointer;border:1px solid var(--line);background:var(--soft);color:var(--ink);flex:1}
@@ -61,7 +66,7 @@
  .camctl button{font:inherit;font-weight:800;font-size:15px;border-radius:14px;padding:15px 24px;border:1px solid #ffffff55;background:#00000088;color:#fff;cursor:pointer}
  .camctl button.key{background:#3b82f6;border-color:#3b82f6;flex:0 0 auto;min-width:120px}
 </style></head><body><div class="wrap">
-<h1>🔎 개통 대조 <span style="font-size:12px;color:var(--sub);font-weight:600">사진 OCR · 틀촬영 v4·근사판정</span></h1>
+<h1>🔎 개통 대조 <span style="font-size:12px;color:var(--sub);font-weight:600">사진 OCR · 틀촬영 v5·판정정리</span></h1>
 <p class="sub">전산(포털)·하이시스 화면을 <b>가이드 틀에 맞춰 촬영</b>하면, <b>모델명·일련번호·출고가·공시/추가지원금·유심번호·판가</b>를 뽑아 항목별로 맞춰봅니다. 인식이 애매하면 값을 직접 고쳐 비교하세요.</p>
 <div class="priv">🔒 <b>틀 촬영은 기기·서버에 저장되지 않습니다</b> — 메모리에서만 읽어 대조 후 즉시 폐기(서버 전송 없음). 민감정보 보호를 위해 <b>개통서류는 틀 촬영을 권장</b>합니다.<br>⚠ 📁 파일로 고른 사진/스크린샷은 <b>기기에 그대로 남으니</b> 대조 후 직접 삭제하세요.</div>
 
@@ -192,23 +197,22 @@ function norm(f,val){ val=(val||'').trim();
 function lev(a,b){ a=a||'';b=b||''; var m=a.length,n=b.length; if(!m)return n; if(!n)return m; var dp=[],i,j; for(i=0;i<=n;i++)dp[i]=i; for(i=1;i<=m;i++){ var prev=dp[0]; dp[0]=i; for(j=1;j<=n;j++){ var t=dp[j]; dp[j]=Math.min(dp[j]+1,dp[j-1]+1,prev+(a.charAt(i-1)===b.charAt(j-1)?0:1)); prev=t; } } return dp[n]; }
 // 긴 번호/코드에서 1~2자리 차이 → 사진 OCR 오차일 가능성 → '거의 일치(눈으로 확인)'
 function nearMatch(f,na,nb){ if(!(f.digits||f.code||f.core))return false; if(!na||!nb)return false; var d=lev(na,nb); var L=Math.max(na.length,nb.length); return L>=6 && d>0 && d<=2 && Math.abs(na.length-nb.length)<=1; }
-function compare(){ var bad=[],warn=[],near=[],okc=0;
- FIELDS.forEach(function(f){ var av=$('a_'+f.k).value,bv=$('b_'+f.k).value,tr=$('r_'+f.k),res=$('res_'+f.k),d=$('d_'+f.k); d.textContent=''; tr.classList.remove('ok','bad','near');
+function compare(){ var bad=[],need=[],okc=0;
+ FIELDS.forEach(function(f){ var av=$('a_'+f.k).value,bv=$('b_'+f.k).value,tr=$('r_'+f.k),res=$('res_'+f.k),d=$('d_'+f.k); d.textContent=''; tr.classList.remove('ok','chk','bad');
   if(av.trim()===''&&bv.trim()===''){res.textContent='';return;}
-  if(av.trim()===''||bv.trim()===''){res.textContent='⚠';warn.push(f.name);return;}
+  if(av.trim()===''||bv.trim()===''){tr.classList.add('chk');res.textContent='⚠';res.title='확인 필요';d.textContent='미인식 — 직접 입력해 확인';need.push(f.name);return;}
   var na=norm(f,av),nb=norm(f,bv);
   if(na===nb){tr.classList.add('ok');res.textContent='✅';okc++;}
-  else if(nearMatch(f,na,nb)){tr.classList.add('near');res.textContent='≈';near.push(f.name);d.textContent=lev(na,nb)+'자리 다름 — 사진 오차일 수 있어요. 눈으로 확인';}
+  else if(nearMatch(f,na,nb)){tr.classList.add('chk');res.textContent='⚠';d.textContent=lev(na,nb)+'자리 다름 — 눈으로 확인';need.push(f.name);}
   else{tr.classList.add('bad');res.textContent='❌';bad.push(f.name);
    if(f.amt){var diff=(parseInt(nb||'0',10)||0)-(parseInt(na||'0',10)||0); d.textContent='차액 '+(diff>0?'+':'')+diff.toLocaleString('ko-KR')+'원';}}
  });
  var v=$('verdict');
- if(bad.length>0){v.className='bad';v.style.background='';v.style.borderColor='';v.style.color='';v.innerHTML='❌ 불일치 '+bad.length+'건<small>'+bad.join(', ')+(near.length?' · ≈ 확인 '+near.join(', '):'')+(warn.length?' · ⚠ 미인식 '+warn.join(', '):'')+'</small>';}
- else if(near.length>0){v.className='bad';v.style.background='#241a10';v.style.borderColor='#6b4e12';v.style.color='#fcd34d';v.innerHTML='≈ 확인 필요<small>'+near.join(', ')+' — 한두 자리만 달라요(사진 오인식 가능). 눈으로 대조하세요'+(warn.length?' · 미인식: '+warn.join(', '):'')+'</small>';}
- else if(warn.length>0){v.className='bad';v.style.background='#241a10';v.style.borderColor='#6b4e12';v.style.color='#fcd34d';v.innerHTML='⚠ 확인 필요<small>미인식: '+warn.join(', ')+' — 직접 입력해 맞춰보세요</small>';}
+ if(bad.length>0){v.className='bad';v.style.background='';v.style.borderColor='';v.style.color='';v.innerHTML='❌ 불일치 '+bad.length+'건<small>'+bad.join(', ')+(need.length?' · ⚠ 확인 '+need.join(', '):'')+'</small>';}
+ else if(need.length>0){v.className='bad';v.style.background='#241a10';v.style.borderColor='#6b4e12';v.style.color='#fcd34d';v.innerHTML='⚠ 확인 필요 '+need.length+'건<small>'+need.join(', ')+' — 눈으로 대조하세요</small>';}
  else if(okc>0){v.className='ok';v.style.background='';v.style.borderColor='';v.style.color='';v.innerHTML='✅ 전체 일치<small>'+okc+'개 항목 동일</small>';}
  else{v.className='';v.style.display='none';}
- return {bad:bad,warn:warn,near:near,ok:okc};
+ return {bad:bad,need:need,ok:okc};
 }
 FIELDS.forEach(function(f){ $('a_'+f.k).addEventListener('input',compare); $('b_'+f.k).addEventListener('input',compare); });
 
@@ -258,9 +262,8 @@ $('run').onclick=async function(){
   fill('a',extract(tA)); fill('b',extract(tB));
   $('resCard').style.display=''; var rs=compare(); scheduleWipe();
   try{ if(window.HM&&HM.log){
-    if(rs.bad.length) HM.log('불일치','불일치 '+rs.bad.length+'건: '+rs.bad.join(', ')+(rs.near&&rs.near.length?' / 거의일치: '+rs.near.join(', '):'')+(rs.warn.length?' / 미인식: '+rs.warn.join(', '):''),'check');
-    else if(rs.near&&rs.near.length) HM.log('거의일치','거의일치(확인): '+rs.near.join(', ')+(rs.warn.length?' / 미인식: '+rs.warn.join(', '):''),'check');
-    else if(rs.warn.length) HM.log('미인식','미인식 항목: '+rs.warn.join(', '),'check');
+    if(rs.bad.length) HM.log('불일치','불일치 '+rs.bad.length+'건: '+rs.bad.join(', ')+(rs.need&&rs.need.length?' / 확인: '+rs.need.join(', '):''),'check');
+    else if(rs.need&&rs.need.length) HM.log('확인필요','확인 필요: '+rs.need.join(', '),'check');
   } }catch(_){}
  }catch(e){ try{ if(window.HM&&HM.log) HM.log('인식실패',e.message||'OCR 실패','check'); }catch(_){}
    toast(e.message||'인식 실패 — 더 선명하게 다시 찍어주세요'); }
@@ -272,7 +275,7 @@ function scheduleWipe(){ clearTimeout(wipeTimer); var left=60;
  wipeTimer=setTimeout(function(){ clearInterval(cd); wipeAll(); toast('자동 삭제됨'); },60000);
 }
 function wipeAll(){
- FIELDS.forEach(function(f){ $('a_'+f.k).value=''; $('b_'+f.k).value=''; $('r_'+f.k).classList.remove('ok','bad','near'); $('res_'+f.k).textContent=''; $('d_'+f.k).textContent=''; });
+ FIELDS.forEach(function(f){ $('a_'+f.k).value=''; $('b_'+f.k).value=''; $('r_'+f.k).classList.remove('ok','chk','bad'); $('res_'+f.k).textContent=''; $('d_'+f.k).textContent=''; });
  ['A','B'].forEach(function(w){ var s=$('s'+w),im=s.querySelector('img'); if(im){URL.revokeObjectURL(im.src);im.remove();} s.classList.remove('done'); $('st'+w).textContent='찍기 / 선택'; $('st'+w).style.color=''; });
  imgA=imgB=null; $('verdict').style.display='none'; $('resCard').style.display='none';
  $('rawA').textContent='';$('rawB').textContent='';$('rawA').style.display='none';$('rawB').style.display='none';
