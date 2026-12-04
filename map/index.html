@@ -151,6 +151,7 @@
     <button id="miRefresh"><span class="e">↻</span><span>새로고침<small>서버에서 최신 내용 다시 불러오기</small></span></button>
     <button id="miDup"><span class="e">🔎</span><span>중복 검사<small>같은 내용이 두 번 있는지 확인·정리</small></span></button>
     <button id="miRestore"><span class="e">⏪</span><span>복구 (이전 버전)<small>실수로 지웠을 때 예전 시점으로 되돌리기</small></span></button>
+    <button id="miChanges"><span class="e">🔔</span><span>변경 내역<small>누가·언제 수정했는지 모아보기 (메모·검토 포함)</small></span></button>
     <button id="miName"><span class="e">✏️</span><span>내 편집자 이름<small>공유 맵에서 누가 바꿨는지 표시용</small></span></button>
     <button id="miAdmin"><span class="e">👑</span><span id="miAdminLabel">관리자 권한<small>관리자만 암호·초기화·복구 가능 (작업자는 편집·요청만)</small></span></button>
     <button id="miPeople"><span class="e">👥</span><span>접속자 관리<small>접속 중인 사람 보기 · 차단/해제 (관리자)</small></span></button>
@@ -163,6 +164,13 @@
     <button id="miReset"><span class="e">🗑</span><span>이 맵 비우기<small>전부 지우고 빈 맵으로</small></span></button>
   </div>
   <div class="df"><button class="key" id="miClose">닫기</button></div>
+</dialog>
+
+<dialog id="changesDlg">
+  <div class="dh">🔔 변경 내역</div>
+  <div class="dsub">최근 수정된 노드 · 누가·언제 · 📝메모/🔎검토 표시. 🔸는 아직 확인 안 한 변경입니다. 항목을 누르면 해당 노드로 이동합니다.</div>
+  <div class="db" id="changesBody" style="max-height:56vh;overflow:auto"></div>
+  <div class="df"><button class="key" id="changesClose">닫기</button></div>
 </dialog>
 
 <dialog id="docsDlg">
@@ -582,6 +590,22 @@
   $('miView').onclick=function(){ $('menuDlg').close(); var link=location.origin+location.pathname+'#d='+DOC+'&r=v'; copy(link); toast('뷰어 링크 복사됨 — 받는 사람은 보기만 가능'); };
   $('miCopy').onclick=async function(){ $('menuDlg').close(); var nid='m'+Math.random().toString(36).slice(2,9); var copyData=JSON.parse(JSON.stringify(data)); try{ await sbUpsert({id:nid,data:copyData,pw:'',title:curName+' (복사본)',updated_at:new Date().toISOString()}); var link=location.origin+location.pathname+'#d='+nid; copy(link); toast('복사본 링크 복사됨 — 남이 따로 수정'); }catch(e){toast('복사본 생성 실패');} };
   $('miNew').onclick=function(){ $('menuDlg').close(); var link=location.origin+location.pathname+'#new'; copy(link); toast('개인용 배포 링크 복사됨 — 받는 사람마다 자기 맵이 생깁니다'); };
+
+  // ── 변경 내역 ──
+  function renderChanges(){
+    var rows=[]; walk(data,function(n){ if(!n.center && n.lastAt) rows.push(n); });
+    rows.sort(function(a,b){ return (b.lastAt||0)-(a.lastAt||0); });
+    if(!rows.length){ $('changesBody').innerHTML='<div style="color:var(--sub);text-align:center;padding:30px 0">아직 기록된 변경이 없습니다.</div>'; return; }
+    $('changesBody').innerHTML=rows.slice(0,60).map(function(n){
+      var tags=''; if(n.memo)tags+='📝메모 '; if(n.comment)tags+='🔎검토 ';
+      var unseen=changedIds[n.id]?'🔸 ':'';
+      return '<button class="docrow" data-id="'+n.id+'">'+unseen+esc(trunc(n.text,24))
+        +'<small>'+esc(n.lastBy||'?')+' · '+(n.lastAt?fmtWhen(n.lastAt):'')+(tags?' · '+tags:'')+'</small></button>';
+    }).join('');
+    Array.prototype.forEach.call($('changesBody').querySelectorAll('.docrow'),function(b){ b.onclick=function(){ $('changesDlg').close(); focusNode(b.getAttribute('data-id')); }; });
+  }
+  $('miChanges').onclick=function(){ $('menuDlg').close(); renderChanges(); $('changesDlg').showModal(); };
+  $('changesClose').onclick=function(){ $('changesDlg').close(); };
 
   // ── 맵 전환 / 내 맵 ──
   function myMaps(){ try{ return JSON.parse(localStorage.getItem('workmap_mymaps')||'[]')||[]; }catch(e){ return []; } }
