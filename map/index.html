@@ -83,6 +83,8 @@
   #tip .st{display:inline-block;font-size:10px;font-weight:800;color:#1f2937;border-radius:10px;padding:1px 7px;margin-left:6px;vertical-align:1px}
   #tip .mm{color:#c3ccda;margin-top:5px;word-break:break-word}
   #tip .cc{color:#f0c88a;margin-top:4px;word-break:break-word}
+  #tip .fx{color:#86efac;margin-top:4px;word-break:break-word;font-weight:600}
+  #tip .fx.em{color:#fca5a5;font-weight:600;opacity:.9}
   #tip .em{color:#8591a8}
   #lock{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px}
   #lock.show{display:flex}
@@ -123,7 +125,7 @@
     <button id="bRename">✎ 이름</button>
     <button id="bStatus" class="stbtn">● 상태</button>
     <button id="bPri">⚑ 순위</button>
-    <button id="bMemo">📝 메모·검토</button>
+    <button id="bMemo">📝 메모·개선안</button>
     <button id="bMove">↪ 이동</button>
     <button id="bCollapse">⊟ 접기</button>
     <button class="del" id="bDel">🗑</button>
@@ -136,9 +138,11 @@
   <div class="dh" id="memoTitle">메모·검토</div>
   <div id="memoMeta" style="font-size:11.5px;color:var(--sub);margin:-6px 0 8px"></div>
   <div class="db">
-    <label>메모</label>
-    <textarea id="mMemo" placeholder="배경·세부 아이디어"></textarea>
-    <label>검토</label>
+    <label>메모 (현황·배경)</label>
+    <textarea id="mMemo" placeholder="현재 상황·배경·세부 내용"></textarea>
+    <label style="color:#86efac">💡 개선안 (어떻게 고칠지 · 다음 행동 · 담당)</label>
+    <textarea id="mFix" placeholder="예) 반려건 재처리 기준 문서화 → 실장 담당, 12/10까지"></textarea>
+    <label>검토 (검토 결과)</label>
     <textarea id="mComment" placeholder="검토 결과"></textarea>
   </div>
   <div class="df"><button id="mCancel">닫기</button><button class="key" id="mSave">저장</button></div>
@@ -286,7 +290,7 @@
   var ROOTC={'MCC':'#93c5fd','원모바일':'#86efac','하이마트':'#fcd34d'};
   var PRI=['','1','2','3']; var PRIC={'1':'#ef4444','2':'#f59e0b','3':'#94a3b8','상':'#ef4444','중':'#f59e0b','하':'#94a3b8'};
   function uid(){return 'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
-  function nd(t,o){o=o||{};return {id:uid(),text:t,memo:o.memo||'',status:o.status||'미검토',comment:o.comment||'',collapsed:false,children:o.children||[]};}
+  function nd(t,o){o=o||{};return {id:uid(),text:t,memo:o.memo||'',fix:o.fix||'',status:o.status||'미검토',comment:o.comment||'',collapsed:false,children:o.children||[]};}
   function blankSeed(){ return {id:'root',text:'주제',center:true,collapsed:false,children:[]}; }
   function exampleSeed(){ return {id:'root',text:'업무 아이디어',center:true,collapsed:false,children:[
     {id:'mcc',text:'MCC',rootKey:'MCC',status:'진행중',memo:'',comment:'',collapsed:false,children:[]},
@@ -488,8 +492,10 @@
     if(!n.rootKey) h+='<span class="st" style="background:'+scol(n.status)+'">'+esc(n.status)+'</span>';
     if(n.pri) h+='<span class="st" style="background:'+PRIC[n.pri]+';color:#fff">'+esc(n.pri)+'순위</span>';
     if(n.memo) h+='<div class="mm">'+esc(tclip(n.memo,150))+'</div>';
+    if(n.fix) h+='<div class="fx">💡 개선안: '+esc(tclip(n.fix,150))+'</div>';
+    else if(!n.rootKey) h+='<div class="fx em">💡 개선안 없음 — 어떻게 고칠지 적어주세요</div>';
     if(n.comment) h+='<div class="cc">검토: '+esc(tclip(n.comment,130))+'</div>';
-    if(!n.memo && !n.comment) h+='<div class="mm em">'+(n.rootKey?'갈래':'메모 없음 — 탭해서 추가')+'</div>';
+    if(!n.memo && !n.comment && !n.fix && n.rootKey) h+='<div class="mm em">갈래</div>';
     tip.innerHTML=h; tip.classList.add('show'); moveTip(x,y);
   }
   function moveTip(x,y){ var w=tip.offsetWidth,hh=tip.offsetHeight,nx=x+14,ny=y+14; if(nx+w>innerWidth-8)nx=x-w-14; if(ny+hh>innerHeight-8)ny=y-hh-14; tip.style.left=Math.max(6,nx)+'px'; tip.style.top=Math.max(6,ny)+'px'; }
@@ -532,7 +538,7 @@
     if(!n.center){ $('bStatus').innerHTML='<i style="background:'+scol(n.status)+'"></i>'+n.status; }  // 선택 노드의 실제 상태 표시
     $('bDel').style.display=(ro||n.center)?'none':''; $('bCollapse').style.display=(n.children&&n.children.length&&!n.center)?'':'none';
     $('bCollapse').textContent=n.collapsed?'⊞ 펼치기':'⊟ 접기';
-    $('bMemo').textContent=ro?'📄 내용 보기':'📝 메모·검토';
+    $('bMemo').textContent=ro?'📄 내용 보기':'📝 메모·개선안';
     $('bPos').style.display=(!ro && typeof n.fx==='number')?'':'none';
     $('bMove').style.display=(ro||n.center||n.rootKey)?'none':'';
     $('bPri').style.display=(ro||n.center)?'none':''; $('bPri').textContent=priLabel(n.pri); $('bPri').style.color=n.pri?PRIC[n.pri]:'';
@@ -551,11 +557,11 @@
   function priLabel(p){ return p?('⚑ '+p+'순위'):'⚑ 순위'; }
   $('bPri').onclick=function(){ if(!barNode||barNode.center)return; var i=PRI.indexOf(barNode.pri||''); barNode.pri=PRI[(i+1)%PRI.length]; stamp(barNode); $('bPri').textContent=priLabel(barNode.pri); $('bPri').style.color=barNode.pri?PRIC[barNode.pri]:''; scheduleSave(); render(); };
   $('bDel').onclick=function(){ if(!barNode||barNode.center)return; if(barNode.rootKey && docAdmin && !amAdmin()){ toast('최상위 갈래 삭제는 관리자만 가능합니다'); return; } var hasKids=barNode.children&&barNode.children.length; if((barNode.rootKey||hasKids) && !confirm('“'+barNode.text+'”'+(hasKids?' 와(과) 하위 전체를':'를(을)')+' 삭제할까요?'))return; pushUndo(); snapshot('삭제 전',true); var nm=barNode.text; var f=findParent(barNode.id,data,null); if(f&&f.parent){var a=f.parent.children;a.splice(a.indexOf(barNode),1);} scheduleSave(); closeBar(); toastUndo('“'+nm+'” 삭제됨 · 탭하면 되돌리기'); };
-  function openMemo(n){ if(!n)return; barNode=n; selId=n.id; if(changedIds[n.id]) delete changedIds[n.id]; render(); $('memoTitle').textContent=n.text; $('memoMeta').textContent=(n.lastBy?('최근 수정: '+n.lastBy+(n.lastAt?(' · '+fmtWhen(n.lastAt)):'')):''); $('mMemo').value=n.memo||''; $('mComment').value=n.comment||''; var ro=readOnly; $('mMemo').readOnly=ro; $('mComment').readOnly=ro; $('mSave').style.display=ro?'none':''; $('memoDlg').showModal(); if(!ro) setTimeout(function(){ try{$('mMemo').focus();}catch(e){} },60); }
+  function openMemo(n){ if(!n)return; barNode=n; selId=n.id; if(changedIds[n.id]) delete changedIds[n.id]; render(); $('memoTitle').textContent=n.text; $('memoMeta').textContent=(n.lastBy?('최근 수정: '+n.lastBy+(n.lastAt?(' · '+fmtWhen(n.lastAt)):'')):''); $('mMemo').value=n.memo||''; $('mFix').value=n.fix||''; $('mComment').value=n.comment||''; var ro=readOnly; $('mMemo').readOnly=ro; $('mFix').readOnly=ro; $('mComment').readOnly=ro; $('mSave').style.display=ro?'none':''; $('memoDlg').showModal(); if(!ro) setTimeout(function(){ try{$('mMemo').focus();}catch(e){} },60); }
   $('bMemo').onclick=function(){ openMemo(barNode); };
   // 더블클릭(PC) → 메모 바로 편집
   $('nodes').addEventListener('dblclick',function(e){ var g=e.target.closest('.nd'); if(g&&g._node&&!g._node.center){ e.preventDefault(); openMemo(g._node); } });
-  $('mSave').onclick=function(){ if(barNode){barNode.memo=$('mMemo').value.trim();barNode.comment=$('mComment').value.trim();stamp(barNode);scheduleSave();render();} $('memoDlg').close(); };
+  $('mSave').onclick=function(){ if(barNode){barNode.memo=$('mMemo').value.trim();barNode.fix=$('mFix').value.trim();barNode.comment=$('mComment').value.trim();stamp(barNode);scheduleSave();render();} $('memoDlg').close(); };
   $('mCancel').onclick=function(){$('memoDlg').close();};
 
   $('fab').onclick=function(){ var tgt=barNode|| (selId&&findParent(selId,data,null)||{}).node || data; tgt.collapsed=false; var c=nd('새 아이디어'); tgt.children.push(c); scheduleSave(); selId=c.id; render(); openBar(c); setTimeout(doRename,50); };
@@ -597,7 +603,7 @@
     rows.sort(function(a,b){ return (b.lastAt||0)-(a.lastAt||0); });
     if(!rows.length){ $('changesBody').innerHTML='<div style="color:var(--sub);text-align:center;padding:30px 0">아직 기록된 변경이 없습니다.</div>'; return; }
     $('changesBody').innerHTML=rows.slice(0,60).map(function(n){
-      var tags=''; if(n.memo)tags+='📝메모 '; if(n.comment)tags+='🔎검토 ';
+      var tags=''; if(n.memo)tags+='📝메모 '; if(n.fix)tags+='💡개선안 '; if(n.comment)tags+='🔎검토 ';
       var unseen=changedIds[n.id]?'🔸 ':'';
       return '<button class="docrow" data-id="'+n.id+'">'+unseen+esc(trunc(n.text,24))
         +'<small>'+esc(n.lastBy||'?')+' · '+(n.lastAt?fmtWhen(n.lastAt):'')+(tags?' · '+tags:'')+'</small></button>';
@@ -638,7 +644,7 @@
   $('pwSave').onclick=async function(){ var v=$('pwNew').value.trim(); if(!v){ toast('새 암호를 입력하세요 (해제는 아래 버튼)'); return; } pw=await sha(v); dirty=true; await pushNow(); $('pwDlg').close(); toast(pw?'암호 저장됨 — 공유 시 암호도 함께 전하세요':'저장됨'); };
   $('pwNew').addEventListener('keydown',function(e){ if(e.key==='Enter')$('pwSave').click(); });
   $('miReset').onclick=function(){ $('menuDlg').close(); if(!confirm('이 맵의 내용을 전부 지울까요?'))return; pushUndo(); snapshot('비우기 전',true); data=blankSeed(); selId=null; scheduleSave(); render(); fit(); closeBar(); toastUndo('전부 지움 · 탭하면 되돌리기'); };
-  $('miExport').onclick=function(){ $('menuDlg').close(); var out=['[아이디어 맵 — 검토 요청]','각 아이디어의 현실성·가능 여부를 판단해줘.','']; (function w(l,d){l.forEach(function(n){var p=new Array(d+1).join('  ');var s=p+'- '+n.text+(n.center?'':' ['+n.status+']');if(n.memo)s+=' / 메모: '+n.memo;if(n.comment)s+=' / 검토: '+n.comment;out.push(s);if(n.children)w(n.children,d+1);});})([data],0); copy(out.join('\n')); toast('복사됨 — 채팅에 붙여넣으세요'); };
+  $('miExport').onclick=function(){ $('menuDlg').close(); var out=['[아이디어 맵 — 검토 요청]','각 아이디어의 현실성·가능 여부를 판단해줘.','']; (function w(l,d){l.forEach(function(n){var p=new Array(d+1).join('  ');var s=p+'- '+n.text+(n.center?'':' ['+n.status+']');if(n.memo)s+=' / 메모: '+n.memo;if(n.fix)s+=' / 개선안: '+n.fix;if(n.comment)s+=' / 검토: '+n.comment;out.push(s);if(n.children)w(n.children,d+1);});})([data],0); copy(out.join('\n')); toast('복사됨 — 채팅에 붙여넣으세요'); };
 
   function copy(t){ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(fb);}else fb(); function fb(){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity=0;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(ta);} }
   function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2000);}
