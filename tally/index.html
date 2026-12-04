@@ -99,6 +99,7 @@
    <textarea id="mgrNote" rows="2" placeholder="예: 전산 장애로 3건 지연 / OO 반차" style="width:100%;resize:vertical;min-height:46px"></textarea>
    <button class="approve" id="approve">✅ 전산 확인 · 마감 승인</button>
    <div class="report" id="report"></div>
+   <button id="copyReport" class="hide" style="width:100%;font:inherit;font-weight:800;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:8px;cursor:pointer">📋 카톡용 보고 문구 복사</button>
   </div>
  </div>
 </div>
@@ -245,6 +246,7 @@
  }
  function reconCheck(){ var sys=+$('sysTotal').textContent, p=$('portal').value, m=$('reconMsg'); if(p===''){m.textContent='';return;} var diff=(+p)-sys; m.innerHTML=diff===0?'<span class="okm">✓ 전산과 일치</span>':'<span class="badm">✗ '+Math.abs(diff)+'건 차이 — 확인</span>'; }
  $('portal').addEventListener('input',reconCheck);
+ $('copyReport').onclick=function(){ var t=$('report').textContent; if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){ alert('복사됨 — 카톡에 붙여넣으세요'); },function(){ fb(); }); } else fb(); function fb(){ var ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity=0; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');alert('복사됨 — 카톡에 붙여넣으세요');}catch(e){alert('복사 실패 — 길게 눌러 복사하세요');} document.body.removeChild(ta); } };
  $('approve').onclick=function(){
    var sys=+$('sysTotal').textContent, p=$('portal').value;
    if(p!=='' && (+p)!==sys){ if(!confirm('전산과 수량이 다릅니다. 그래도 마감할까요?'))return; }
@@ -262,6 +264,7 @@
      lines.splice(1,0,'■ 총 '+grand+'건');
      if(mnote) lines.push('ㅇ 특이사항: '+mnote);
      $('report').style.display='block'; $('report').textContent=lines.join('\n')+'\n— 마감: '+M.name;
+     $('copyReport').classList.remove('hide');
      if(window.HM&&HM.log) HM.log('마감','마감 '+D+' 총 '+grand+'건','tally');
      closed=true; $('closedBanner').style.display='block'; $('closedBanner').textContent='🔒 '+D+' 마감 완료 ('+M.name+')';
    }).catch(function(){ alert('마감 처리 중 오류'); $('approve').disabled=false; });
