@@ -6,66 +6,84 @@
  :root{--bg:#eef1f6;--panel:#fff;--line:#d7dce5;--ink:#111827;--sub:#6b7280;--accent:#2563eb}
  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:15px}
- .wrap{max-width:760px;margin:0 auto;padding:14px 13px 60px}
+ .wrap{max-width:720px;margin:0 auto;padding:14px 13px 60px}
  .demo{background:#fff6e0;border:1px solid #e3c766;color:#8a6d1a;border-radius:10px;padding:8px 11px;font-size:12px;text-align:center;margin-bottom:12px}
  h1{font-size:18px;margin:2px 0 2px}
  .sub{color:var(--sub);font-size:12px;margin:0 0 14px}
- .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
- .card h2{font-size:14px;margin:0 0 10px;color:var(--accent);font-weight:800}
- .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
- label.s{display:block;font-size:11px;font-weight:700;color:var(--sub);margin-bottom:3px;text-align:center}
- input,textarea{width:100%;font:inherit;background:#fff;border:1px solid #cfd4dc;border-radius:9px;padding:9px;color:var(--ink)}
- input.num{text-align:center;font-size:19px;font-weight:800}
- .date input{font-size:15px}
- .tg{display:grid;grid-template-columns:46px 1fr 1fr 1fr 1fr 52px;gap:5px;align-items:center}
+ .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:12px}
+ .box h2{font-size:14px;margin:0 0 10px;color:var(--accent);font-weight:800}
+ .tg{display:grid;grid-template-columns:44px 1fr 1fr 1fr 1fr 58px;gap:5px;align-items:center}
  .tg .h{font-size:10.5px;color:var(--sub);font-weight:700;text-align:center}
  .tg .cl{font-weight:800;font-size:12.5px}
- .tg input{font-size:15px;font-weight:800;text-align:center;padding:7px 2px}
- .tg .ct{font-weight:900;font-size:16px;text-align:center}
- textarea{min-height:44px;resize:vertical}
+ .tg input{width:100%;min-width:0;font:inherit;font-size:15px;font-weight:800;text-align:center;padding:7px 2px;border:1px solid #cfd4dc;border-radius:8px}
+ .tg .ct{font-weight:900;font-size:15px;text-align:center}
+ .cumrow{display:flex;gap:8px;align-items:center;margin-top:9px}
+ .cumrow input{width:110px;font:inherit;font-size:15px;font-weight:800;text-align:center;padding:7px;border:1px solid #cfd4dc;border-radius:8px}
  .bl{font-size:12px;font-weight:800;margin:9px 0 3px}
- .prev{margin-top:4px}
- .prev canvas{width:100%;border:1px solid var(--line);border-radius:12px;display:block}
+ textarea{width:100%;font:inherit;background:#fff;border:1px solid #cfd4dc;border-radius:9px;padding:9px;min-height:40px;resize:vertical}
+ .date input{font:inherit;padding:8px;border:1px solid #cfd4dc;border-radius:8px}
  .copy{width:100%;font:inherit;font-weight:900;font-size:16px;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:15px;margin-top:10px;cursor:pointer}
-</style></head>
+ .dl{display:block;text-align:center;margin-top:8px;color:var(--accent);font-size:13px}
+
+ /* ── 복사되는 카드 ── */
+ #card{width:680px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e5e8ee;font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif}
+ #card .hd{background:#0f1b2d;color:#fff;padding:16px 20px;display:flex;align-items:center;gap:12px}
+ #card .hd .hm{background:#e60012;font-weight:800;font-size:13px;padding:4px 10px;border-radius:7px;letter-spacing:.5px}
+ #card .hd b{font-size:22px;font-weight:900}
+ #card .hd .dt{margin-left:auto;font-size:15px;font-weight:800;color:#cbd5e1}
+ #card .sec{padding:14px 20px;border-bottom:1px solid #eef1f5}
+ #card .st{font-size:15px;font-weight:900;color:#1d4ed8;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+ #card .st .tot{color:#111827;font-size:16px}
+ #card .stat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:9px}
+ #card .stat div{background:#f3f6fb;border-radius:10px;padding:9px 4px;text-align:center}
+ #card .stat b{display:block;font-size:20px;font-weight:900}
+ #card .stat small{font-size:11px;color:#6b7280;font-weight:700}
+ #card .nets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+ #card .nets .nb{border-radius:10px;padding:8px 4px;text-align:center;color:#fff}
+ #card .nets .nn{font-weight:900;font-size:14px;margin-bottom:4px}
+ #card .nets .nr{display:flex;justify-content:center;gap:9px;font-size:12.5px;font-weight:800}
+ #card .nets .nr .w{color:#bbf7d0}#card .nets .nr .o{color:#fecaca}
+ #card .mgr{font-size:13px;color:#4b5563;font-weight:700}
+ #card .crow{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:15px}
+ #card .crow .dot{width:11px;height:11px;border-radius:50%}
+ #card .crow .nm{font-weight:800;width:62px}
+ #card .crow .vv{font-weight:900}
+ #card .crow .cu{color:#6b7280;font-weight:700;font-size:13px}
+ #card .crow .de{margin-left:auto;color:#6b7280;font-size:12.5px;font-weight:600}
+ #card .cumline{text-align:right;color:#1d4ed8;font-weight:800;font-size:14px;margin-top:6px}
+ #card .br{font-size:14px;margin:7px 0}
+ #card .br .l{font-weight:800;color:#374151}
+ #card .br .t{color:#111827;white-space:pre-wrap}
+ #card .ft{text-align:center;color:#9ca3af;font-size:12px;padding:10px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
 <body>
 <div class="wrap">
- <div class="demo">⚙️ 예시본(목업) — 레이아웃·이미지 복사 흐름만 보는 용도입니다. 인원 현황은 실제론 근무표에서 자동으로 채워집니다.</div>
+ <div class="demo">⚙️ 예시본 — 인원 현황은 실제론 <b>근무표에서 자동</b>으로 들어옵니다(지금은 예시 숫자). 입력하면 아래 카드가 바뀌고, 그대로 이미지로 복사됩니다.</div>
  <h1>📊 개통실적 (새 양식)</h1>
- <p class="sub">① 인원 현황 → ② 개통실적 → ③ 데일리 브리핑 · 작성하면 이미지에 그대로 담겨 복사됩니다</p>
+ <p class="sub">① 인원 현황 → ② 개통실적 → ③ 데일리 브리핑</p>
 
- <div class="card date">
-  <h2>📅 날짜</h2>
-  <input type="date" id="date">
- </div>
+ <div class="box date"><h2>📅 날짜</h2><input type="date" id="date"></div>
 
- <div class="card">
-  <h2>👥 인원 현황 <span style="font-weight:500;color:#9ca3af;font-size:11px">(근무표 기준 — 예시)</span></h2>
-  <div class="g4">
-   <div><label class="s">총원</label><input class="num" id="p_total" value="12"></div>
-   <div><label class="s">출근</label><input class="num" id="p_work" value="10"></div>
-   <div><label class="s">휴무</label><input class="num" id="p_off" value="2"></div>
-   <div><label class="s">대무</label><input class="num" id="p_sub" value="1"></div>
-  </div>
- </div>
-
- <div class="card">
-  <h2>📡 개통실적</h2>
+ <div class="box">
+  <h2>📡 개통실적 입력 (금일)</h2>
   <div class="tg" id="tg"></div>
-  <div style="margin-top:8px;display:flex;gap:8px;align-items:center"><label class="s" style="margin:0">월 누적</label><input class="num" id="cum" value="672" style="width:120px;font-size:16px"></div>
+  <div class="cumrow"><span style="font-size:12px;color:var(--sub);font-weight:700">월 누적</span><input id="cum" value="672" inputmode="numeric"></div>
  </div>
 
- <div class="card">
-  <h2>📝 데일리 브리핑 현황</h2>
-  <div class="bl">1. 특이사항</div><textarea id="b1" placeholder="예: 피크시간 응대 지연 없음, OO 반차">오전 피크 응대 원활, 특이 민원 없음</textarea>
-  <div class="bl">2. 전산 이슈</div><textarea id="b2" placeholder="예: 14시경 하이시스 지연 10분">14:10경 하이시스 조회 지연 약 10분 발생 후 정상화</textarea>
-  <div class="bl">3. 기타 이슈</div><textarea id="b3" placeholder="예: 유심 재고 부족 임박">유심 재고 부족 임박 — 금일 발주 요청</textarea>
+ <div class="box">
+  <h2>📝 데일리 브리핑</h2>
+  <div class="bl">1. 특이사항</div><textarea id="b1">오전 피크 응대 원활, 특이 민원 없음</textarea>
+  <div class="bl">2. 전산 이슈</div><textarea id="b2">14:10경 하이시스 조회 지연 약 10분 후 정상화</textarea>
+  <div class="bl">3. 기타 이슈</div><textarea id="b3">유심 재고 부족 임박 — 금일 발주 요청</textarea>
  </div>
 
- <div class="card">
-  <h2>🖼 미리보기 (이미지로 복사됩니다)</h2>
-  <div class="prev"><canvas id="cv"></canvas></div>
+ <div class="box">
+  <h2>🖼 미리보기 (이 모습 그대로 복사됩니다)</h2>
+  <div style="overflow:auto"><div id="card"></div></div>
   <button class="copy" id="copy">📋 이미지 복사 (카톡에 붙여넣기)</button>
+  <a class="dl" id="dl" href="#">복사가 안 되면 → 이미지 저장</a>
  </div>
 </div>
 <script>
@@ -73,6 +91,9 @@
  var CH=[['SKT','#2563eb'],['KT','#ef4444'],['LGU+','#db2777'],['유선','#8b5cf6']];
  var TY=[['n','신규'],['b','번이'],['g','기변']];
  var SAMPLE={SKT:{n:10,b:5,g:5},KT:{n:8,b:4,g:3},'LGU+':{n:6,b:3,g:1},'유선':{n:3,b:1,g:1}};
+ var CUMD={SKT:320,KT:180,'LGU+':120,'유선':52}; // 예시 누적
+ // 인원현황(예시 — 실제론 근무표 자동)
+ var STAFF={work:8,off:5,mgrWork:1,mgr:2, nets:[['KT','#0f1b2d',3,1],['SKT','#14532d',2,2],['LG','#4a1d4a',2,1]], mgrOff:'이선미', mgrSub:'김보람'};
  var inputs={};
  (function(){ var h='<div class="h"></div>'+TY.map(function(t){return '<div class="h">'+t[1]+'</div>';}).join('')+'<div class="h">수량만</div><div class="h">합계</div>';
    CH.forEach(function(c){ var k=c[0]; h+='<div class="cl" style="color:'+c[1]+'">'+k+'</div>';
@@ -86,62 +107,42 @@
  function num(v){ return parseInt(v||'0',10)||0; }
  function cTot(k){ var o=inputs[k]; return num(o.n.value)+num(o.b.value)+num(o.g.value)+num(o.x.value); }
  function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+ function dlabel(d){ var x=new Date(d+'T00:00'); return (x.getMonth()+1)+'/'+x.getDate()+'('+'일월화수목금토'[x.getDay()]+')'; }
  $('date').value=today();
- ['p_total','p_work','p_off','p_sub','cum','b1','b2','b3','date'].forEach(function(id){ $(id).addEventListener('input',draw); });
-
- var FONT='"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
- function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
- function T(c,s,x,y,sz,col,w,al){ c.font=(w||600)+' '+sz+'px '+FONT; c.fillStyle=col; c.textAlign=al||'left'; c.textBaseline='alphabetic'; c.fillText(String(s),x,y); }
- function wrap(c,s,maxw,sz,w){ c.font=(w||400)+' '+sz+'px '+FONT; s=String(s||''); var words=s.split(''); var line='',lines=[]; for(var i=0;i<words.length;i++){ var test=line+words[i]; if(c.measureText(test).width>maxw && line){ lines.push(line); line=words[i]; } else line=test; } if(line)lines.push(line); return lines.length?lines:['-']; }
- function dlabel(d){ var x=new Date(d+'T00:00'); var w='일월화수목금토'[x.getDay()]; return (x.getMonth()+1)+'/'+x.getDate()+'('+w+')'; }
+ ['cum','b1','b2','b3','date'].forEach(function(id){ $(id).addEventListener('input',draw); });
 
  function draw(){
    CH.forEach(function(c){ $('ct_'+c[0]).textContent=cTot(c[0]); });
-   var scale=2, W=720, P=36;
-   var cv=$('cv'), c=cv.getContext('2d');
-   // 높이 계산용 임시 폰트 측정
-   c.font='400 20px '+FONT;
-   var bItems=[['특이사항',$('b1').value],['전산 이슈',$('b2').value],['기타 이슈',$('b3').value]];
-   var bLines=bItems.map(function(it){ return wrap(c,(it[1]||'-'),W-P*2-20,20,400); });
-   var brH=0; bLines.forEach(function(ls){ brH+= 26 + ls.length*27 + 6; });
-   var H = 150 /*header*/ + 92 /*인원*/ + (60+CH.length*40+34) /*실적*/ + (54+brH) /*브리핑*/ + 46 /*footer*/;
-   cv.width=W*scale; cv.height=H*scale; cv.style.height=(cv.clientWidth*H/W)+'px';
-   c.setTransform(scale,0,0,scale,0,0);
-   c.fillStyle='#ffffff'; c.fillRect(0,0,W,H);
-   // 헤더
-   c.fillStyle='#0f1b2d'; rr(c,0,0,W,118,0); c.fill(); c.fillRect(0,100,W,18);
-   c.fillStyle='#e60012'; rr(c,P,30,116,34,8); c.fill(); T(c,'HIMART',P+16,53,20,'#fff',800);
-   T(c,'개통실적',P,96,30,'#fff',900);
-   T(c,dlabel($('date').value)+' 마감',W-P,52,22,'#cbd5e1',800,'right');
-   var y=150;
-   // ① 인원 현황
-   T(c,'① 인원 현황 (근무표)',P,y,20,'#2563eb',800); y+=14;
-   c.fillStyle='#f3f6fb'; rr(c,P,y,W-P*2,54,12); c.fill();
-   var pts=[['총원',$('p_total').value],['출근',$('p_work').value],['휴무',$('p_off').value],['대무',$('p_sub').value]];
-   var cw=(W-P*2)/4;
-   pts.forEach(function(p,i){ var cx=P+cw*i+cw/2; T(c,p[0],cx,y+22,15,'#6b7280',700,'center'); T(c,p[1],cx,y+46,24,'#111827',900,'center'); });
-   y+=54+34;
-   // ② 개통실적
-   var total=CH.reduce(function(s,c2){return s+cTot(c2[0]);},0);
-   T(c,'② 개통실적',P,y,20,'#2563eb',800); T(c,'총 '+total+'건',W-P,y,22,'#111827',900,'right'); y+=16;
-   CH.forEach(function(cc){ var k=cc[0],o=inputs[k],tt=cTot(k);
-     c.fillStyle=cc[1]; c.beginPath(); c.arc(P+8,y+13,7,0,7); c.fill();
-     T(c,k,P+26,y+19,18,'#111827',800);
-     T(c,tt+'건',P+120,y+19,18,'#111827',800);
-     var det='신규'+num(o.n.value)+'·번이'+num(o.b.value)+'·기변'+num(o.g.value)+(num(o.x.value)?'·기타'+num(o.x.value):'');
-     T(c,det,P+185,y+19,14,'#6b7280',600);
-     y+=36; });
-   T(c,'월 누적 '+num($('cum').value)+'건',W-P,y+6,16,'#2563eb',800,'right'); y+=34;
-   // ③ 데일리 브리핑
-   T(c,'③ 데일리 브리핑',P,y,20,'#2563eb',800); y+=20;
-   bItems.forEach(function(it,idx){ T(c,(idx+1)+'. '+it[0],P,y+14,15,'#374151',800); y+=24;
-     bLines[idx].forEach(function(ln){ T(c,ln,P+14,y+14,18,'#111827',400); y+=27; }); y+=6; });
-   // footer
-   T(c,'SF오프라인 개통센터 · 생성 '+today(),W/2,H-18,13,'#9ca3af',600,'center');
+   var total=CH.reduce(function(s,c){return s+cTot(c[0]);},0);
+   var h='';
+   h+='<div class="hd"><span class="hm">HIMART</span><b>개통실적</b><span class="dt">'+dlabel($('date').value)+' 마감</span></div>';
+   // ① 인원
+   h+='<div class="sec"><div class="st">① 인원 현황 <span style="font-size:11px;color:#9ca3af;font-weight:600">근무표</span></div>';
+   h+='<div class="stat"><div><b style="color:#16a34a">'+STAFF.work+'</b><small>근무</small></div><div><b style="color:#dc2626">'+STAFF.off+'</b><small>휴무</small></div><div><b>'+STAFF.mgrWork+'</b><small>관리자 근무</small></div><div><b>'+STAFF.mgr+'</b><small>관리자</small></div></div>';
+   h+='<div class="nets">'+STAFF.nets.map(function(n){var tot=n[2]+n[3];return '<div class="nb" style="background:'+n[1]+'"><div class="nn">'+n[0]+'</div><div class="nr"><span>총 '+tot+'</span><span class="w">근무 '+n[2]+'</span><span class="o">휴무 '+n[3]+'</span></div></div>';}).join('')+'</div>';
+   h+='<div class="mgr">관리자 휴무: <b>'+STAFF.mgrOff+'</b> · 대무: '+STAFF.mgrSub+'</div></div>';
+   // ② 실적
+   h+='<div class="sec"><div class="st">② 개통실적 <span class="tot">총 '+total+'건</span></div>';
+   CH.forEach(function(c){ var k=c[0],o=inputs[k],tt=cTot(k); var cu=(CUMD[k]||0)+tt;
+     var de='신규'+num(o.n.value)+'·번이'+num(o.b.value)+'·기변'+num(o.g.value)+(num(o.x.value)?'·기타'+num(o.x.value):'');
+     h+='<div class="crow"><span class="dot" style="background:'+c[1]+'"></span><span class="nm">'+k+'</span><span class="vv">'+tt+'건</span><span class="cu">누적 '+cu+'</span><span class="de">'+de+'</span></div>'; });
+   h+='<div class="cumline">월 누적 '+num($('cum').value)+'건</div></div>';
+   // ③ 브리핑
+   h+='<div class="sec"><div class="st">③ 데일리 브리핑</div>';
+   [['1. 특이사항',$('b1').value],['2. 전산 이슈',$('b2').value],['3. 기타 이슈',$('b3').value]].forEach(function(b){ h+='<div class="br"><span class="l">'+b[0]+':</span> <span class="t">'+(b[1]||'-').replace(/</g,'&lt;')+'</span></div>'; });
+   h+='</div>';
+   h+='<div class="ft">SF오프라인 개통센터 · '+today()+'</div>';
+   $('card').innerHTML=h;
  }
- $('copy').onclick=function(){ var cv=$('cv');
-   if(!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write)){ alert('이 브라우저는 자동 복사가 안 됩니다. 미리보기 이미지를 길게 눌러 복사하세요.'); return; }
-   cv.toBlob(function(b){ navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(function(){ alert('이미지 복사됨 — 카톡에 붙여넣으세요'); },function(){ alert('복사 실패 — 이미지를 길게 눌러 복사하세요'); }); },'image/png'); };
+ function makeCanvas(){ return html2canvas($('card'),{scale:2,backgroundColor:'#ffffff',useCORS:true}); }
+ $('copy').onclick=function(){
+   makeCanvas().then(function(canvas){
+     if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){
+       canvas.toBlob(function(b){ navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(function(){ alert('이미지 복사됨 — 카톡에 붙여넣으세요'); },function(){ alert('자동 복사 실패 — "이미지 저장"으로 받아 올려주세요'); }); },'image/png'); }
+     else { alert('이 브라우저는 자동 복사가 안 됩니다 — "이미지 저장"을 눌러주세요'); }
+   }).catch(function(){ alert('이미지 생성 실패 — 다시 시도해주세요'); });
+ };
+ $('dl').onclick=function(e){ e.preventDefault(); makeCanvas().then(function(canvas){ var a=document.createElement('a'); a.download='개통실적_'+$('date').value+'.png'; a.href=canvas.toDataURL('image/png'); a.click(); }); };
  draw();
 </script>
 </body></html>
