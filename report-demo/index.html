@@ -24,6 +24,8 @@
  .date input{font:inherit;padding:8px;border:1px solid #cfd4dc;border-radius:8px}
  .copy{width:100%;font:inherit;font-weight:900;font-size:16px;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:15px;margin-top:10px;cursor:pointer}
  .dl{display:block;text-align:center;margin-top:8px;color:var(--accent);font-size:13px}
+ .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(18px);background:#111827;color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+ .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
  /* ── 복사되는 카드 ── */
  #card{width:680px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e5e8ee;font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif}
@@ -86,6 +88,7 @@
   <a class="dl" id="dl" href="#">복사가 안 되면 → 이미지 저장</a>
  </div>
 </div>
+<div class="toast" id="toast"></div>
 <script>
  var $=function(i){return document.getElementById(i);};
  var CH=[['SKT','#2563eb'],['KT','#ef4444'],['LGU+','#db2777'],['유선','#8b5cf6']];
@@ -134,15 +137,20 @@
    h+='<div class="ft">SF오프라인 개통센터 · '+today()+'</div>';
    $('card').innerHTML=h;
  }
- function makeCanvas(){ return html2canvas($('card'),{scale:2,backgroundColor:'#ffffff',useCORS:true}); }
+ function toast(m){ var t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(function(){ t.classList.remove('show'); },2200); }
+ function makeCanvas(){ if(!window.html2canvas) return Promise.reject(new Error('no engine')); return html2canvas($('card'),{scale:2,backgroundColor:'#ffffff',useCORS:true}); }
+ function doDownload(){ makeCanvas().then(function(canvas){ var a=document.createElement('a'); a.download='개통실적_'+$('date').value+'.png'; a.href=canvas.toDataURL('image/png'); a.click(); toast('이미지로 저장했어요 — 카톡에 첨부하세요'); }).catch(function(){ toast('이미지 엔진 로딩 중 — 잠시 후 다시'); }); }
  $('copy').onclick=function(){
-   makeCanvas().then(function(canvas){
-     if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){
-       canvas.toBlob(function(b){ navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(function(){ alert('이미지 복사됨 — 카톡에 붙여넣으세요'); },function(){ alert('자동 복사 실패 — "이미지 저장"으로 받아 올려주세요'); }); },'image/png'); }
-     else { alert('이 브라우저는 자동 복사가 안 됩니다 — "이미지 저장"을 눌러주세요'); }
-   }).catch(function(){ alert('이미지 생성 실패 — 다시 시도해주세요'); });
+   if(!window.html2canvas){ toast('이미지 엔진 로딩 중 — 잠시 후 다시'); return; }
+   // Safari/Chrome 공통: 클릭 제스처 안에서 동기적으로 write 호출(값은 Promise)
+   if(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
+     try{
+       var item=new ClipboardItem({'image/png': makeCanvas().then(function(cv){ return new Promise(function(res){ cv.toBlob(res,'image/png'); }); }) });
+       navigator.clipboard.write([item]).then(function(){ toast('✓ 이미지 복사됨 — 카톡에 붙여넣으세요'); }, function(){ doDownload(); });
+     }catch(e){ doDownload(); }
+   } else { doDownload(); }
  };
- $('dl').onclick=function(e){ e.preventDefault(); makeCanvas().then(function(canvas){ var a=document.createElement('a'); a.download='개통실적_'+$('date').value+'.png'; a.href=canvas.toDataURL('image/png'); a.click(); }); };
+ $('dl').onclick=function(e){ e.preventDefault(); doDownload(); };
  draw();
 </script>
 </body></html>
