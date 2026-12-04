@@ -1,0 +1,169 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>업무 내역 작성 양식</title>
+<style>
+ *{box-sizing:border-box}
+ body{margin:0;background:#eef1f6;color:#1f2937;font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;font-size:15px}
+ .wrap{max-width:900px;margin:0 auto;padding:16px 14px 60px}
+ h1{font-size:20px;margin:6px 0 2px}
+ .sub{color:#6b7280;font-size:13px;margin:0 0 14px;line-height:1.6}
+ .who{background:#fff;border:1px solid #e3e8ef;border-radius:12px;padding:12px;margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap}
+ .who label{font-size:12px;color:#6b7280;font-weight:700;display:block;margin-bottom:4px}
+ .who input{border:1px solid #d1d7e0;border-radius:9px;padding:9px 10px;font:inherit;font-size:14px}
+ .who .f{flex:1;min-width:140px}
+ .tip{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#9a3412;line-height:1.7;margin-bottom:14px}
+ .tip b{color:#7c2d12}
+ .card{background:#fff;border:1px solid #e3e8ef;border-radius:13px;padding:13px;margin-bottom:12px;position:relative}
+ .card .no{position:absolute;top:10px;right:12px;color:#9ca3af;font-size:12px;font-weight:800}
+ .fl{display:block;font-size:11.5px;color:#6b7280;font-weight:700;margin:9px 0 4px}
+ .fl .req{color:#dc2626}
+ .card input,.card select,.card textarea{width:100%;border:1px solid #d1d7e0;border-radius:9px;padding:9px 10px;font:inherit;font-size:14px;background:#fcfdff}
+ .card textarea{min-height:52px;resize:vertical;line-height:1.55}
+ .r2{display:flex;gap:8px}.r2>div{flex:1}
+ .peak{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:7px}
+ .pkcell{display:flex;align-items:center;gap:7px}
+ .pkcell .pkd{flex:0 0 26px;text-align:center;font-weight:800;font-size:13px;color:#374151;background:#eef2f7;border-radius:7px;padding:7px 0}
+ .pkcell input{flex:1}
+ .rm{margin-top:10px;font:inherit;font-size:12px;font-weight:700;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:6px 11px;cursor:pointer}
+ .addrow{width:100%;font:inherit;font-weight:800;font-size:14px;color:#1d4ed8;background:#eff6ff;border:1px dashed #93c5fd;border-radius:11px;padding:12px;cursor:pointer;margin-bottom:16px}
+ .bar{position:sticky;bottom:0;background:#eef1f6;padding:12px 0 2px;display:flex;gap:9px;flex-wrap:wrap;border-top:1px solid #d9dee8}
+ .bar button{flex:1;min-width:130px;font:inherit;font-weight:800;font-size:14px;border:none;border-radius:11px;padding:12px;cursor:pointer}
+ .save{background:#16a34a;color:#fff}.print{background:#2563eb;color:#fff}.clear{background:#e5e7eb;color:#374151;flex:0 0 auto;min-width:90px}
+ .done{font-size:12px;color:#16a34a;font-weight:700;text-align:center;margin-top:8px;min-height:16px}
+ @media print{ body{background:#fff} .tip,.addrow,.bar,.rm,.done{display:none!important} .card,.who{border-color:#bbb;break-inside:avoid} }
+</style></head><body><div class="wrap">
+<h1>🗒 업무 내역 작성 양식</h1>
+<p class="sub">본인이 실제로 하는 업무를 <b>항목별로</b>, 그리고 <b>왜 하는지(목적)</b>까지 적어주세요. 다 쓰면 아래 <b>[내용 복사]</b>를 눌러 <b>카톡·메일·문자</b>에 붙여넣어 담당자에게 보내주시면 됩니다. (업로드·공개 없이 받는 분에게만 전달)</p>
+
+<div class="who">
+ <div class="f"><label>작성자(담당)</label><input id="who" placeholder="이름 · 직책 입력"></div>
+ <div style="flex:0 0 150px"><label>작성일</label><input id="date" type="date"></div>
+</div>
+
+<div class="card" style="background:#f8fbff;border-color:#cfe0fb">
+ <label class="fl">🏢 운영 방식 — 아래 기본 운영 내용을 먼저 적어주세요</label>
+ <label class="fl">일요일 근무 시간</label><input id="g_sun_time" placeholder="예) 10:00 ~ 17:00">
+ <label class="fl">일요일 업무 내용 (일요일엔 어떤 업무를 어떻게 처리하는지)</label><textarea id="g_sun_work" placeholder="예) 일요일 접수분은 당일 처리 / 미처리분은 월요일 이월 → 누가·어떻게"></textarea>
+ <div class="r2">
+  <div><label class="fl">점심시간 운영 방식</label><select id="g_lunch"><option>로테이션 (교대로 식사, 업무 공백 없음)</option><option>점심시간 홀드 후 재진행 (전체 쉬고 이후 처리)</option><option>기타</option></select></div>
+  <div><label class="fl">점심 운영 상세</label><input id="g_lunch_detail" placeholder="예) 12~13시 2개조 교대 / 또는 12~13시 일괄 홀드"></div>
+ </div>
+ <label class="fl">📈 요일별 피크 시간대 (가장 바쁜 시간 — 관찰 기준으로)</label>
+ <div id="peakGrid" class="peak"></div>
+</div>
+
+<div class="tip">
+ ✍️ <b>이렇게 적어주세요</b><br>
+ · "접수 확인"처럼 뭉뚱그리지 말고, <b>어떤 걸 어떤 순서로</b> 하는지 한 단계씩.<br>
+ · <b>목적(왜)</b>은 꼭 — 예) <i>반려건 재처리 → 당일 미처리 시 익일 이월되어 고객 불만·실적 누락이 생기므로.</i><br>
+ · 눈에 안 띄지만 꼭 하는 일(수기 대사·재고 확인·공지 전달 등)도 빠뜨리지 마세요.
+</div>
+
+<div id="rows"></div>
+<button class="addrow" id="add">＋ 업무 항목 추가</button>
+
+<div class="bar">
+ <button class="save" id="copy" style="flex:1">📋 내용 복사</button>
+ <button class="print" id="mail" style="flex:0 0 auto;min-width:78px;background:#0ea5e9">📧 메일</button>
+ <button class="print" id="pdf" style="flex:0 0 auto;min-width:72px">🖨 PDF</button>
+ <button class="clear" id="clr">비우기</button>
+</div>
+<div class="done" id="done"></div>
+<div id="outbox" style="display:none;margin-top:10px">
+ <div style="font-size:12px;color:#374151;font-weight:700;margin-bottom:6px">아래 내용을 <b>길게 눌러 전체 복사</b> → 카톡·메일·문자로 담당자에게 보내주세요.</div>
+ <textarea id="out" readonly style="width:100%;min-height:220px;border:1px solid #cfe0fb;border-radius:10px;padding:10px;font:inherit;font-size:13px;line-height:1.5;background:#f8fbff;color:#1f2937"></textarea>
+</div>
+</div>
+
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i);};
+ var CYCLES=['매일','주간','월간','수시'];
+ var KEY='duty_form_v1';
+ var rows=$('rows');
+ function rowHTML(d){ d=d||{};
+  return '<div class="card">'
+   +'<span class="no"></span>'
+   +'<label class="fl">업무 항목 <span class="req">*</span></label><input class="c_item" placeholder="예) 반려건 재처리" value="'+esc(d.item)+'">'
+   +'<label class="fl">상세 내용 (무엇을·어떻게)</label><textarea class="c_detail" placeholder="어떤 걸 어떤 순서로 하는지">'+esc(d.detail)+'</textarea>'
+   +'<label class="fl">목적·이유 (왜 하는지) <span class="req">*</span></label><textarea class="c_why" placeholder="이 업무를 왜 하는지">'+esc(d.why)+'</textarea>'
+   +'<div class="r2">'
+     +'<div><label class="fl">주기</label><select class="c_cycle">'+CYCLES.map(function(c){return '<option'+(d.cycle===c?' selected':'')+'>'+c+'</option>';}).join('')+'</select></div>'
+     +'<div><label class="fl">하루 소요시간(분)</label><input class="c_mins" inputmode="numeric" placeholder="예) 30" value="'+esc(d.mins)+'"></div>'
+   +'</div>'
+   +'<label class="fl">비고 (애로·개선 필요)</label><input class="c_note" placeholder="겹치거나 불편한 점" value="'+esc(d.note)+'">'
+   +'<button class="rm">이 항목 삭제</button>'
+  +'</div>';
+ }
+ function esc(s){ return (''+(s==null?'':s)).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+ function renumber(){ var cs=rows.querySelectorAll('.card'); for(var i=0;i<cs.length;i++)cs[i].querySelector('.no').textContent='#'+(i+1); }
+ function addRow(d){ var w=document.createElement('div'); w.innerHTML=rowHTML(d); var card=w.firstChild; rows.appendChild(card);
+   card.querySelector('.rm').onclick=function(){ card.remove(); renumber(); save(); };
+   Array.prototype.forEach.call(card.querySelectorAll('input,textarea,select'),function(el){ el.addEventListener('input',save); });
+   renumber(); }
+ function collect(){ var out=[]; Array.prototype.forEach.call(rows.querySelectorAll('.card'),function(c){
+   out.push({ item:c.querySelector('.c_item').value, detail:c.querySelector('.c_detail').value, why:c.querySelector('.c_why').value,
+     cycle:c.querySelector('.c_cycle').value, mins:c.querySelector('.c_mins').value, note:c.querySelector('.c_note').value }); });
+   return out; }
+ var OPF=['g_sun_time','g_sun_work','g_lunch','g_lunch_detail'];
+ var DAYS=['월','화','수','목','금','토','일'];
+ function opGet(){ var o={}; OPF.forEach(function(id){ o[id]=$(id).value; }); return o; }
+ function peakGet(){ var o={}; DAYS.forEach(function(_,i){ var el=$('pk_'+i); if(el)o['pk_'+i]=el.value; }); return o; }
+ function buildPeak(v){ v=v||{};
+   $('peakGrid').innerHTML=DAYS.map(function(d,i){ return '<div class="pkcell"><span class="pkd">'+d+'</span><input id="pk_'+i+'" placeholder="예) 11~13시, 17~19시" value="'+esc(v['pk_'+i])+'"></div>'; }).join('');
+   DAYS.forEach(function(_,i){ $('pk_'+i).addEventListener('input',save); }); }
+ function save(){ try{ localStorage.setItem(KEY,JSON.stringify({who:$('who').value,date:$('date').value,op:opGet(),peak:peakGet(),rows:collect()})); }catch(e){} }
+ function restore(){ var d; try{ d=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+   if(d){ $('who').value=d.who||''; $('date').value=d.date||today(); if(d.op)OPF.forEach(function(id){ if(d.op[id]!=null)$(id).value=d.op[id]; }); buildPeak(d.peak); (d.rows&&d.rows.length?d.rows:[{}]).forEach(addRow); }
+   else { $('date').value=today(); buildPeak({}); addRow({}); addRow({}); } }
+ function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+
+ $('who').addEventListener('input',save); $('date').addEventListener('input',save);
+ OPF.forEach(function(id){ $(id).addEventListener('input',save); $(id).addEventListener('change',save); });
+ $('add').onclick=function(){ addRow({}); save(); };
+ $('clr').onclick=function(){ if(confirm('작성한 내용을 모두 지울까요?')){ localStorage.removeItem(KEY); rows.innerHTML=''; $('who').value=''; $('date').value=today(); addRow({}); } };
+
+ function csvCell(s){ s=(''+(s==null?'':s)).replace(/"/g,'""'); return '"'+s+'"'; }
+ var TO='kksnan63@stagefive.com';
+ function val(id){ return ($(id)?$(id).value:'').trim(); }
+ function buildText(){
+  var L=['■ 운영 방식',
+    '- 일요일 근무시간: '+val('g_sun_time'),
+    '- 일요일 업무: '+val('g_sun_work'),
+    '- 점심시간 운영: '+val('g_lunch')+(val('g_lunch_detail')?(' / '+val('g_lunch_detail')):''),
+    '','■ 요일별 피크 시간대'];
+  DAYS.forEach(function(d,i){ L.push('- '+d+': '+val('pk_'+i)); });
+  L.push('','■ 업무 항목');
+  collect().filter(function(r){return (r.item||'').trim();}).forEach(function(r,i){
+    L.push((i+1)+') '+r.item);
+    if(r.detail)L.push('   상세: '+r.detail);
+    L.push('   목적(왜): '+(r.why||''));
+    L.push('   주기/시간: '+(r.cycle||'')+(r.mins?(' · '+r.mins+'분'):''));
+    if(r.note)L.push('   비고: '+r.note);
+  });
+  return L.join('\n');
+ }
+ function fullBody(who){ return '작성자: '+who+'\n작성일: '+($('date').value||today())+'\n\n'+buildText(); }
+ function precheck(){ var who=val('who'); if(!who){ alert('작성자(담당)를 먼저 입력하세요.'); $('who').focus(); return null; }
+   if(!collect().some(function(r){return (r.item||'').trim();})){ alert('업무 항목을 1개 이상 작성하세요.'); return null; } save(); return who; }
+ function showBox(body){ var ta=$('out'); ta.value=body; $('outbox').style.display='block';
+   $('outbox').scrollIntoView({behavior:'smooth',block:'center'}); try{ ta.focus(); ta.select(); ta.setSelectionRange(0,body.length); }catch(e){} }
+ $('copy').onclick=function(){
+  var who=precheck(); if(!who)return; var body=fullBody(who);
+  var ok=function(){ $('done').textContent='✔ 복사됐습니다 — 카톡·메일·문자에 붙여넣어 보내주세요.'; showBox(body); alert('✅ 복사됐습니다!\n카톡·메일·문자 창에 붙여넣어 담당자에게 보내주세요.'); };
+  var ng=function(){ $('done').textContent='아래 박스를 길게 눌러 복사해 보내주세요.'; showBox(body); alert('아래에 내용 박스가 떴습니다.\n박스를 길게 눌러 전체 선택 → 복사 → 카톡·메일에 붙여넣어 보내주세요.'); };
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(body).then(ok,ng); }
+  else { try{ showBox(body); document.execCommand('copy'); ok(); }catch(e){ ng(); } }
+ };
+ $('mail').onclick=function(){
+  var who=precheck(); if(!who)return;
+  var subj='[업무내역] '+who+' '+($('date').value||today());
+  location.href='mailto:'+TO+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(fullBody(who));
+  $('done').textContent='✉ 메일 앱이 열리면 전송을 눌러주세요. (안 열리면 [내용 복사]를 쓰세요)';
+ };
+ $('pdf').onclick=function(){ var who=$('who').value.trim(); if(!who){ alert('작성자(담당)를 먼저 입력하세요.'); $('who').focus(); return; } save(); window.print(); };
+
+ restore();
+})();
+</script>
+</body></html>
