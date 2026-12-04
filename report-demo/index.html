@@ -55,6 +55,14 @@
  #card .crow .vv{font-weight:900}
  #card .crow .cu{color:#6b7280;font-weight:700;font-size:13px}
  #card .crow .de{margin-left:auto;color:#6b7280;font-size:12.5px;font-weight:600}
+ #card .leg{display:flex;gap:14px;font-size:12px;font-weight:700;color:#374151;margin-bottom:9px}
+ #card .leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+ #card .brow{display:flex;align-items:center;gap:8px;padding:5px 0}
+ #card .brow .nm{font-weight:800;width:48px;font-size:14px}
+ #card .brow .bar{flex:1;height:22px;background:#f1f3f7;border-radius:6px;overflow:hidden;display:flex}
+ #card .brow .bar i{height:100%}
+ #card .brow .vv{font-weight:900;width:50px;text-align:right}
+ #card .brow .cu{color:#6b7280;font-weight:700;font-size:12px;width:60px;text-align:right}
  #card .cumline{text-align:right;color:#1d4ed8;font-weight:800;font-size:14px;margin-top:6px}
  #card .br{font-size:14px;margin:7px 0}
  #card .br .l{font-weight:800;color:#374151}
@@ -127,22 +135,31 @@
    var total=CH.reduce(function(s,c){return s+cTot(c[0]);},0);
    var h='';
    h+='<div class="hd"><span class="hm">HIMART</span><b>개통실적</b><span class="dt">'+dlabel($('date').value)+(mode==='15'?' 15시 중간':' 마감')+'</span></div>';
-   // ① 인원
-   h+='<div class="sec"><div class="st">① 인원 현황 <span style="font-size:11px;color:#9ca3af;font-weight:600">근무표</span></div>';
-   h+='<div class="stat"><div><b style="color:#16a34a">'+STAFF.work+'</b><small>근무</small></div><div><b style="color:#dc2626">'+STAFF.off+'</b><small>휴무</small></div><div><b>'+STAFF.mgrWork+'</b><small>관리자 근무</small></div></div>';
-   h+='<div class="nets">'+STAFF.nets.map(function(n){var tot=n[2]+n[3];return '<div class="nb" style="background:'+n[1]+'"><div class="nn">'+n[0]+'</div><div class="nr"><span>총 '+tot+'</span><span class="w">근무 '+n[2]+'</span><span class="o">휴무 '+n[3]+'</span></div></div>';}).join('')+'</div>';
-   h+='<div class="mgr">관리자 휴무: <b>'+STAFF.mgrOff+'</b> · 대무: '+STAFF.mgrSub+'</div></div>';
-   // ② 실적
-   h+='<div class="sec"><div class="st">② 개통실적 '+(mode==='15'?'<span style="font-size:12px;color:#9ca3af;font-weight:700">(15시 중간)</span>':'')+'<span class="tot">총 '+total+'건</span></div>';
-   CH.forEach(function(c){ var k=c[0],o=inputs[k],tt=cTot(k); var cu=(CUMD[k]||0)+tt;
-     var de='신규'+num(o.n.value)+'·번이'+num(o.b.value)+'·기변'+num(o.g.value)+(num(o.x.value)?'·기타'+num(o.x.value):'');
-     h+='<div class="crow"><span class="dot" style="background:'+c[1]+'"></span><span class="nm">'+k+'</span><span class="vv">'+tt+'건</span>'+(mode==='end'?'<span class="cu">누적 '+cu+'</span>':'')+'<span class="de">'+de+'</span></div>'; });
+   var secNo=1;
+   // ① 인원 (마감에서만)
+   if(mode==='end'){
+     h+='<div class="sec"><div class="st">① 인원 현황 <span style="font-size:11px;color:#9ca3af;font-weight:600">근무표</span></div>';
+     h+='<div class="stat"><div><b style="color:#16a34a">'+STAFF.work+'</b><small>근무</small></div><div><b style="color:#dc2626">'+STAFF.off+'</b><small>휴무</small></div><div><b>'+STAFF.mgrWork+'</b><small>관리자 근무</small></div></div>';
+     h+='<div class="nets">'+STAFF.nets.map(function(n){var tot=n[2]+n[3];return '<div class="nb" style="background:'+n[1]+'"><div class="nn">'+n[0]+'</div><div class="nr"><span>총 '+tot+'</span><span class="w">근무 '+n[2]+'</span><span class="o">휴무 '+n[3]+'</span></div></div>';}).join('')+'</div>';
+     h+='<div class="mgr">관리자 휴무: <b>'+STAFF.mgrOff+'</b> · 대무: '+STAFF.mgrSub+'</div></div>';
+     secNo=2;
+   }
+   // 개통실적 — 유형별 색상 스택 막대
+   var tots=CH.map(function(c){return cTot(c[0]);}); var mx=Math.max.apply(null,tots.concat([1]));
+   h+='<div class="sec"><div class="st">'+(mode==='15'?'개통실적 15시 중간':secNo+'. 개통실적')+'<span class="tot">총 '+total+'건</span></div>';
+   h+='<div class="leg"><span><i style="background:#ef4444"></i>신규</span><span><i style="background:#2563eb"></i>번이</span><span><i style="background:#16a34a"></i>기변</span><span><i style="background:#9ca3af"></i>수량만</span></div>';
+   CH.forEach(function(c){ var k=c[0],o=inputs[k],tt=cTot(k),cu=(CUMD[k]||0)+tt;
+     var segs=[[num(o.n.value),'#ef4444'],[num(o.b.value),'#2563eb'],[num(o.g.value),'#16a34a'],[num(o.x.value),'#9ca3af']];
+     var bar=segs.map(function(s){ return s[0]>0?'<i style="width:'+(s[0]/mx*100).toFixed(2)+'%;background:'+s[1]+'"></i>':''; }).join('');
+     h+='<div class="brow"><span class="nm" style="color:'+c[1]+'">'+k+'</span><div class="bar">'+bar+'</div><span class="vv">'+tt+'건</span>'+(mode==='end'?'<span class="cu">누적 '+cu+'</span>':'')+'</div>'; });
    if(mode==='end') h+='<div class="cumline">월 누적 '+num($('cum').value)+'건</div>';
    h+='</div>';
-   // ③ 브리핑
-   h+='<div class="sec"><div class="st">③ 데일리 브리핑</div>';
-   [['1. 특이사항',$('b1').value],['2. 전산 이슈',$('b2').value],['3. 기타 이슈',$('b3').value]].forEach(function(b){ h+='<div class="br"><span class="l">'+b[0]+':</span> <span class="t">'+(b[1]||'-').replace(/</g,'&lt;')+'</span></div>'; });
-   h+='</div>';
+   // 데일리 브리핑 (마감에서만)
+   if(mode==='end'){
+     h+='<div class="sec"><div class="st">3. 데일리 브리핑</div>';
+     [['1. 특이사항',$('b1').value],['2. 전산 이슈',$('b2').value],['3. 기타 이슈',$('b3').value]].forEach(function(b){ h+='<div class="br"><span class="l">'+b[0]+':</span> <span class="t">'+(b[1]||'-').replace(/</g,'&lt;')+'</span></div>'; });
+     h+='</div>';
+   }
    h+='<div class="ft">SF오프라인 개통센터 · '+today()+'</div>';
    $('card').innerHTML=h;
  }
