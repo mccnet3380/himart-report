@@ -34,7 +34,7 @@
  #card .sec{padding:14px 20px;border-bottom:1px solid #eef1f5}
  #card .st{font-size:15px;font-weight:900;color:#1d4ed8;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
  #card .st .tot{color:#111827;font-size:16px}
- #card .stat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:9px}
+ #card .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:9px}
  #card .stat div{background:#f3f6fb;border-radius:10px;padding:9px 4px;text-align:center}
  #card .stat b{display:block;font-size:20px;font-weight:900}
  #card .stat small{font-size:11px;color:#6b7280;font-weight:700}
@@ -118,7 +118,7 @@
    h+='<div class="hd"><span class="hm">HIMART</span><b>개통실적</b><span class="dt">'+dlabel($('date').value)+' 마감</span></div>';
    // ① 인원
    h+='<div class="sec"><div class="st">① 인원 현황 <span style="font-size:11px;color:#9ca3af;font-weight:600">근무표</span></div>';
-   h+='<div class="stat"><div><b style="color:#16a34a">'+STAFF.work+'</b><small>근무</small></div><div><b style="color:#dc2626">'+STAFF.off+'</b><small>휴무</small></div><div><b>'+STAFF.mgrWork+'</b><small>관리자 근무</small></div><div><b>'+STAFF.mgr+'</b><small>관리자</small></div></div>';
+   h+='<div class="stat"><div><b style="color:#16a34a">'+STAFF.work+'</b><small>근무</small></div><div><b style="color:#dc2626">'+STAFF.off+'</b><small>휴무</small></div><div><b>'+STAFF.mgrWork+'</b><small>관리자 근무</small></div></div>';
    h+='<div class="nets">'+STAFF.nets.map(function(n){var tot=n[2]+n[3];return '<div class="nb" style="background:'+n[1]+'"><div class="nn">'+n[0]+'</div><div class="nr"><span>총 '+tot+'</span><span class="w">근무 '+n[2]+'</span><span class="o">휴무 '+n[3]+'</span></div></div>';}).join('')+'</div>';
    h+='<div class="mgr">관리자 휴무: <b>'+STAFF.mgrOff+'</b> · 대무: '+STAFF.mgrSub+'</div></div>';
    // ② 실적
