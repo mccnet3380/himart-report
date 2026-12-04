@@ -354,12 +354,13 @@
   // ── 레이아웃 ──
   var R=165;
   function leaves(n){ if(!n.children||!n.children.length||n.collapsed)return 1; var s=0;n.children.forEach(function(c){s+=leaves(c);});return s; }
-  function layout(n,depth,a0,a1){ n._d=depth; n._a=(a0+a1)/2;
-    if(depth===0){n._x=0;n._y=0;}else{n._x=Math.cos(n._a)*R*depth;n._y=Math.sin(n._a)*R*depth;}
+  function layout(n,depth,a0,a1,px,py){ n._d=depth; n._a=(a0+a1)/2;
+    px=px||0; py=py||0;
+    if(depth===0){n._x=0;n._y=0;}else{n._x=px+Math.cos(n._a)*R;n._y=py+Math.sin(n._a)*R;} // 부모 위치 기준 R만큼 → 하위가 부모 가까이에 연결
     if(typeof n.fx==='number' && typeof n.fy==='number'){ n._x=n.fx; n._y=n.fy; }
     if(!n.children||!n.children.length||n.collapsed)return;
     var tot=0;n.children.forEach(function(c){tot+=leaves(c);});var cur=a0;
-    n.children.forEach(function(c){var sp=(a1-a0)*leaves(c)/tot;layout(c,depth+1,cur,cur+sp);cur+=sp;});
+    n.children.forEach(function(c){var sp=(a1-a0)*leaves(c)/tot;layout(c,depth+1,cur,cur+sp,n._x,n._y);cur+=sp;});
   }
   function walk(n,f,p){ f(n,p); if(n.children&&!n.collapsed)n.children.forEach(function(c){walk(c,f,n);}); }
   function findParent(id,n,par){ if(n.id===id)return{node:n,parent:par}; if(n.children){for(var i=0;i<n.children.length;i++){var r=findParent(id,n.children[i],n);if(r)return r;}}return null; }
