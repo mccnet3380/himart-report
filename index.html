@@ -84,7 +84,7 @@
  <div class="modebar"><button id="m15">🕒 15시 중간</button><button id="mend" class="on">🔚 마감</button></div>
 
  <div class="box" id="pbox">
-  <h2>👥 인원 현황 <span style="font-weight:500;color:#9ca3af;font-size:11px">(근무표 보고 입력)</span></h2>
+  <h2>👥 인원 현황 <span id="pnote" style="font-weight:500;color:#9ca3af;font-size:11px">(근무표 자동)</span></h2>
   <div class="g3">
    <div class="pcell"><label>근무</label><input id="p_work" inputmode="numeric"></div>
    <div class="pcell"><label>휴무</label><input id="p_off" inputmode="numeric"></div>
@@ -147,6 +147,30 @@
  NET.forEach(function(n){ $('nw_'+n[0]).addEventListener('input',onInput); $('no_'+n[0]).addEventListener('input',onInput); });
 
  function cTot(k){ var o=inputs[k]; return num(o.n.value)+num(o.b.value)+num(o.g.value)+num(o.x.value); }
+ // ── 근무표 자동(이름 제외, 같은 사이트 schedule에서 읽음) ──
+ var RHC=null;
+ function buildRHC(data){ var ppl=(data&&data.people)||[]; var map={};
+   function isW(v){return !!v&&v.charAt(0)==='A';} function isO(v){return !!v&&v.slice(0,3)==='OFF';}
+   var alld=(data&&(data.alldates||data.dates))||[];
+   alld.forEach(function(dt){ var w=0,o=0,mw=0,nets={KT:{w:0,o:0},SKT:{w:0,o:0},LG:{w:0,o:0}};
+     ppl.forEach(function(p){ var v=(p.days||{})[dt]; var wk=isW(v),of=isO(v);
+       if(wk)w++; else if(of)o++;
+       if(p.net&&nets[p.net]){ if(wk)nets[p.net].w++; else if(of)nets[p.net].o++; }
+       if(p.mgr&&wk)mw++; });
+     if(w||o||mw) map[dt]={work:w,off:o,mgr:mw,nets:nets}; });
+   RHC=map; }
+ function loadRoster(cb){
+   fetch('schedule/index.html',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+     var m=t.match(/var DATA=(\{[\s\S]*?\});/); if(m){ try{ buildRHC(JSON.parse(m[1])); }catch(e){} } cb&&cb();
+   }).catch(function(){ cb&&cb(); }); }
+ function rosterReadonly(on){ ['p_work','p_off','p_mgr'].concat(NET.map(function(n){return 'nw_'+n[0];}),NET.map(function(n){return 'no_'+n[0];})).forEach(function(id){ var el=$(id); if(!el)return; el.readOnly=on; el.style.background=on?'#eef2f7':''; el.style.color=on?'#475569':''; }); }
+ function applyRoster(){ var note=$('pnote'); var hc=RHC&&RHC[D];
+   if(hc){ $('p_work').value=hc.work||''; $('p_off').value=hc.off||''; $('p_mgr').value=hc.mgr||'';
+     NET.forEach(function(n){ var nn=hc.nets[n[0]]||{w:0,o:0}; $('nw_'+n[0]).value=nn.w||''; $('no_'+n[0]).value=nn.o||''; });
+     var prev=A.hc[D]||{}; A.hc[D]={work:hc.work,off:hc.off,mgr:hc.mgr,mgroff:prev.mgroff||'',mgrsub:prev.mgrsub||'',nets:{KT:hc.nets.KT,SKT:hc.nets.SKT,LG:hc.nets.LG}};
+     rosterReadonly(true); if(note)note.textContent='(근무표 자동)';
+   } else { rosterReadonly(false); if(note)note.textContent='(근무표 없음 · 수동)'; } }
+
  function fillFrom(){ // A → 화면
    var dd=A.daysD[D]||{}, dv=A.days[D]||{};
    CH.forEach(function(c){ var k=c[0],o=inputs[k],bd=dd[k];
@@ -154,6 +178,7 @@
      else { o.n.value='';o.b.value='';o.g.value=''; o.x.value=(num(dv[k])||'')&&String(num(dv[k])); } });
    var hc=A.hc[D]||{}; $('p_work').value=hc.work||''; $('p_off').value=hc.off||''; $('p_mgr').value=hc.mgr||''; $('p_mgroff').value=hc.mgroff||''; $('p_mgrsub').value=hc.mgrsub||'';
    NET.forEach(function(n){ var nn=(hc.nets||{})[n[0]]||{}; $('nw_'+n[0]).value=nn.w||''; $('no_'+n[0]).value=nn.o||''; });
+   applyRoster();
    var br=A.brief[D]||{}; $('b1').value=br.s1||''; $('b2').value=br.s2||''; $('b3').value=br.s3||'';
    render();
  }
@@ -250,6 +275,7 @@
  setMode();
  fillFrom();
  $('sync').textContent='로컬';
+ loadRoster(function(){ fillFrom(); });
  ensureSession(function(){ pullServer(function(){ fillFrom(); $('sync').textContent='✔ 동기화됨'; }); });
 </script>
 </body></html>
