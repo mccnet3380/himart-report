@@ -29,7 +29,7 @@
   }
   function loadProfile(){
     var s=sess(); if(!s)return Promise.reject(new Error('no session'));
-    return afetch('/app_members?user_id=eq.'+s.uid+'&select=scope,role,approved,name').then(function(r){return r.json();})
+    return afetch('/app_members?user_id=eq.'+s.uid+'&select=scope,role,approved,name,channel').then(function(r){return r.json();})
       .then(function(j){ s.profile=(j&&j[0])?j[0]:null; setS(s); return s.profile; })
       .catch(function(){ return (sess()||{}).profile||null; });
   }
@@ -71,12 +71,16 @@
     var isHimartMgr=approved&&scope==='himart'&&(role==='manager'||role==='admin');
     var isWorker=approved&&scope==='himart'&&role==='worker';
     return {email:s.email,uid:s.uid,name:(p&&p.name)||s.email.split('@')[0],
-      scope:scope,role:role,approved:approved,
+      scope:scope,role:role,approved:approved,channel:(p?p.channel:null),
       isMCC:isMCC,isHimartMgr:isHimartMgr,isWorker:isWorker,
       isOwner:approved&&role==='owner',
       isAdmin:approved&&(role==='admin'||role==='owner'),
-      canInterview:isMCC||isHimartMgr};
+      canInterview:isMCC||isHimartMgr,
+      tallyMgr:isMCC||isHimartMgr||(approved&&role==='owner')};
   }
+  function setChannel(ch){ var s=sess(); if(!s)return Promise.reject(new Error('no session'));
+    return afetch('/app_members?user_id=eq.'+s.uid,{method:'PATCH',prefer:'return=minimal',body:JSON.stringify({channel:ch})})
+      .then(function(r){ if(r.ok){ if(s.profile) s.profile.channel=ch; setS(s); } return r.ok; }); }
   function refreshProfile(){ return loadProfile().then(function(){ return me(); }); }
 
   function logout(){ clr(); }
@@ -149,5 +153,5 @@
     afetch:afetch,gate:requireApproved,requireMCC:requireMCC,requireInterview:requireInterview,requireAdmin:requireAdmin,
     toLogin:toLogin,refresh:refresh,bar:bar,esc:esc,
     listMembers:listMembers,setMember:setMember,delMember:delMember,
-    log:logEvent,listLogs:listLogs,delLog:delLog,URL:URL,KEY:KEY};
+    log:logEvent,listLogs:listLogs,delLog:delLog,setChannel:setChannel,URL:URL,KEY:KEY};
 })();
