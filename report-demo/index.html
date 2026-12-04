@@ -22,6 +22,9 @@
  .bl{font-size:12px;font-weight:800;margin:9px 0 3px}
  textarea{width:100%;font:inherit;background:#fff;border:1px solid #cfd4dc;border-radius:9px;padding:9px;min-height:40px;resize:vertical}
  .date input{font:inherit;padding:8px;border:1px solid #cfd4dc;border-radius:8px}
+ .modebar{display:flex;gap:6px;margin-bottom:12px}
+ .modebar button{flex:1;font:inherit;font-weight:800;font-size:14px;border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:11px;padding:12px;cursor:pointer}
+ .modebar button.on{background:var(--accent);border-color:var(--accent);color:#fff}
  .copy{width:100%;font:inherit;font-weight:900;font-size:16px;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:15px;margin-top:10px;cursor:pointer}
  .dl{display:block;text-align:center;margin-top:8px;color:var(--accent);font-size:13px}
  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(18px);background:#111827;color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,.3)}
@@ -67,6 +70,7 @@
  <p class="sub">① 인원 현황 → ② 개통실적 → ③ 데일리 브리핑</p>
 
  <div class="box date"><h2>📅 날짜</h2><input type="date" id="date"></div>
+ <div class="modebar"><button id="m15">🕒 15시 중간</button><button id="mend" class="on">🔚 마감</button></div>
 
  <div class="box">
   <h2>📡 개통실적 입력 (금일)</h2>
@@ -113,23 +117,28 @@
  function dlabel(d){ var x=new Date(d+'T00:00'); return (x.getMonth()+1)+'/'+x.getDate()+'('+'일월화수목금토'[x.getDay()]+')'; }
  $('date').value=today();
  ['cum','b1','b2','b3','date'].forEach(function(id){ $(id).addEventListener('input',draw); });
+ var mode='end';
+ $('m15').onclick=function(){ mode='15'; setMode(); };
+ $('mend').onclick=function(){ mode='end'; setMode(); };
+ function setMode(){ $('m15').classList.toggle('on',mode==='15'); $('mend').classList.toggle('on',mode==='end'); draw(); }
 
  function draw(){
    CH.forEach(function(c){ $('ct_'+c[0]).textContent=cTot(c[0]); });
    var total=CH.reduce(function(s,c){return s+cTot(c[0]);},0);
    var h='';
-   h+='<div class="hd"><span class="hm">HIMART</span><b>개통실적</b><span class="dt">'+dlabel($('date').value)+' 마감</span></div>';
+   h+='<div class="hd"><span class="hm">HIMART</span><b>개통실적</b><span class="dt">'+dlabel($('date').value)+(mode==='15'?' 15시 중간':' 마감')+'</span></div>';
    // ① 인원
    h+='<div class="sec"><div class="st">① 인원 현황 <span style="font-size:11px;color:#9ca3af;font-weight:600">근무표</span></div>';
    h+='<div class="stat"><div><b style="color:#16a34a">'+STAFF.work+'</b><small>근무</small></div><div><b style="color:#dc2626">'+STAFF.off+'</b><small>휴무</small></div><div><b>'+STAFF.mgrWork+'</b><small>관리자 근무</small></div></div>';
    h+='<div class="nets">'+STAFF.nets.map(function(n){var tot=n[2]+n[3];return '<div class="nb" style="background:'+n[1]+'"><div class="nn">'+n[0]+'</div><div class="nr"><span>총 '+tot+'</span><span class="w">근무 '+n[2]+'</span><span class="o">휴무 '+n[3]+'</span></div></div>';}).join('')+'</div>';
    h+='<div class="mgr">관리자 휴무: <b>'+STAFF.mgrOff+'</b> · 대무: '+STAFF.mgrSub+'</div></div>';
    // ② 실적
-   h+='<div class="sec"><div class="st">② 개통실적 <span class="tot">총 '+total+'건</span></div>';
+   h+='<div class="sec"><div class="st">② 개통실적 '+(mode==='15'?'<span style="font-size:12px;color:#9ca3af;font-weight:700">(15시 중간)</span>':'')+'<span class="tot">총 '+total+'건</span></div>';
    CH.forEach(function(c){ var k=c[0],o=inputs[k],tt=cTot(k); var cu=(CUMD[k]||0)+tt;
      var de='신규'+num(o.n.value)+'·번이'+num(o.b.value)+'·기변'+num(o.g.value)+(num(o.x.value)?'·기타'+num(o.x.value):'');
-     h+='<div class="crow"><span class="dot" style="background:'+c[1]+'"></span><span class="nm">'+k+'</span><span class="vv">'+tt+'건</span><span class="cu">누적 '+cu+'</span><span class="de">'+de+'</span></div>'; });
-   h+='<div class="cumline">월 누적 '+num($('cum').value)+'건</div></div>';
+     h+='<div class="crow"><span class="dot" style="background:'+c[1]+'"></span><span class="nm">'+k+'</span><span class="vv">'+tt+'건</span>'+(mode==='end'?'<span class="cu">누적 '+cu+'</span>':'')+'<span class="de">'+de+'</span></div>'; });
+   if(mode==='end') h+='<div class="cumline">월 누적 '+num($('cum').value)+'건</div>';
+   h+='</div>';
    // ③ 브리핑
    h+='<div class="sec"><div class="st">③ 데일리 브리핑</div>';
    [['1. 특이사항',$('b1').value],['2. 전산 이슈',$('b2').value],['3. 기타 이슈',$('b3').value]].forEach(function(b){ h+='<div class="br"><span class="l">'+b[0]+':</span> <span class="t">'+(b[1]||'-').replace(/</g,'&lt;')+'</span></div>'; });
