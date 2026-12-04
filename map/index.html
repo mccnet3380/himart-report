@@ -71,6 +71,9 @@
     background:transparent;border:0;border-top:1px solid var(--line);color:var(--ink);padding:14px 16px;cursor:pointer}
   .menu button:first-child{border-top:0}
   .menu button .e{font-size:17px;width:22px;text-align:center}
+  .docrow{display:block;width:100%;text-align:left;font:inherit;font-size:14px;font-weight:600;background:var(--soft);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:11px 13px;margin:5px 0;cursor:pointer}
+  .docrow.on{border-color:#2563eb;background:#17305a}
+  .docrow small{display:block;color:var(--sub);font-weight:400;font-size:11px;margin-top:2px}
   .menu button small{display:block;color:var(--sub);font-weight:400;font-size:11.5px;margin-top:2px}
   .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 56px);transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
   .toast.show{opacity:1}
@@ -97,6 +100,7 @@
 <div class="topbar">
   <h1>🧠 <span id="mapName">아이디어 맵</span> <span id="roleBadge" style="font-size:11px;font-weight:700"></span></h1>
   <span id="sync">연결 중…</span>
+  <button class="ib" id="docsBtn" title="맵 전환 · 내 맵">📁</button>
   <button class="ib" id="menuBtn" title="메뉴">⋯</button>
 </div>
 <div id="stage"><svg id="svg"><g id="cam"><g id="links"></g><g id="nodes"></g></g></svg></div>
@@ -159,6 +163,17 @@
     <button id="miReset"><span class="e">🗑</span><span>이 맵 비우기<small>전부 지우고 빈 맵으로</small></span></button>
   </div>
   <div class="df"><button class="key" id="miClose">닫기</button></div>
+</dialog>
+
+<dialog id="docsDlg">
+  <div class="dh">📁 마인드맵 선택</div>
+  <div class="dsub">공유 맵은 모두 함께 보는 게시본, 내 맵은 나만 쓰는 맵입니다.</div>
+  <div class="db" id="docsBody" style="max-height:48vh;overflow:auto"></div>
+  <div class="df" style="flex-direction:column;gap:8px;align-items:stretch">
+    <button class="key" id="miMineBlank">＋ 새 내 맵 (빈 맵)</button>
+    <button id="miMineCopy">＋ 공유 내용 복사해서 내 맵</button>
+    <button id="docsClose">닫기</button>
+  </div>
 </dialog>
 
 <dialog id="dupDlg">
@@ -225,7 +240,8 @@
   function fmtWhen(ms){ if(!ms)return''; var d=new Date(ms); return d.toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); }
   function qs(k){ var m=location.hash.match(new RegExp(k+'=([^&]+)')); return m?decodeURIComponent(m[1]):null; }
   function lastDoc(){ try{ return localStorage.getItem('workmap_lastdoc'); }catch(e){ return null; } }
-  var DOC=qs('d')|| lastDoc() ||'main', newPersonal=false, templateId=null;
+  var SHARED='mccwork'; // 모두가 보는 공유 맵 문서 id
+  var DOC=qs('d')|| lastDoc() ||SHARED, newPersonal=false, templateId=null;
   (function(){
     if(!qs('d') && /(^|#|&)new(=|$|&)/.test(location.hash)){
       var m=location.hash.match(/new(?:=([\w-]+))?/); templateId=(m&&m[1])||'blank';
@@ -235,9 +251,9 @@
       try{ history.replaceState(null,'',location.pathname+'#d='+DOC); }catch(e){}
     }
     // 마지막으로 연 맵을 기억 → 설치형(홈 화면) 앱이 기본 주소로 열려도 직전 맵으로 이어짐
-    try{ if(DOC && DOC!=='main'){ localStorage.setItem('workmap_lastdoc', DOC); } }catch(e){}
+    try{ if(DOC && DOC!==SHARED){ localStorage.setItem('workmap_lastdoc', DOC); } }catch(e){}
     // 기본 주소(#d 없음)로 열렸고 기억된 맵이 있으면 주소에도 반영
-    try{ if(!qs('d') && DOC!=='main'){ history.replaceState(null,'',location.pathname+'#d='+DOC); } }catch(e){}
+    try{ if(!qs('d') && DOC!==SHARED){ history.replaceState(null,'',location.pathname+'#d='+DOC); } }catch(e){}
   })();
   var LKEY='workmap_cache_'+DOC;
   var ROLE=qs('r')||'e'; var readOnly=(ROLE==='v');
@@ -347,7 +363,7 @@
 
   // ── 이름 ──
   var curName='아이디어 맵';
-  function setName(t){ curName=t; $('mapName').textContent=t+(readOnly?' 👁보기':''); }
+  function setName(t){ curName=t; $('mapName').textContent=t+(readOnly?' 👁보기':''); try{ if(DOC!==SHARED && /^p/.test(DOC)) addMyMap(DOC,t); }catch(e){} }
   $('mapName').style.cursor='pointer'; $('mapName').title='제목 수정';
   $('mapName').onclick=function(){ if(readOnly)return; var v=prompt('맵 제목', curName); if(v===null)return; v=(v||'').trim(); if(!v)return; setName(v); dirty=true; pushNow(); toast('제목이 바뀌었습니다'); };
 
@@ -566,6 +582,32 @@
   $('miView').onclick=function(){ $('menuDlg').close(); var link=location.origin+location.pathname+'#d='+DOC+'&r=v'; copy(link); toast('뷰어 링크 복사됨 — 받는 사람은 보기만 가능'); };
   $('miCopy').onclick=async function(){ $('menuDlg').close(); var nid='m'+Math.random().toString(36).slice(2,9); var copyData=JSON.parse(JSON.stringify(data)); try{ await sbUpsert({id:nid,data:copyData,pw:'',title:curName+' (복사본)',updated_at:new Date().toISOString()}); var link=location.origin+location.pathname+'#d='+nid; copy(link); toast('복사본 링크 복사됨 — 남이 따로 수정'); }catch(e){toast('복사본 생성 실패');} };
   $('miNew').onclick=function(){ $('menuDlg').close(); var link=location.origin+location.pathname+'#new'; copy(link); toast('개인용 배포 링크 복사됨 — 받는 사람마다 자기 맵이 생깁니다'); };
+
+  // ── 맵 전환 / 내 맵 ──
+  function myMaps(){ try{ return JSON.parse(localStorage.getItem('workmap_mymaps')||'[]')||[]; }catch(e){ return []; } }
+  function setMyMaps(a){ try{ localStorage.setItem('workmap_mymaps',JSON.stringify(a)); }catch(e){} }
+  function addMyMap(id,title){ var a=myMaps(); var f=null; for(var i=0;i<a.length;i++){ if(a[i].id===id){ f=a[i]; break; } } if(f){ if(title) f.title=title; } else { a.unshift({id:id,title:title||'내 맵'}); } setMyMaps(a); }
+  function openDoc(id){ try{ if(id===SHARED) localStorage.removeItem('workmap_lastdoc'); else localStorage.setItem('workmap_lastdoc',id); }catch(e){} location.hash='#d='+id; location.reload(); }
+  function renderDocs(){
+    var mm=myMaps(), h='';
+    h+='<button class="docrow'+(DOC===SHARED?' on':'')+'" data-id="'+SHARED+'">🌐 공유 맵<small>모두 함께 보는 게시본'+(DOC===SHARED?' · 현재':'')+'</small></button>';
+    if(mm.length){ h+='<div style="font-size:11px;color:var(--sub);font-weight:700;margin:12px 0 4px">내 맵</div>';
+      mm.forEach(function(m){ h+='<button class="docrow'+(DOC===m.id?' on':'')+'" data-id="'+m.id+'">🗂 '+esc(m.title||'내 맵')+(DOC===m.id?'<small>현재</small>':'')+'</button>'; }); }
+    $('docsBody').innerHTML=h;
+    Array.prototype.forEach.call($('docsBody').querySelectorAll('.docrow'),function(b){ b.onclick=function(){ var id=b.getAttribute('data-id'); if(id===DOC){ $('docsDlg').close(); return; } openDoc(id); }; });
+  }
+  $('docsBtn').onclick=function(){ renderDocs(); $('docsDlg').showModal(); };
+  $('docsClose').onclick=function(){ $('docsDlg').close(); };
+  async function makeMine(useCopy){
+    var nid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    var seed=useCopy?JSON.parse(JSON.stringify(data)):blankSeed();
+    var t='내 맵 '+(new Date().getMonth()+1)+'/'+new Date().getDate();
+    try{ await sbUpsert({id:nid,data:seed,pw:'',title:t,admin:'',banned:[],updated_at:new Date().toISOString()}); }
+    catch(e){ toast('내 맵 생성 실패 — 네트워크 확인'); return; }
+    addMyMap(nid,t); openDoc(nid);
+  }
+  $('miMineBlank').onclick=function(){ makeMine(false); };
+  $('miMineCopy').onclick=function(){ makeMine(true); };
   $('miPw').onclick=function(){ $('menuDlg').close(); $('pwState').textContent=pw?'🔒 현재: 암호 설정됨':'🔓 현재: 암호 없음'; $('pwState').style.color=pw?'#86efac':'var(--sub)'; $('pwNew').value=''; $('pwClear').style.display=pw?'':'none'; $('pwDlg').showModal(); setTimeout(function(){try{$('pwNew').focus();}catch(e){}},60); };
   $('pwCancel').onclick=function(){ $('pwDlg').close(); };
   $('pwClear').onclick=async function(){ if(!confirm('공유 암호를 해제할까요? 모두 암호 없이 열 수 있게 됩니다.'))return; pw=''; dirty=true; await pushNow(); $('pwDlg').close(); toast('암호 해제됨'); };
