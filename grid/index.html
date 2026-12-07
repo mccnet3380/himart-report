@@ -94,14 +94,13 @@ var total=null, session=null, files=[], lastObj=null, camStream=null, camTimer=n
 function decodeCanvas(cnv){
  var ctx=cnv.getContext('2d'), img=ctx.getImageData(0,0,cnv.width,cnv.height);
  var code=jsQR(img.data,cnv.width,cnv.height,{inversionAttempts:'attemptBoth'});
- if(!code||!code.data) return null;
- var p=code.data.split('|');
- if(p[0]!==MAGIC||p.length<5) return null;
- return {session:p[1],page:parseInt(p[2]),total:parseInt(p[3]),chunk:p.slice(4).join('|')};
+ if(!code) return null;
+ var b=code.binaryData;
+ if(!b||b.length<6||b[0]!==0x4C||b[1]!==0x36) return null; // "L6"
+ return {page:b[2],total:b[3],session:(b[4]|(b[5]<<8)),chunk:Uint8Array.from(b.slice(6))};
 }
 function ingest(r){
  if(!r) return false;
- if(total&&r.total!==total){ /* 다른 세션 혼입 */ }
  total=r.total; session=r.session; collected[r.page]=r.chunk;
  return true;
 }
@@ -118,19 +117,25 @@ function renderProg(){
 }
 function tryAssemble(){
  try{
-  var b64=''; for(var i=1;i<=total;i++){ if(collected[i]==null) return; b64+=collected[i]; }
-  var comp=Uint8Array.from(atob(b64),function(c){return c.charCodeAt(0);});
-  var json=pako.ungzip(comp,{to:'string'});
-  lastObj=JSON.parse(json); document.getElementById('btnDl').disabled=false;
-  document.getElementById('status').innerHTML='<b style="color:#86efac">복원 완료 · '+(lastObj.rows||[]).length+'행 · '+(lastObj.columns||[]).length+'컬럼</b> — 엑셀 다운로드 가능';
+  var parts=[],n=0;
+  for(var i=1;i<=total;i++){ if(collected[i]==null) return; parts.push(collected[i]); n+=collected[i].length; }
+  var comp=new Uint8Array(n),off=0;
+  for(var k=0;k<parts.length;k++){ comp.set(parts[k],off); off+=parts[k].length; }
+  var text=pako.ungzip(comp,{to:'string'});
+  var nul=text.indexOf('\u0000'); if(nul<0) throw new Error('형식 오류');
+  var meta=JSON.parse(text.slice(0,nul));
+  var rowsText=text.slice(nul+1);
+  var rows=rowsText.length? rowsText.split('\n').map(function(l){return l.split('\t');}) : [];
+  lastObj={columns:meta.c||[],sheet:meta.s||'',rows:rows};
+  document.getElementById('btnDl').disabled=false;
+  document.getElementById('status').innerHTML='<b style="color:#86efac">복원 완료 · '+rows.length+'행 · '+(lastObj.columns.length)+'컬럼</b> — 엑셀 다운로드 가능';
  }catch(e){ document.getElementById('status').innerHTML='<span style="color:#fca5a5">조립 실패: '+HM.esc(e.message||String(e))+' — 장을 다시 찍어 주세요.</span>'; }
 }
 function buildXlsx(obj){
  var cols=obj.columns||[],rows=obj.rows||[];
- var head=['원본행'].concat(cols.map(function(c){return String(c.name||c.letter||'');}));
- var aoa=[head]; rows.forEach(function(it){ aoa.push([it.excelRow].concat(it.values||[])); });
+ var aoa=[cols.slice()]; rows.forEach(function(r){ aoa.push(r); });
  var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'복원데이터');
- XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['format',obj.format||''],['sheet',obj.sheet||''],['rows',rows.length],['columns',cols.length]]),'정보');
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['sheet',obj.sheet||''],['rows',rows.length],['columns',cols.length]]),'정보');
  XLSX.writeFile(wb,'QR_복원.xlsx');
 }
 // ===== UI =====
