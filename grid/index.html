@@ -1,0 +1,396 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f1420">
+<link rel="stylesheet" href="../theme.css?v=4">
+<script src="../theme.js?v=4"></script>
+<script src="../auth.js?v=5"></script>
+<title>그리드 → 엑셀</title>
+<style>
+ :root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--input:#0b0f17;--soft:#0f1420;--ok:#22c55e;--bad:#ef4444;--accent:#3b82f6}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:15px}
+ .wrap{max-width:620px;margin:0 auto;padding:14px 14px 90px}
+ h1{font-size:17px;margin:4px 0 2px}
+ .sub{color:var(--sub);font-size:12px;margin:0 0 12px;line-height:1.55}
+ .priv{background:#0e2a1a;border:1px solid #1f5134;color:#86efac;border-radius:10px;padding:9px 11px;font-size:11.5px;font-weight:700;margin-bottom:12px;line-height:1.5}
+ .drop{background:var(--panel);border:2px dashed var(--line);border-radius:16px;padding:26px 14px;text-align:center;cursor:pointer;transition:.12s;margin-bottom:12px}
+ .drop.over{border-color:var(--accent);background:#14203a}
+ .drop .ic{font-size:34px}.drop .lb{font-weight:800;font-size:14px;margin-top:6px}.drop .hint{font-size:11.5px;color:var(--sub);margin-top:4px}
+ .drop input{display:none}
+ .cambtn{width:100%;font:inherit;font-weight:800;font-size:15px;border:1px solid var(--accent);background:#14203a;color:#cfe0ff;border-radius:14px;padding:15px;cursor:pointer;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:8px}
+ .campanel{display:none;background:#000;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:12px}
+ .campanel.on{display:block}
+ .campanel video{width:100%;display:block;max-height:60vh;object-fit:contain;background:#000}
+ .camctl{display:flex;gap:8px;padding:10px;background:var(--panel)}
+ .camctl button{flex:1;font:inherit;font-weight:800;font-size:15px;border:0;border-radius:12px;padding:14px;cursor:pointer}
+ .camctl .snap{background:var(--accent);color:#fff;flex:2}
+ .camctl .close{background:var(--soft);color:var(--sub);border:1px solid var(--line)}
+ .camhint{font-size:11.5px;color:var(--sub);text-align:center;padding:0 10px 10px;background:var(--panel)}
+ .camcount{color:#86efac;font-weight:800}
+ .btns{display:flex;gap:8px;margin-bottom:12px}
+ .btns button{flex:1;font:inherit;font-weight:800;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:13px;cursor:pointer}
+ .btns button.go{background:var(--accent);border-color:var(--accent);color:#fff}
+ .btns button.dl{background:#16351f;border-color:#2f6b3f;color:#86efac}
+ .btns button:disabled{opacity:.4;cursor:default}
+ .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:12px}
+ .card h2{font-size:13px;margin:0 0 9px;color:var(--accent);font-weight:800}
+ table{width:100%;border-collapse:collapse;font-size:12.5px}
+ th,td{padding:7px 5px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+ th{color:var(--sub);font-size:11px;font-weight:700}
+ td.c{text-align:center}
+ .pill{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px}
+ .pill.ok{background:#0e2a1a;color:#86efac}.pill.bad{background:#2a0e0e;color:#fca5a5}.pill.w{background:#2a230e;color:#fcd34d}
+ .status{font-size:12.5px;color:var(--sub);line-height:1.6;margin-top:8px}
+ .status b{color:var(--ink)}
+ .thumb{width:44px;height:30px;object-fit:cover;border-radius:5px;border:1px solid var(--line);vertical-align:middle}
+ .note{font-size:11.5px;color:var(--sub);line-height:1.6;margin-top:10px}
+ .cvwait{font-size:12px;color:var(--sub);margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap" style="display:none">
+ <h1>그리드 → 엑셀 복원</h1>
+ <p class="sub">LG 전산 그리드(QR형) 사진·스크린샷을 올리면 분석해서 엑셀로 되돌립니다. 여러 페이지는 자동으로 합쳐집니다.</p>
+ <div class="priv">🔒 모든 분석은 이 기기 안(브라우저)에서만 처리됩니다. 사진·데이터는 서버로 전송·저장되지 않습니다.</div>
+ <div class="cvwait" id="cvwait">분석 엔진 불러오는 중…</div>
+
+ <button class="cambtn" id="btnCam">📷 카메라로 실시간 촬영</button>
+
+ <div class="campanel" id="campanel">
+  <video id="cam" playsinline autoplay muted></video>
+  <div class="camhint">⚠️ 휴대폰을 화면과 <b>평행</b>하게, 정면에서 — 그리드 전체(큰 사각형 3개)가 <b>직사각형</b>으로 보이게 맞춰 촬영하세요. 비스듬하면 인식 실패합니다. · 찍은 장수: <span class="camcount" id="camCount">0</span></div>
+  <div class="camctl">
+   <button class="snap" id="btnSnap">📸 이 페이지 촬영</button>
+   <button class="close" id="btnCamClose">완료 / 닫기</button>
+  </div>
+ </div>
+
+ <label class="drop" id="drop">
+  <div class="ic">🖼️</div>
+  <div class="lb">또는 사진 파일 올리기</div>
+  <div class="hint">탭하여 선택하거나 여기로 끌어다 놓기 · 여러 장 동시 가능 (PNG/JPG)</div>
+  <input type="file" id="file" accept="image/*" multiple>
+ </label>
+
+ <div class="btns">
+  <button id="btnGo" class="go" disabled>인식 / 복원</button>
+  <button id="btnClear" disabled>목록 비우기</button>
+  <button id="btnDl" class="dl" disabled>엑셀 다운로드</button>
+ </div>
+
+ <div class="card" id="listCard" style="display:none">
+  <h2>페이지 인식 결과</h2>
+  <table><thead><tr><th>이미지</th><th>파일</th><th class="c">상태</th><th class="c">페이지</th></tr></thead><tbody id="rows"></tbody></table>
+  <div class="status" id="status"></div>
+ </div>
+
+ <div class="note">
+  · 정면에서 그리드 전체(모서리 큰 사각형 3개 포함)가 반듯하게 나오도록 촬영하세요.<br>
+  · 비스듬히·흐리게 찍으면 인식이 실패할 수 있습니다. 실패한 페이지만 다시 찍어 올리면 됩니다.<br>
+  · 촬영 순서는 상관없습니다. 같은 전송(세션)의 페이지만 함께 올리세요.
+ </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// ===== 접근 가드 =====
+if(!HM.gate()){ /* gate가 화면 대체 */ }
+else { document.getElementById('wrap').style.display=''; HM.bar(); boot(); }
+
+// ===== 상수 (인코더/파이썬 디코더와 동일) =====
+var GRID_COLS=112, GRID_ROWS=76, MODULE=8, HEADER_LEN=23;
+var MAGIC=[0x4C,0x47,0x47,0x33]; // "LGG3"
+
+// ===== CRC32 =====
+var CRC_TABLE=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++){c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);}t[n]=c>>>0;}return t;})();
+function crc32(bytes){var c=0xFFFFFFFF;for(var i=0;i<bytes.length;i++){c=CRC_TABLE[(c^bytes[i])&0xFF]^(c>>>8);}return (c^0xFFFFFFFF)>>>0;}
+
+// ===== reserved cell (인코더/디코더 동일) =====
+function reserved(x,y){
+ if(x===0||y===0||x===GRID_COLS-1||y===GRID_ROWS-1) return true;
+ if(x>=2&&x<=12&&y>=2&&y<=12) return true;
+ if(x>=GRID_COLS-13&&x<=GRID_COLS-3&&y>=2&&y<=12) return true;
+ if(x>=2&&x<=12&&y>=GRID_ROWS-13&&y<=GRID_ROWS-3) return true;
+ return false;
+}
+
+// ===== OpenCV 로드 대기 =====
+var cvReady=false;
+function waitCv(cb){
+ if(window.cv&&cv.Mat){ cb(); return; }
+ if(window.cv&&typeof cv.then==='function'){ cv.then(function(m){window.cv=m;cb();}); return; }
+ if(window.cv){ cv.onRuntimeInitialized=cb; return; }
+ setTimeout(function(){waitCv(cb);},150);
+}
+function boot(){
+ var s=document.createElement('script');
+ s.async=true; s.src='https://docs.opencv.org/4.10.0/opencv.js';
+ s.onerror=function(){ document.getElementById('cvwait').innerHTML='<span style="color:#fca5a5">분석 엔진을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침하세요.</span>'; };
+ document.body.appendChild(s);
+ waitCv(function(){ cvReady=true; var w=document.getElementById('cvwait'); w.textContent='분석 준비 완료. 그리드 사진을 올리세요.'; w.style.color='var(--ok)'; });
+ wireUI();
+}
+
+// ===== 파인더 검출 =====
+function contourDepth(hier,idx){ var d=0; var ch=hier.intPtr(0,idx)[2]; while(ch>=0){ d++; ch=hier.intPtr(0,ch)[2]; } return d; }
+function clusterPoints(pts,tol){
+ var cl=[];
+ for(var i=0;i<pts.length;i++){
+  var p=pts[i], chosen=null;
+  for(var j=0;j<cl.length;j++){
+   var c=cl[j], cx=0,cy=0; for(var m=0;m<c.length;m++){cx+=c[m][0];cy+=c[m][1];} cx/=c.length;cy/=c.length;
+   if((p[0]-cx)*(p[0]-cx)+(p[1]-cy)*(p[1]-cy)<=tol*tol){ chosen=c; break; }
+  }
+  if(!chosen){ chosen=[]; cl.push(chosen); } chosen.push(p);
+ }
+ var out=[];
+ for(var k=0;k<cl.length;k++){
+  var c=cl[k], best=c[0], cx=0,cy=0;
+  for(var n=0;n<c.length;n++){ cx+=c[n][0];cy+=c[n][1]; if(c[n][2]>best[2])best=c[n]; }
+  out.push([cx/c.length, cy/c.length, best[2]]);
+ }
+ return out;
+}
+function findFinderCenters(src){
+ var gray=new cv.Mat(), bw=new cv.Mat();
+ cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY,0);
+ cv.GaussianBlur(gray,gray,new cv.Size(3,3),0,0,cv.BORDER_DEFAULT);
+ cv.threshold(gray,bw,0,255,cv.THRESH_BINARY_INV+cv.THRESH_OTSU);
+ var contours=new cv.MatVector(), hier=new cv.Mat();
+ cv.findContours(bw,contours,hier,cv.RETR_TREE,cv.CHAIN_APPROX_SIMPLE);
+ var h=gray.rows, w=gray.cols;
+ var minA=Math.max(120.0,(h*w)*0.00008), maxA=(h*w)*0.12, pts=[];
+ for(var i=0;i<contours.size();i++){
+  var cnt=contours.get(i), area=Math.abs(cv.contourArea(cnt,false));
+  if(area<minA||area>maxA){ cnt.delete(); continue; }
+  var rc=cv.boundingRect(cnt);
+  if(rc.height<=0){ cnt.delete(); continue; }
+  var ratio=rc.width/rc.height;
+  if(!(ratio>=0.72&&ratio<=1.28)){ cnt.delete(); continue; }
+  var depth=contourDepth(hier,i);
+  if(depth<3){ cnt.delete(); continue; }
+  var mm=cv.moments(cnt,false), cx,cy;
+  if(Math.abs(mm.m00)<1e-6){ cx=rc.x+rc.width/2.0; cy=rc.y+rc.height/2.0; }
+  else { cx=mm.m10/mm.m00; cy=mm.m01/mm.m00; }
+  pts.push([cx,cy,depth*100000.0+area]);
+  cnt.delete();
+ }
+ gray.delete(); bw.delete(); contours.delete(); hier.delete();
+ var cl=clusterPoints(pts,Math.max(14.0,Math.min(h,w)*0.018));
+ cl.sort(function(a,b){return b[2]-a[2];});
+ return cl.slice(0,12);
+}
+function norm2(a){ return Math.sqrt(a[0]*a[0]+a[1]*a[1]); }
+function chooseThreeFinders(c){
+ if(c.length<3) throw new Error('Finder 3개를 찾지 못함');
+ var best=null, n=c.length;
+ for(var i=0;i<n;i++)for(var j=i+1;j<n;j++)for(var k=j+1;k<n;k++){
+  var tri=[c[i],c[j],c[k]];
+  for(var a=0;a<3;a++){
+   var p0=tri[a], p1=tri[(a+1)%3], p2=tri[(a+2)%3];
+   var v1=[p1[0]-p0[0],p1[1]-p0[1]], v2=[p2[0]-p0[0],p2[1]-p0[1]];
+   var l1=norm2(v1), l2=norm2(v2);
+   if(l1<30||l2<30) continue;
+   var cosang=Math.abs((v1[0]*v2[0]+v1[1]*v2[1])/(l1*l2));
+   var area=Math.abs(v1[0]*v2[1]-v1[1]*v2[0]);
+   var score=area*Math.max(0.0,1.0-cosang);
+   if(!best||score>best[0]) best=[score,p0,p1,p2];
+  }
+ }
+ if(!best) throw new Error('Finder 배치 판정 실패');
+ var corner=best[1], p1=best[2], p2=best[3], tr,bl;
+ if(p1[0]>=p2[0]){ tr=p1; bl=p2; } else { tr=p2; bl=p1; }
+ if(tr[1]>bl[1] && Math.abs(tr[1]-bl[1])>Math.abs(tr[0]-bl[0])){ var t=tr; tr=bl; bl=t; }
+ return [corner,tr,bl];
+}
+function rectify(src){
+ var cand=findFinderCenters(src), f=chooseThreeFinders(cand);
+ var tl=f[0],tr=f[1],bl=f[2];
+ var srcM=cv.matFromArray(3,2,cv.CV_32F,[tl[0],tl[1],tr[0],tr[1],bl[0],bl[1]]);
+ var dstM=cv.matFromArray(3,2,cv.CV_32F,[7.5*MODULE,7.5*MODULE, 104.5*MODULE,7.5*MODULE, 7.5*MODULE,68.5*MODULE]);
+ var M=cv.getAffineTransform(srcM,dstM);
+ var warped=new cv.Mat();
+ cv.warpAffine(src,warped,M,new cv.Size(GRID_COLS*MODULE,GRID_ROWS*MODULE),cv.INTER_LINEAR,cv.BORDER_CONSTANT,new cv.Scalar(255,255,255,255));
+ srcM.delete(); dstM.delete(); M.delete();
+ return warped;
+}
+function bitsFromGrid(warped){
+ var gray=new cv.Mat();
+ cv.cvtColor(warped,gray,cv.COLOR_RGBA2GRAY,0);
+ var data=gray.data, cols=gray.cols, r=Math.max(1,Math.floor(MODULE/4));
+ var bits=[];
+ for(var y=1;y<GRID_ROWS-1;y++){
+  for(var x=1;x<GRID_COLS-1;x++){
+   if(reserved(x,y)) continue;
+   var cx=Math.floor((x+0.5)*MODULE), cy=Math.floor((y+0.5)*MODULE);
+   var sum=0,cnt=0;
+   for(var yy=Math.max(0,cy-r);yy<=cy+r;yy++)for(var xx=Math.max(0,cx-r);xx<=cx+r;xx++){ sum+=data[yy*cols+xx]; cnt++; }
+   bits.push((sum/cnt)<128.0?1:0);
+  }
+ }
+ gray.delete();
+ var out=[];
+ for(var i=0;i+8<=bits.length;i+=8){ var v=0; for(var b=0;b<8;b++) v=(v<<1)|bits[i+b]; out.push(v&0xFF); }
+ return out;
+}
+function u16(a,o){ return (a[o]<<8)|a[o+1]; }
+function u32(a,o){ return ((a[o]*16777216)+(a[o+1]<<16)+(a[o+2]<<8)+a[o+3])>>>0; }
+function parsePacket(raw){
+ if(raw.length<HEADER_LEN) throw new Error('데이터가 너무 짧음');
+ for(var i=0;i<4;i++) if(raw[i]!==MAGIC[i]) throw new Error('LGG3 헤더 없음');
+ if(raw[4]!==1) throw new Error('지원하지 않는 버전 '+raw[4]);
+ var session=u32(raw,5), page=u16(raw,9), total=u16(raw,11), plen=u16(raw,13), allCrc=u32(raw,15), pCrc=u32(raw,19);
+ var end=HEADER_LEN+plen; if(end>raw.length) throw new Error('페이지 데이터 잘림');
+ var payload=raw.slice(HEADER_LEN,end);
+ if(crc32(payload)!==pCrc) throw new Error('페이지 CRC 불일치');
+ return {session:session,page:page,total:total,allCrc:allCrc,payload:payload};
+}
+function assemble(packets){
+ if(!packets.length) throw new Error('인식된 페이지 없음');
+ var sess={},tot={},ac={};
+ packets.forEach(function(p){sess[p.session]=1;tot[p.total]=1;ac[p.allCrc]=1;});
+ if(Object.keys(sess).length!==1) throw new Error('서로 다른 세션의 그리드가 섞임');
+ if(Object.keys(tot).length!==1) throw new Error('전체 페이지 수 불일치');
+ if(Object.keys(ac).length!==1) throw new Error('전체 CRC 불일치(다른 파일 섞임)');
+ var total=packets[0].total, by={};
+ packets.forEach(function(p){ by[p.page]=p; });
+ var missing=[]; for(var i=1;i<=total;i++) if(!by[i]) missing.push(i);
+ if(missing.length) throw new Error('누락 페이지: '+missing.join(', '));
+ var all=[]; for(var k=1;k<=total;k++) all=all.concat(by[k].payload);
+ var bytes=Uint8Array.from(all);
+ if(crc32(bytes)!==packets[0].allCrc) throw new Error('전체 CRC 불일치(복원 손상)');
+ var json;
+ try{ json=pako.ungzip(bytes,{to:'string'}); }catch(e){ throw new Error('GZip 복원 실패'); }
+ var obj=JSON.parse(json);
+ if(obj.format!=='LG_QR_GRID_V2') throw new Error('LG_QR_GRID_V2 데이터 아님');
+ return obj;
+}
+
+// ===== 이미지 → 패킷 =====
+function imageToPacket(imgEl){
+ var cnv=document.createElement('canvas'); cnv.width=imgEl.naturalWidth; cnv.height=imgEl.naturalHeight;
+ cnv.getContext('2d').drawImage(imgEl,0,0);
+ var src=cv.imread(cnv), warped=null;
+ try{ warped=rectify(src); var bytes=bitsFromGrid(warped); return parsePacket(bytes); }
+ finally{ src.delete(); if(warped)warped.delete(); }
+}
+
+// ===== 엑셀 =====
+function buildXlsx(obj){
+ var cols=obj.columns||[], rows=obj.rows||[];
+ var head=['원본행'].concat(cols.map(function(c){return String(c.name||c.letter||'');}));
+ var aoa=[head];
+ rows.forEach(function(it){ aoa.push([it.excelRow].concat(it.values||[])); });
+ var ws=XLSX.utils.aoa_to_sheet(aoa);
+ ws['!freeze']={xSplit:0,ySplit:1};
+ var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'복원데이터');
+ var info=[['항목','값'],['format',obj.format],['sheet',obj.sheet||''],['headerRow',obj.headerRow||''],['rows',rows.length],['columns',cols.length]];
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(info),'정보');
+ XLSX.writeFile(wb,'LG_GRID_복원.xlsx');
+}
+
+// ===== UI =====
+var files=[], lastObj=null;
+function wireUI(){
+ var fi=document.getElementById('file'), drop=document.getElementById('drop');
+ fi.addEventListener('change',function(){ addFiles(fi.files); fi.value=''; });
+ ['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over');}); });
+ ['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('over');}); });
+ drop.addEventListener('drop',function(e){ if(e.dataTransfer&&e.dataTransfer.files) addFiles(e.dataTransfer.files); });
+ document.getElementById('btnGo').onclick=decodeAll;
+ document.getElementById('btnClear').onclick=clearAll;
+ document.getElementById('btnDl').onclick=function(){ if(lastObj) buildXlsx(lastObj); };
+ document.getElementById('btnCam').onclick=startCam;
+ document.getElementById('btnSnap').onclick=snap;
+ document.getElementById('btnCamClose').onclick=stopCam;
+}
+// ===== 실시간 카메라 =====
+var camStream=null, camShots=0;
+function startCam(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+  alert('이 브라우저는 실시간 카메라를 지원하지 않습니다. 아래 사진 파일 올리기를 사용하세요.'); return;
+ }
+ navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})
+  .then(function(s){
+   camStream=s; var v=document.getElementById('cam'); v.srcObject=s; v.play();
+   camShots=0; document.getElementById('camCount').textContent='0';
+   document.getElementById('campanel').classList.add('on');
+   document.getElementById('btnCam').style.display='none';
+  })
+  .catch(function(e){ alert('카메라를 열 수 없습니다: '+(e.message||e)+'\n권한을 허용했는지 확인하거나 사진 파일 올리기를 사용하세요.'); });
+}
+function snap(){
+ var v=document.getElementById('cam'); if(!v.videoWidth) return;
+ var c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight;
+ c.getContext('2d').drawImage(v,0,0);
+ c.toBlob(function(b){
+  if(!b) return;
+  var name='촬영_'+(camShots+1)+'.png';
+  var f; try{ f=new File([b],name,{type:'image/png'}); }catch(e){ f=b; f.name=name; }
+  files.push(f); camShots++;
+  document.getElementById('camCount').textContent=String(camShots);
+  renderList(); syncBtns();
+ },'image/png');
+}
+function stopCam(){
+ if(camStream){ camStream.getTracks().forEach(function(t){t.stop();}); camStream=null; }
+ document.getElementById('campanel').classList.remove('on');
+ document.getElementById('btnCam').style.display='';
+}
+function addFiles(list){
+ for(var i=0;i<list.length;i++){ if(/^image\//.test(list[i].type)) files.push(list[i]); }
+ renderList(); syncBtns();
+}
+function clearAll(){ files=[]; lastObj=null; renderList(); document.getElementById('status').textContent=''; document.getElementById('listCard').style.display='none'; syncBtns(); }
+function syncBtns(){
+ document.getElementById('btnGo').disabled=!(files.length&&cvReady);
+ document.getElementById('btnClear').disabled=!files.length;
+ document.getElementById('btnDl').disabled=!lastObj;
+}
+function renderList(st){
+ var card=document.getElementById('listCard'), tb=document.getElementById('rows');
+ if(!files.length){ card.style.display='none'; return; }
+ card.style.display=''; tb.innerHTML='';
+ files.forEach(function(f,i){
+  var tr=document.createElement('tr');
+  var s=st&&st[i]||{t:'대기'};
+  var pill=s.cls?('<span class="pill '+s.cls+'">'+HM.esc(s.t)+'</span>'):HM.esc(s.t);
+  tr.innerHTML='<td><img class="thumb" src="'+(f._url||(f._url=URL.createObjectURL(f)))+'"></td>'+
+   '<td style="font-size:11.5px;word-break:break-all">'+HM.esc(f.name)+'</td>'+
+   '<td class="c">'+pill+'</td><td class="c">'+(s.pg||'')+'</td>';
+  tb.appendChild(tr);
+ });
+}
+function loadImg(file){ return new Promise(function(res,rej){ var im=new Image(); im.onload=function(){res(im);}; im.onerror=function(){rej(new Error('이미지 열기 실패'));}; im.src=URL.createObjectURL(file); }); }
+function decodeAll(){
+ if(!cvReady){ return; }
+ lastObj=null; syncBtns();
+ var st=files.map(function(){return {t:'대기'};});
+ var packets=[], failed=0, idx=0;
+ function step(){
+  if(idx>=files.length){ finish(); return; }
+  var i=idx++; st[i]={t:'인식 중'}; renderList(st);
+  loadImg(files[i]).then(function(im){
+   try{ var pk=imageToPacket(im); packets.push(pk); st[i]={t:'정상',cls:'ok',pg:pk.page+'/'+pk.total}; }
+   catch(e){ failed++; st[i]={t:'실패',cls:'bad'}; st[i].t='실패: '+(e.message||e).slice(0,30); }
+   renderList(st); setTimeout(step,10);
+  }).catch(function(e){ failed++; st[i]={t:'실패',cls:'bad'}; renderList(st); setTimeout(step,10); });
+ }
+ function finish(){
+  var statusEl=document.getElementById('status');
+  if(!packets.length){ statusEl.innerHTML='<span style="color:#fca5a5">인식 성공한 페이지가 없습니다. 정면에서 다시 촬영해 주세요.</span>'; syncBtns(); return; }
+  try{
+   var obj=assemble(packets); lastObj=obj;
+   var rows=(obj.rows||[]).length, cols=(obj.columns||[]).length;
+   statusEl.innerHTML='복원 완료 · <b>'+packets.length+'/'+packets[0].total+'페이지</b> · <b>'+rows+'행</b> · '+cols+'컬럼'+(failed?(' · <span style="color:#fcd34d">인식 실패 '+failed+'장(해당 페이지 재촬영)</span>'):'');
+  }catch(e){
+   statusEl.innerHTML='<span style="color:#fca5a5">페이지 조립 실패: '+HM.esc(e.message||String(e))+'</span>';
+  }
+  syncBtns();
+ }
+ step();
+}
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("../sw.js").catch(function(){});}</script>
+</body></html>

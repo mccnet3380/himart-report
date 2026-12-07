@@ -62,7 +62,8 @@
  function sec(t){ return '<div class="sec">'+t+'</div>'; }
  function common(m){ var h=sec('🧰 공통 도구')+'<div class="grid">'
      +card('../check/','🔎','개통 대조','포털 vs 하이시스 사진 OCR 검증')
-     +card('../','📊','개통실적','통신사별 금일/월 누적 · 마감 보고');
+     +card('../','📊','개통실적','통신사별 금일/월 누적 · 마감 보고')
+     +card('../grid/','🔳','그리드 → 엑셀','전산 그리드 사진 → 엑셀 복원');
    h+= m ? card('../schedule/','📅','근무표','2026년 12월 · 일자별·전체표 · 망별/관리자')
          : lockCard('../schedule/','📅','근무표','근무/휴무 일정');
    h+= card('../help/','📖','도움말·가이드','촬영법 · 오류 대처 · 항목 설명','wide');
