@@ -95,7 +95,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 // ===== 접근 가드 =====
-if(!HM.gate()){ /* gate가 화면 대체 */ }
+if(!HM.requireAdmin()){ /* 총괄 전용 — gate가 화면 대체 */ }
 else { document.getElementById('wrap').style.display=''; HM.bar(); boot(); }
 
 // ===== 상수 (인코더/파이썬 디코더와 동일) =====
