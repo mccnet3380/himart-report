@@ -373,7 +373,7 @@ function decodeAll(){
   var i=idx++; st[i]={t:'인식 중'}; renderList(st);
   loadImg(files[i]).then(function(im){
    try{ var pk=imageToPacket(im); packets.push(pk); st[i]={t:'정상',cls:'ok',pg:pk.page+'/'+pk.total}; }
-   catch(e){ failed++; st[i]={t:'실패',cls:'bad'}; st[i].t='실패: '+(e.message||e).slice(0,30); }
+   catch(e){ failed++; var msg=(e&&e.message||String(e)); st[i]={t:'실패: '+msg.slice(0,30),cls:'bad'}; try{ if(HM.log) HM.log('인식실패','['+(files[i]&&files[i].name||'')+'] '+msg,'grid'); }catch(_){} }
    renderList(st); setTimeout(step,10);
   }).catch(function(e){ failed++; st[i]={t:'실패',cls:'bad'}; renderList(st); setTimeout(step,10); });
  }
@@ -385,7 +385,9 @@ function decodeAll(){
    var rows=(obj.rows||[]).length, cols=(obj.columns||[]).length;
    statusEl.innerHTML='복원 완료 · <b>'+packets.length+'/'+packets[0].total+'페이지</b> · <b>'+rows+'행</b> · '+cols+'컬럼'+(failed?(' · <span style="color:#fcd34d">인식 실패 '+failed+'장(해당 페이지 재촬영)</span>'):'');
   }catch(e){
-   statusEl.innerHTML='<span style="color:#fca5a5">페이지 조립 실패: '+HM.esc(e.message||String(e))+'</span>';
+   var em=(e&&e.message||String(e));
+   statusEl.innerHTML='<span style="color:#fca5a5">페이지 조립 실패: '+HM.esc(em)+'</span>';
+   try{ if(HM.log) HM.log('인식실패','조립실패: '+em,'grid'); }catch(_){}
   }
   syncBtns();
  }
