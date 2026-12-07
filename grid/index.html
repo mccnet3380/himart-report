@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="../theme.css?v=4">
 <script src="../theme.js?v=4"></script>
 <script src="../auth.js?v=5"></script>
-<title>그리드 → 엑셀 (v3)</title>
+<title>QR → 엑셀</title>
 <style>
  :root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--input:#0b0f17;--soft:#0f1420;--ok:#22c55e;--bad:#ef4444;--accent:#3b82f6}
  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -13,17 +13,15 @@
  h1{font-size:17px;margin:4px 0 2px}
  .sub{color:var(--sub);font-size:12px;margin:0 0 12px;line-height:1.55}
  .priv{background:#0e2a1a;border:1px solid #1f5134;color:#86efac;border-radius:10px;padding:9px 11px;font-size:11.5px;font-weight:700;margin-bottom:12px;line-height:1.5}
- .cvwait{font-size:12px;color:var(--sub);margin-bottom:12px}
  .cambtn{width:100%;font:inherit;font-weight:800;font-size:15px;border:1px solid var(--accent);background:#14203a;color:#cfe0ff;border-radius:14px;padding:15px;cursor:pointer;margin-bottom:12px}
  .campanel{display:none;background:#000;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:12px}
  .campanel.on{display:block}
- .campanel video{width:100%;display:block;max-height:60vh;object-fit:contain;background:#000}
+ .campanel video{width:100%;display:block;max-height:58vh;object-fit:contain;background:#000}
  .camctl{display:flex;gap:8px;padding:10px;background:var(--panel)}
  .camctl button{flex:1;font:inherit;font-weight:800;font-size:15px;border:0;border-radius:12px;padding:14px;cursor:pointer}
- .camctl .snap{background:var(--accent);color:#fff;flex:2}
- .camctl .close{background:var(--soft);color:var(--sub);border:1px solid var(--line)}
+ .camctl .snap{background:var(--accent);color:#fff;flex:2}.camctl .close{background:var(--soft);color:var(--sub);border:1px solid var(--line)}
  .camhint{font-size:11.5px;color:var(--sub);text-align:center;padding:0 10px 10px;background:var(--panel);line-height:1.5}
- .camcount{color:#86efac;font-weight:800}
+ .camstat{color:#86efac;font-weight:800}
  .drop{background:var(--panel);border:2px dashed var(--line);border-radius:16px;padding:22px 14px;text-align:center;cursor:pointer;margin-bottom:12px}
  .drop.over{border-color:var(--accent);background:#14203a}
  .drop .ic{font-size:30px}.drop .lb{font-weight:800;font-size:14px;margin-top:6px}.drop .hint{font-size:11.5px;color:var(--sub);margin-top:4px}
@@ -35,32 +33,30 @@
  .btns button:disabled{opacity:.4;cursor:default}
  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:12px}
  .card h2{font-size:13px;margin:0 0 9px;color:var(--accent);font-weight:800}
- table{width:100%;border-collapse:collapse;font-size:12.5px}
- th,td{padding:7px 5px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
- th{color:var(--sub);font-size:11px;font-weight:700}
- td.c{text-align:center}
- .pill{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px}
- .pill.ok{background:#0e2a1a;color:#86efac}.pill.bad{background:#2a0e0e;color:#fca5a5}
- .status{font-size:12.5px;color:var(--sub);line-height:1.6;margin-top:8px}.status b{color:var(--ink)}
- .thumb{width:44px;height:30px;object-fit:cover;border-radius:5px;border:1px solid var(--line)}
+ .pagegrid{display:flex;flex-wrap:wrap;gap:6px}
+ .pg{font-size:12px;font-weight:800;border-radius:8px;padding:6px 10px;border:1px solid var(--line)}
+ .pg.got{background:#0e2a1a;color:#86efac;border-color:#1f5134}.pg.miss{background:#2a0e0e;color:#fca5a5;border-color:#5a1f1f}
+ .status{font-size:12.5px;color:var(--sub);line-height:1.6;margin-top:10px}.status b{color:var(--ink)}
+ table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+ th,td{padding:6px 5px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--sub);font-size:11px}
+ .thumb{width:40px;height:40px;object-fit:cover;border-radius:5px;border:1px solid var(--line)}
  .note{font-size:11.5px;color:var(--sub);line-height:1.6;margin-top:10px}
 </style></head>
 <body>
 <div class="wrap" id="wrap" style="display:none">
- <h1>그리드 → 엑셀 복원 <span style="font-size:11px;color:var(--sub)">v3 · ECC</span></h1>
- <p class="sub">오류정정(ECC) 그리드 사진/스크린샷을 올리면 분석해서 엑셀로 되돌립니다. 여러 페이지 자동 조립 · 일부 칸이 번져도 복구됩니다.</p>
+ <h1>QR → 엑셀 복원 <span style="font-size:11px;color:var(--sub)">표준 QR</span></h1>
+ <p class="sub">전산 화면의 QR들을 촬영/업로드하면 읽어서 엑셀로 되돌립니다. 표준 QR이라 기울어짐·글레어에 강하고, 못 읽은 장은 바로 표시됩니다.</p>
  <div class="priv">🔒 모든 분석은 이 기기 안(브라우저)에서만 처리 — 사진·데이터는 서버로 전송·저장되지 않습니다.</div>
- <div class="cvwait" id="cvwait">분석 엔진 불러오는 중…</div>
 
- <button class="cambtn" id="btnCam">📷 카메라로 실시간 촬영</button>
+ <button class="cambtn" id="btnCam">📷 카메라로 QR 연속 촬영</button>
  <div class="campanel" id="campanel">
   <video id="cam" playsinline autoplay muted></video>
-  <div class="camhint">그리드 전체(큰 사각형 3개)가 다 들어오게, 화면과 평행하게. 반사광(글레어)이 중앙에 안 걸리게 각도만 살짝. · 찍은 장수: <span class="camcount" id="camCount">0</span></div>
-  <div class="camctl"><button class="snap" id="btnSnap">📸 이 페이지 촬영</button><button class="close" id="btnCamClose">완료 / 닫기</button></div>
+  <div class="camhint">QR을 화면에 꽉 차게 비추면 <b>자동으로 인식</b>됩니다(셔터 불필요). 여러 장 순서 상관없이. · 읽은 장: <span class="camstat" id="camStat">0</span></div>
+  <div class="camctl"><button class="close" id="btnCamClose">완료 / 닫기</button></div>
  </div>
 
  <label class="drop" id="drop">
-  <div class="ic">🖼️</div><div class="lb">또는 사진 파일 올리기</div>
+  <div class="ic">🖼️</div><div class="lb">또는 QR 사진 파일 올리기</div>
   <div class="hint">탭하여 선택 · 여러 장 동시 가능 (PNG/JPG)</div>
   <input type="file" id="file" accept="image/*" multiple>
  </label>
@@ -71,200 +67,75 @@
   <button id="btnDl" class="dl" disabled>엑셀 다운로드</button>
  </div>
 
- <div class="card" id="listCard" style="display:none">
-  <h2>페이지 인식 결과</h2>
-  <table><thead><tr><th>이미지</th><th>파일</th><th class="c">상태</th><th class="c">페이지</th></tr></thead><tbody id="rows"></tbody></table>
+ <div class="card" id="prog" style="display:none">
+  <h2>수집 현황</h2>
+  <div class="pagegrid" id="pages"></div>
   <div class="status" id="status"></div>
  </div>
 
  <div class="note">
-  · ECC로 번짐·글레어 일부는 자동 복구되지만, 전체 틀어짐(비스듬)·심한 반사는 실패할 수 있습니다.<br>
-  · 실패 시 해당 페이지만 다시 촬영해 올리면 됩니다. 촬영 순서는 무관합니다.
+  · QR 한 장씩 화면에 크게 띄워 찍으세요(정면이 가장 좋지만 좀 기울어도 됩니다).<br>
+  · 빨간 번호 = 아직 못 읽은 장. 그 장만 다시 찍어 올리면 됩니다.<br>
+  · 촬영 순서는 상관없습니다.
  </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-// ===== 접근 가드 (총괄 전용) =====
 if(!HM.requireAdmin()){ /* gate가 화면 대체 */ }
-else { document.getElementById('wrap').style.display=''; HM.bar(); boot(); }
+else { document.getElementById('wrap').style.display=''; HM.bar(); wireUI(); }
 
-// ===== v3 locked constants (인코더와 반드시 일치) =====
-var GRID_COLS=112, GRID_ROWS=76, MODULE=8;
-var NSYM=80, KSH=255-NSYM, REP=21, HFIELDS=4, HBYTES=REP*HFIELDS; // 84
-function reserved(x,y){
- if(x===0||y===0||x===GRID_COLS-1||y===GRID_ROWS-1) return true;
- if(x>=2&&x<=12&&y>=2&&y<=12) return true;
- if(x>=GRID_COLS-13&&x<=GRID_COLS-3&&y>=2&&y<=12) return true;
- if(x>=2&&x<=12&&y>=GRID_ROWS-13&&y<=GRID_ROWS-3) return true;
- return false;
-}
-var CELLS=[]; (function(){ for(var y=1;y<GRID_ROWS-1;y++) for(var x=1;x<GRID_COLS-1;x++) if(!reserved(x,y)) CELLS.push([x,y]); })();
-var CAP=Math.floor(CELLS.length/8), CH=CAP-HBYTES;
+var MAGIC="LQR1";
+var collected={};   // page -> b64 chunk
+var total=null, session=null, files=[], lastObj=null, camStream=null, camTimer=null;
 
-// ===== Reed-Solomon GF(256) (Python reedsolo와 상호호환 검증됨) =====
-var EXP=new Uint8Array(512),LOG=new Uint8Array(256);
-(function(){var x=1;for(var i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&0x100)x^=0x11d;}for(var i=255;i<512;i++)EXP[i]=EXP[i-255];})();
-function gmul(a,b){return(a===0||b===0)?0:EXP[LOG[a]+LOG[b]];}
-function ginv(a){return EXP[255-LOG[a]];}
-function gdiv(a,b){if(b===0)throw'div0';if(a===0)return 0;return EXP[(LOG[a]+255-LOG[b])%255];}
-function gpow(x,p){return EXP[(LOG[x]*p)%255];}
-function pEval(p,x){var y=p[0];for(var i=1;i<p.length;i++)y=gmul(y,x)^p[i];return y;}
-function pScale(p,x){return p.map(function(v){return gmul(v,x);});}
-function pAdd(p,q){var r=new Array(Math.max(p.length,q.length)).fill(0);for(var i=0;i<p.length;i++)r[i+r.length-p.length]=p[i];for(var i=0;i<q.length;i++)r[i+r.length-q.length]^=q[i];return r;}
-function pMul(p,q){var r=new Array(p.length+q.length-1).fill(0);for(var j=0;j<q.length;j++)for(var i=0;i<p.length;i++)r[i+j]^=gmul(p[i],q[j]);return r;}
-function calcSynd(msg,n){var s=[0];for(var i=0;i<n;i++)s.push(pEval(msg,gpow(2,i)));return s;}
-function findErrLoc(synd,n){var el=[1],ol=[1];for(var i=0;i<n;i++){var K=i+1,d=synd[K];for(var j=1;j<el.length;j++)d^=gmul(el[el.length-1-j],synd[K-j]);ol=ol.concat([0]);if(d!==0){if(ol.length>el.length){var nl=pScale(ol,d);ol=pScale(el,ginv(d));el=nl;}el=pAdd(el,pScale(ol,d));}}while(el.length&&el[0]===0)el.shift();return el;}
-function findErrors(elRev,nm){var errs=elRev.length-1,pos=[];for(var i=0;i<nm;i++)if(pEval(elRev,gpow(2,i))===0)pos.push(nm-1-i);if(pos.length!==errs)throw'locfail';return pos;}
-function errataLoc(cp){var e=[1];for(var i=0;i<cp.length;i++)e=pMul(e,pAdd([1],[gpow(2,cp[i]),0]));return e;}
-function errEval(sr,el,n){var r=pMul(sr,el);return r.slice(r.length-(n+1));}
-function correctErrata(msg,synd,pos){
- var cp=pos.map(function(p){return msg.length-1-p;});
- var el=errataLoc(cp);
- var ev=errEval(synd.slice().reverse(),el,el.length-1).reverse();
- var X=cp.map(function(p){return gpow(2,p);});
- var E=new Array(msg.length).fill(0);
- for(var i=0;i<X.length;i++){
-  var Xi=X[i],Xinv=ginv(Xi),elp=1;
-  for(var j=0;j<X.length;j++) if(j!==i) elp=gmul(elp,1^gmul(Xinv,X[j]));
-  var y=pEval(ev.slice().reverse(),Xinv); y=gmul(gpow(Xi,1),y);
-  if(elp===0)throw'forney0';
-  E[pos[i]]=gdiv(y,elp);
- }
- return pAdd(msg,E);
+function decodeCanvas(cnv){
+ var ctx=cnv.getContext('2d'), img=ctx.getImageData(0,0,cnv.width,cnv.height);
+ var code=jsQR(img.data,cnv.width,cnv.height,{inversionAttempts:'attemptBoth'});
+ if(!code||!code.data) return null;
+ var p=code.data.split('|');
+ if(p[0]!==MAGIC||p.length<5) return null;
+ return {session:p[1],page:parseInt(p[2]),total:parseInt(p[3]),chunk:p.slice(4).join('|')};
 }
-function rsDecode(msg,n){
- var m=msg.slice(),synd=calcSynd(m,n),mx=0; for(var i=0;i<synd.length;i++) if(synd[i]>mx)mx=synd[i];
- if(mx===0) return m.slice(0,m.length-n);
- var el=findErrLoc(synd,n), pos=findErrors(el.slice().reverse(),m.length);
- m=correctErrata(m,synd,pos); synd=calcSynd(m,n); mx=0; for(var i=0;i<synd.length;i++) if(synd[i]>mx)mx=synd[i];
- if(mx!==0) throw'residual';
- return m.slice(0,m.length-n);
+function ingest(r){
+ if(!r) return false;
+ if(total&&r.total!==total){ /* 다른 세션 혼입 */ }
+ total=r.total; session=r.session; collected[r.page]=r.chunk;
+ return true;
 }
-
-// ===== OpenCV 로드 =====
-var cvReady=false;
-function waitCv(cb){ if(window.cv&&cv.Mat){cb();return;} if(window.cv&&typeof cv.then==='function'){cv.then(function(m){window.cv=m;cb();});return;} if(window.cv){cv.onRuntimeInitialized=cb;return;} setTimeout(function(){waitCv(cb);},150); }
-function boot(){
- var s=document.createElement('script'); s.async=true; s.src='https://docs.opencv.org/4.10.0/opencv.js';
- s.onerror=function(){ document.getElementById('cvwait').innerHTML='<span style="color:#fca5a5">분석 엔진 로드 실패 — 인터넷 확인 후 새로고침</span>'; };
- document.body.appendChild(s);
- waitCv(function(){ cvReady=true; var w=document.getElementById('cvwait'); w.textContent='분석 준비 완료.'; w.style.color='var(--ok)'; syncBtns(); });
- wireUI();
+function renderProg(){
+ var prog=document.getElementById('prog'); if(!total){prog.style.display='none';return;}
+ prog.style.display=''; var box=document.getElementById('pages'); box.innerHTML='';
+ var got=0;
+ for(var i=1;i<=total;i++){ var has=collected[i]!=null; if(has)got++;
+  var d=document.createElement('span'); d.className='pg '+(has?'got':'miss'); d.textContent=i; box.appendChild(d); }
+ var el=document.getElementById('status');
+ if(got===total){ el.innerHTML='<b style="color:#86efac">전체 '+total+'장 수집 완료 — 복원 준비됨.</b>'; tryAssemble(); }
+ else el.innerHTML='수집 <b>'+got+'/'+total+'</b>장 · 빨간 번호 장을 더 찍어/올려 주세요.';
+ syncBtns();
 }
-
-// ===== 기하: adaptive 임계화 → 파인더 3개 → 원근 보정 → 셀 비트 =====
-function contourDepth(hier,idx){var d=0,ch=hier.intPtr(0,idx)[2];while(ch>=0){d++;ch=hier.intPtr(0,ch)[2];}return d;}
-function orderQuad(pts){ // [{x,y}..4] -> [TL,TR,BR,BL]
- var s=pts.map(function(p){return p.x+p.y;}), d=pts.map(function(p){return p.x-p.y;});
- function amin(a){var m=0;for(var i=1;i<a.length;i++)if(a[i]<a[m])m=i;return m;}
- function amax(a){var m=0;for(var i=1;i<a.length;i++)if(a[i]>a[m])m=i;return m;}
- return [pts[amin(s)],pts[amax(d)],pts[amax(s)],pts[amin(d)]];
-}
-function finders(bin){
- var contours=new cv.MatVector(), hier=new cv.Mat();
- cv.findContours(bin,contours,hier,cv.RETR_TREE,cv.CHAIN_APPROX_SIMPLE);
- var h=bin.rows,w=bin.cols, minA=Math.max(120,(h*w)*0.00008), maxA=(h*w)*0.12, out=[];
- for(var i=0;i<contours.size();i++){
-  var c=contours.get(i), area=Math.abs(cv.contourArea(c,false));
-  if(area<minA||area>maxA){c.delete();continue;}
-  var r=cv.boundingRect(c);
-  if(r.height<=0||!(r.width/r.height>=0.6&&r.width/r.height<=1.66)){c.delete();continue;}
-  if(contourDepth(hier,i)<3){c.delete();continue;}
-  var m=cv.moments(c,false), cx=r.x+r.width/2, cy=r.y+r.height/2;
-  if(Math.abs(m.m00)>1e-6){cx=m.m10/m.m00;cy=m.m01/m.m00;}
-  var rr=cv.minAreaRect(c); var vp=cv.RotatedRect.points(rr);
-  out.push({c:[cx,cy],area:area,quad:orderQuad(vp)});
-  c.delete();
- }
- contours.delete();hier.delete();
- out.sort(function(a,b){return b.area-a.area;});
- var ded=[];
- for(var k=0;k<out.length;k++){ var o=out[k],ok=true; for(var j=0;j<ded.length;j++){var dx=o.c[0]-ded[j].c[0],dy=o.c[1]-ded[j].c[1];if(dx*dx+dy*dy<900){ok=false;break;}} if(ok)ded.push(o); }
- return ded;
-}
-function pick3(fs){
- var best=null,n=fs.length;
- for(var i=0;i<n;i++)for(var j=i+1;j<n;j++)for(var k=j+1;k<n;k++){
-  var t=[fs[i],fs[j],fs[k]];
-  for(var a=0;a<3;a++){
-   var p0=t[a].c,p1=t[(a+1)%3].c,p2=t[(a+2)%3].c;
-   var v1=[p1[0]-p0[0],p1[1]-p0[1]],v2=[p2[0]-p0[0],p2[1]-p0[1]];
-   var l1=Math.hypot(v1[0],v1[1]),l2=Math.hypot(v2[0],v2[1]); if(l1<50||l2<50)continue;
-   var cos=Math.abs((v1[0]*v2[0]+v1[1]*v2[1])/(l1*l2)), ar=Math.abs(v1[0]*v2[1]-v1[1]*v2[0]), sc=ar*Math.max(0,1-cos);
-   if(!best||sc>best[0]) best=[sc,t[a],t[(a+1)%3],t[(a+2)%3]];
-  }
- }
- if(!best) throw'Finder 배치 판정 실패';
- var c0=best[1],f1=best[2],f2=best[3],tr,bl;
- if(f1.c[0]>=f2.c[0]){tr=f1;bl=f2;}else{tr=f2;bl=f1;}
- if(tr.c[1]>bl.c[1]&&Math.abs(tr.c[1]-bl.c[1])>Math.abs(tr.c[0]-bl.c[0])){var t2=tr;tr=bl;bl=t2;}
- return [c0,tr,bl];
-}
-var DST=[[2,2],[13,2],[13,13],[2,13], [99,2],[110,2],[110,13],[99,13], [2,63],[13,63],[13,74],[2,74]]; // TL,TR,BL 외곽코너 (module)
-function imageToPayload(cnv){
- var src=cv.imread(cnv), gray=new cv.Mat(), bin=new cv.Mat();
- cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY,0);
- cv.GaussianBlur(gray,gray,new cv.Size(3,3),0,0,cv.BORDER_DEFAULT);
- cv.adaptiveThreshold(gray,bin,255,cv.ADAPTIVE_THRESH_GAUSSIAN_C,cv.THRESH_BINARY_INV,51,10);
- var warped=new cv.Mat(), srcM=null,dstM=null,H=null;
+function tryAssemble(){
  try{
-  var fs=finders(bin); if(fs.length<3) throw'Finder 3개 미검출';
-  var p=pick3(fs), order=[p[0],p[1],p[2]], sa=[];
-  for(var f=0;f<3;f++) for(var q=0;q<4;q++){ sa.push(order[f].quad[q].x); sa.push(order[f].quad[q].y); }
-  var da=[]; for(var d=0;d<DST.length;d++){ da.push(DST[d][0]*MODULE); da.push(DST[d][1]*MODULE); }
-  srcM=cv.matFromArray(12,1,cv.CV_32FC2,sa); dstM=cv.matFromArray(12,1,cv.CV_32FC2,da);
-  H=cv.findHomography(srcM,dstM,0);
-  if(H.empty()) throw'원근 보정 실패';
-  cv.warpPerspective(bin,warped,H,new cv.Size(GRID_COLS*MODULE,GRID_ROWS*MODULE),cv.INTER_NEAREST,cv.BORDER_CONSTANT,new cv.Scalar(0,0,0,0));
-  var data=warped.data, cols=warped.cols, r=Math.max(1,Math.floor(MODULE/3)), bits=new Uint8Array(CELLS.length);
-  for(var ci=0;ci<CELLS.length;ci++){
-   var x=CELLS[ci][0],y=CELLS[ci][1], cx=Math.floor((x+0.5)*MODULE), cy=Math.floor((y+0.5)*MODULE), sum=0,cnt=0;
-   for(var yy=Math.max(0,cy-r);yy<=cy+r;yy++) for(var xx=Math.max(0,cx-r);xx<=cx+r;xx++){ sum+=data[yy*cols+xx]; cnt++; }
-   bits[ci]=(sum/cnt)>127?1:0; // foreground(흰=255)=검은칸=1
-  }
-  var out=new Uint8Array(Math.floor(CELLS.length/8));
-  for(var i=0;i<out.length;i++){ var v=0; for(var b=0;b<8;b++) v=(v<<1)|bits[i*8+b]; out[i]=v; }
-  return out;
- } finally { src.delete();gray.delete();bin.delete();warped.delete(); if(srcM)srcM.delete(); if(dstM)dstM.delete(); if(H)H.delete(); }
+  var b64=''; for(var i=1;i<=total;i++){ if(collected[i]==null) return; b64+=collected[i]; }
+  var comp=Uint8Array.from(atob(b64),function(c){return c.charCodeAt(0);});
+  var json=pako.ungzip(comp,{to:'string'});
+  lastObj=JSON.parse(json); document.getElementById('btnDl').disabled=false;
+  document.getElementById('status').innerHTML='<b style="color:#86efac">복원 완료 · '+(lastObj.rows||[]).length+'행 · '+(lastObj.columns||[]).length+'컬럼</b> — 엑셀 다운로드 가능';
+ }catch(e){ document.getElementById('status').innerHTML='<span style="color:#fca5a5">조립 실패: '+HM.esc(e.message||String(e))+' — 장을 다시 찍어 주세요.</span>'; }
 }
-function vote(arr,s,e){ var cnt={},best=0,bv=arr[s]; for(var i=s;i<e;i++){ var k=arr[i]; cnt[k]=(cnt[k]||0)+1; if(cnt[k]>best){best=cnt[k];bv=k;} } return bv; }
-function assemble(payloads){
- var pages={}, totals=[], Bs=[];
- for(var i=0;i<payloads.length;i++){ var pl=payloads[i];
-  var page=vote(pl,0,REP), total=vote(pl,REP,2*REP), Bh=vote(pl,2*REP,3*REP), Bl=vote(pl,3*REP,4*REP), B=(Bh<<8)|Bl;
-  pages[page]=pl.slice(HBYTES,HBYTES+CH); totals.push(total); Bs.push(B);
- }
- var total=totals.sort()[Math.floor(totals.length/2)], B=Bs.sort()[Math.floor(Bs.length/2)];
- var missing=[]; for(var k=1;k<=total;k++) if(!pages[k]) missing.push(k);
- if(missing.length) throw'누락 페이지: '+missing.join(', ');
- var stream=new Uint8Array(total*CH);
- for(var k=1;k<=total;k++) stream.set(pages[k],(k-1)*CH);
- var need=B*255, blocks=[]; for(var b=0;b<B;b++) blocks.push(new Uint8Array(255));
- var idx=0; for(var col=0;col<255;col++) for(var b=0;b<B;b++){ if(idx<need&&idx<stream.length) blocks[b][col]=stream[idx]; idx++; }
- var data=[]; for(var b=0;b<B;b++){ var dec=rsDecode(Array.from(blocks[b]),NSYM); for(var z=0;z<dec.length;z++) data.push(dec[z]); }
- var json=pako.ungzip(new Uint8Array(data),{to:'string'});
- var obj=JSON.parse(json);
- if(obj.format!=='LG_QR_GRID_V3') throw'v3 데이터 아님';
- return obj;
-}
-
-// ===== 엑셀 =====
 function buildXlsx(obj){
- var cols=obj.columns||[], rows=obj.rows||[];
+ var cols=obj.columns||[],rows=obj.rows||[];
  var head=['원본행'].concat(cols.map(function(c){return String(c.name||c.letter||'');}));
  var aoa=[head]; rows.forEach(function(it){ aoa.push([it.excelRow].concat(it.values||[])); });
  var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'복원데이터');
- var info=[['항목','값'],['format',obj.format],['sheet',obj.sheet||''],['rows',rows.length],['columns',cols.length]];
- XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(info),'정보');
- XLSX.writeFile(wb,'LG_GRID_복원.xlsx');
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['format',obj.format||''],['sheet',obj.sheet||''],['rows',rows.length],['columns',cols.length]]),'정보');
+ XLSX.writeFile(wb,'QR_복원.xlsx');
 }
-
 // ===== UI =====
-var files=[], lastObj=null, camStream=null, camShots=0;
 function wireUI(){
- var fi=document.getElementById('file'), drop=document.getElementById('drop');
+ var fi=document.getElementById('file'),drop=document.getElementById('drop');
  fi.addEventListener('change',function(){ addFiles(fi.files); fi.value=''; });
  ['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over');});});
  ['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('over');});});
@@ -273,59 +144,45 @@ function wireUI(){
  document.getElementById('btnClear').onclick=clearAll;
  document.getElementById('btnDl').onclick=function(){ if(lastObj) buildXlsx(lastObj); };
  document.getElementById('btnCam').onclick=startCam;
- document.getElementById('btnSnap').onclick=snap;
  document.getElementById('btnCamClose').onclick=stopCam;
+ syncBtns();
 }
-function startCam(){
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ alert('이 브라우저는 실시간 카메라를 지원하지 않습니다. 사진 파일 올리기를 사용하세요.'); return; }
- navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})
-  .then(function(s){ camStream=s; var v=document.getElementById('cam'); v.srcObject=s; v.play(); camShots=0; document.getElementById('camCount').textContent='0'; document.getElementById('campanel').classList.add('on'); document.getElementById('btnCam').style.display='none'; })
-  .catch(function(e){ alert('카메라를 열 수 없습니다: '+(e.message||e)); });
-}
-function snap(){
- var v=document.getElementById('cam'); if(!v.videoWidth) return;
- var c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight; c.getContext('2d').drawImage(v,0,0);
- c.toBlob(function(b){ if(!b)return; var name='촬영_'+(camShots+1)+'.png',f; try{f=new File([b],name,{type:'image/png'});}catch(e){f=b;f.name=name;} files.push(f); camShots++; document.getElementById('camCount').textContent=String(camShots); renderList(); syncBtns(); },'image/png');
-}
-function stopCam(){ if(camStream){camStream.getTracks().forEach(function(t){t.stop();});camStream=null;} document.getElementById('campanel').classList.remove('on'); document.getElementById('btnCam').style.display=''; }
-function addFiles(list){ for(var i=0;i<list.length;i++) if(/^image\//.test(list[i].type)) files.push(list[i]); renderList(); syncBtns(); }
-function clearAll(){ files=[]; lastObj=null; renderList(); document.getElementById('status').textContent=''; document.getElementById('listCard').style.display='none'; syncBtns(); }
-function syncBtns(){ document.getElementById('btnGo').disabled=!(files.length&&cvReady); document.getElementById('btnClear').disabled=!files.length; document.getElementById('btnDl').disabled=!lastObj; }
-function renderList(st){
- var card=document.getElementById('listCard'), tb=document.getElementById('rows');
- if(!files.length){ card.style.display='none'; return; } card.style.display=''; tb.innerHTML='';
- files.forEach(function(f,i){ var tr=document.createElement('tr'); var s=(st&&st[i])||{t:'대기'};
-  var pill=s.cls?('<span class="pill '+s.cls+'">'+HM.esc(s.t)+'</span>'):HM.esc(s.t);
-  tr.innerHTML='<td><img class="thumb" src="'+(f._url||(f._url=URL.createObjectURL(f)))+'"></td><td style="font-size:11.5px;word-break:break-all">'+HM.esc(f.name)+'</td><td class="c">'+pill+'</td><td class="c">'+(s.pg||'')+'</td>';
-  tb.appendChild(tr);
- });
-}
-function loadImg(file){ return new Promise(function(res,rej){ var im=new Image(); im.onload=function(){res(im);}; im.onerror=function(){rej(new Error('이미지 열기 실패'));}; im.src=URL.createObjectURL(file); }); }
+function addFiles(list){ for(var i=0;i<list.length;i++) if(/^image\//.test(list[i].type)) files.push(list[i]); syncBtns(); document.getElementById('btnGo').disabled=!files.length; }
+function clearAll(){ files=[]; collected={}; total=null; lastObj=null; document.getElementById('prog').style.display='none'; syncBtns(); }
+function syncBtns(){ document.getElementById('btnGo').disabled=!files.length; document.getElementById('btnClear').disabled=(!files.length&&!total); document.getElementById('btnDl').disabled=!lastObj; }
+function loadImg(file){ return new Promise(function(res,rej){ var im=new Image(); im.onload=function(){res(im);}; im.onerror=function(){rej(new Error('x'));}; im.src=URL.createObjectURL(file); }); }
 function decodeAll(){
- if(!cvReady) return; lastObj=null; syncBtns();
- var st=files.map(function(){return {t:'대기'};}), payloads=[], idx=0;
+ var i=0;
  function step(){
-  if(idx>=files.length){ finish(); return; }
-  var i=idx++; st[i]={t:'인식 중'}; renderList(st);
-  loadImg(files[i]).then(function(im){
-   var cnv=document.createElement('canvas'); cnv.width=im.naturalWidth; cnv.height=im.naturalHeight; cnv.getContext('2d').drawImage(im,0,0);
-   try{ var pl=imageToPayload(cnv); var page=vote(pl,0,REP), total=vote(pl,REP,2*REP); payloads.push(pl); st[i]={t:'인식',cls:'ok',pg:page+'/'+total}; }
-   catch(e){ var msg=(e&&e.message)||String(e); st[i]={t:'실패: '+msg.slice(0,24),cls:'bad'}; try{ if(HM.log) HM.log('인식실패','['+(files[i]&&files[i].name||'')+'] '+msg,'grid'); }catch(_){}}
-   renderList(st); setTimeout(step,10);
-  }).catch(function(e){ st[i]={t:'실패',cls:'bad'}; renderList(st); setTimeout(step,10); });
- }
- function finish(){
-  var el=document.getElementById('status');
-  if(!payloads.length){ el.innerHTML='<span style="color:#fca5a5">인식된 페이지가 없습니다. 정면·평행으로 다시 촬영해 주세요.</span>'; syncBtns(); return; }
-  try{
-   var obj=assemble(payloads); lastObj=obj;
-   el.innerHTML='복원 완료 · <b>'+(obj.rows||[]).length+'행</b> · '+(obj.columns||[]).length+'컬럼 · ECC 정정 적용됨';
-   document.getElementById('btnDl').disabled=false;
-  }catch(e){ var em=(e&&e.message)||String(e); el.innerHTML='<span style="color:#fca5a5">복원 실패: '+HM.esc(em)+'</span>'; try{ if(HM.log) HM.log('인식실패','조립:'+em,'grid'); }catch(_){}}
-  syncBtns();
+  if(i>=files.length){ files=[]; renderProg(); syncBtns(); return; }
+  var f=files[i++];
+  loadImg(f).then(function(im){
+   var scale=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));
+   var cnv=document.createElement('canvas'); cnv.width=Math.round(im.naturalWidth*scale); cnv.height=Math.round(im.naturalHeight*scale);
+   cnv.getContext('2d').drawImage(im,0,0,cnv.width,cnv.height);
+   var r=decodeCanvas(cnv); if(!r){ try{ if(HM.log)HM.log('인식실패','QR 미인식 '+(f.name||''),'grid'); }catch(_){}}
+   ingest(r); setTimeout(step,5);
+  }).catch(function(){ setTimeout(step,5); });
  }
  step();
 }
+// ===== live camera (auto-detect) =====
+function startCam(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ alert('이 브라우저는 실시간 카메라를 지원하지 않습니다. 사진 올리기를 사용하세요.'); return; }
+ navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})
+  .then(function(s){ camStream=s; var v=document.getElementById('cam'); v.srcObject=s; v.play(); document.getElementById('campanel').classList.add('on'); document.getElementById('btnCam').style.display='none'; scanLoop(); })
+  .catch(function(e){ alert('카메라를 열 수 없습니다: '+(e.message||e)); });
+}
+function scanLoop(){
+ var v=document.getElementById('cam');
+ camTimer=setInterval(function(){
+  if(!v.videoWidth) return;
+  var cnv=document.createElement('canvas'); cnv.width=v.videoWidth; cnv.height=v.videoHeight; cnv.getContext('2d').drawImage(v,0,0);
+  var r=decodeCanvas(cnv);
+  if(r&&collected[r.page]==null){ ingest(r); var got=Object.keys(collected).length; document.getElementById('camStat').textContent=got+(total?('/'+total):''); renderProg(); try{navigator.vibrate&&navigator.vibrate(60);}catch(_){}}
+ },350);
+}
+function stopCam(){ if(camTimer){clearInterval(camTimer);camTimer=null;} if(camStream){camStream.getTracks().forEach(function(t){t.stop();});camStream=null;} document.getElementById('campanel').classList.remove('on'); document.getElementById('btnCam').style.display=''; renderProg(); }
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("../sw.js").catch(function(){});}</script>
 </body></html>
