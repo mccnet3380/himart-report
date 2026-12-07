@@ -26,11 +26,12 @@
  .pkcell input{flex:1}
  .rm{margin-top:10px;font:inherit;font-size:12px;font-weight:700;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:6px 11px;cursor:pointer}
  .addrow{width:100%;font:inherit;font-weight:800;font-size:14px;color:#1d4ed8;background:#eff6ff;border:1px dashed #93c5fd;border-radius:11px;padding:12px;cursor:pointer;margin-bottom:16px}
+ .note{font-size:11.5px;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px 10px;margin-bottom:8px;line-height:1.6}
  .bar{position:sticky;bottom:0;background:#eef1f6;padding:12px 0 2px;display:flex;gap:9px;flex-wrap:wrap;border-top:1px solid #d9dee8}
  .bar button{flex:1;min-width:130px;font:inherit;font-weight:800;font-size:14px;border:none;border-radius:11px;padding:12px;cursor:pointer}
  .save{background:#16a34a;color:#fff}.print{background:#2563eb;color:#fff}.clear{background:#e5e7eb;color:#374151;flex:0 0 auto;min-width:90px}
  .done{font-size:12px;color:#16a34a;font-weight:700;text-align:center;margin-top:8px;min-height:16px}
- @media print{ body{background:#fff} .tip,.addrow,.bar,.rm,.done{display:none!important} .card,.who{border-color:#bbb;break-inside:avoid} }
+ @media print{ body{background:#fff} .tip,.addrow,.bar,.note,.done{display:none!important} .card,.who{border-color:#bbb;break-inside:avoid} }
 </style></head><body><div class="wrap">
 <h1>🗒 업무 내역 작성 양식</h1>
 <p class="sub">본인이 실제로 하는 업무를 <b>항목별로</b>, 그리고 <b>왜 하는지(목적)</b>까지 적어주세요. 다 쓰면 아래 <b>[내용 복사]</b>를 눌러 <b>카톡·메일·문자</b>에 붙여넣어 담당자에게 보내주시면 됩니다. (업로드·공개 없이 받는 분에게만 전달)</p>
@@ -62,6 +63,7 @@
 <div id="rows"></div>
 <button class="addrow" id="add">＋ 업무 항목 추가</button>
 
+<div class="note">※ <b>카톡·앱 미리보기 창에서는 [내용 복사]만 됩니다.</b> 📧메일·🖨PDF가 필요하면 이 파일을 <b>사파리·크롬</b>에서 열어주세요. (인앱 브라우저는 인쇄·메일 앱 호출을 막습니다)</div>
 <div class="bar">
  <button class="save" id="copy" style="flex:1">📋 내용 복사</button>
  <button class="print" id="mail" style="flex:0 0 auto;min-width:78px;background:#0ea5e9">📧 메일</button>
@@ -123,7 +125,6 @@
  $('add').onclick=function(){ addRow({}); save(); };
  $('clr').onclick=function(){ if(confirm('작성한 내용을 모두 지울까요?')){ localStorage.removeItem(KEY); rows.innerHTML=''; $('who').value=''; $('date').value=today(); addRow({}); } };
 
- function csvCell(s){ s=(''+(s==null?'':s)).replace(/"/g,'""'); return '"'+s+'"'; }
  var TO='kksnan63@stagefive.com';
  function val(id){ return ($(id)?$(id).value:'').trim(); }
  function buildText(){
@@ -161,7 +162,9 @@
   location.href='mailto:'+TO+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(fullBody(who));
   $('done').textContent='✉ 메일 앱이 열리면 전송을 눌러주세요. (안 열리면 [내용 복사]를 쓰세요)';
  };
- $('pdf').onclick=function(){ var who=$('who').value.trim(); if(!who){ alert('작성자(담당)를 먼저 입력하세요.'); $('who').focus(); return; } save(); window.print(); };
+ $('pdf').onclick=function(){ var who=val('who'); if(!who){ alert('작성자(담당)를 먼저 입력하세요.'); $('who').focus(); return; } save();
+  if(typeof window.print!=='function'){ alert('이 창에서는 PDF(인쇄)가 안 됩니다. 사파리·크롬에서 열어주세요. (또는 [내용 복사] 사용)'); return; }
+  try{ window.print(); }catch(e){ alert('이 창에서는 PDF(인쇄)가 안 됩니다. 사파리·크롬에서 열어주세요.'); } };
 
  restore();
 })();
