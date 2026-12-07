@@ -151,18 +151,36 @@ function addFiles(list){ for(var i=0;i<list.length;i++) if(/^image\//.test(list[
 function clearAll(){ files=[]; collected={}; total=null; lastObj=null; document.getElementById('prog').style.display='none'; syncBtns(); }
 function syncBtns(){ document.getElementById('btnGo').disabled=!files.length; document.getElementById('btnClear').disabled=(!files.length&&!total); document.getElementById('btnDl').disabled=!lastObj; }
 function loadImg(file){ return new Promise(function(res,rej){ var im=new Image(); im.onload=function(){res(im);}; im.onerror=function(){rej(new Error('x'));}; im.src=URL.createObjectURL(file); }); }
+function drawAt(im,w,h){ var c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(im,0,0,w,h); return c; }
+function decodeImageMulti(im){
+ var W=im.naturalWidth,H=im.naturalHeight,mx=Math.max(W,H),tries=[];
+ tries.push([W,H]);                                   // 원본
+ if(mx>1800){ var s=1800/mx; tries.push([Math.round(W*s),Math.round(H*s)]); }
+ if(mx>1100){ var s2=1100/mx; tries.push([Math.round(W*s2),Math.round(H*s2)]); }
+ if(mx<900){ tries.push([W*2,H*2]); }                 // 작은 스샷 확대
+ for(var t=0;t<tries.length;t++){
+  try{ var r=decodeCanvas(drawAt(im,tries[t][0],tries[t][1])); if(r) return r; }catch(e){}
+ }
+ return null;
+}
 function decodeAll(){
- var i=0;
+ if(typeof jsQR==='undefined'){ document.getElementById('prog').style.display=''; document.getElementById('pages').innerHTML=''; document.getElementById('status').innerHTML='<span style="color:#fca5a5">QR 엔진(jsQR)이 로드되지 않았습니다. 인터넷 연결 확인 후 새로고침해 주세요.</span>'; return; }
+ var queue=files.slice(); files=[]; var i=0, okc=0, failc=0;
+ document.getElementById('prog').style.display=''; document.getElementById('status').textContent='인식 중…';
  function step(){
-  if(i>=files.length){ files=[]; renderProg(); syncBtns(); return; }
-  var f=files[i++];
+  if(i>=queue.length){
+   var msg='처리 '+queue.length+'장 · <b>인식 '+okc+'장</b>'+(failc?(' · 미인식 '+failc+'장'):'');
+   if(okc===0){ document.getElementById('pages').innerHTML=''; document.getElementById('status').innerHTML='<span style="color:#fca5a5">'+msg+' — QR을 읽지 못했습니다. QR을 더 크게/또렷하게 찍어 올려 주세요.</span>'; }
+   else renderProg();
+   syncBtns(); return;
+  }
+  var f=queue[i++];
   loadImg(f).then(function(im){
-   var scale=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));
-   var cnv=document.createElement('canvas'); cnv.width=Math.round(im.naturalWidth*scale); cnv.height=Math.round(im.naturalHeight*scale);
-   cnv.getContext('2d').drawImage(im,0,0,cnv.width,cnv.height);
-   var r=decodeCanvas(cnv); if(!r){ try{ if(HM.log)HM.log('인식실패','QR 미인식 '+(f.name||''),'grid'); }catch(_){}}
-   ingest(r); setTimeout(step,5);
-  }).catch(function(){ setTimeout(step,5); });
+   var r=null; try{ r=decodeImageMulti(im); }catch(e){}
+   if(r){ okc++; ingest(r); } else { failc++; try{ if(HM.log)HM.log('인식실패','QR 미인식 '+(f.name||''),'grid'); }catch(_){}}
+   document.getElementById('status').textContent='인식 중… ('+i+'/'+queue.length+', 인식 '+okc+')';
+   setTimeout(step,5);
+  }).catch(function(){ failc++; setTimeout(step,5); });
  }
  step();
 }
