@@ -74,6 +74,19 @@
  .ctbl tr.wke td.l{color:#2563eb}
  .note{font-size:10.5px;color:var(--sub);margin-top:8px;line-height:1.55}
  .empty{color:var(--sub);font-size:12px;padding:16px;text-align:center}
+ /* 참고 · 월별 */
+ .ref{border:1px solid #c9a227;background:linear-gradient(180deg,rgba(201,162,39,.10),transparent)}
+ :root[data-theme="dark"] .ref{border-color:#6b5a1a;background:linear-gradient(180deg,rgba(107,90,26,.14),transparent)}
+ .reftag{display:inline-block;font-size:11px;font-weight:800;color:#3a2e05;background:#fcd34d;border-radius:6px;padding:2px 8px;margin-bottom:6px}
+ .refsub{font-size:12.5px;font-weight:800;margin:4px 0 8px;color:#b7791f} :root[data-theme="dark"] .refsub{color:#fcd34d}
+ .refsub span{color:var(--sub);font-weight:600;font-size:11px;margin-left:5px}
+ .mbars{display:flex;align-items:flex-end;gap:7px;height:200px;padding-bottom:2px}
+ .mcol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+ .mtot{font-size:10px;font-weight:900;margin-bottom:1px}
+ .mper{font-size:9px;color:#059669;font-weight:800} :root[data-theme="dark"] .mper{color:#34d399}
+ .mstack{width:80%;max-width:40px;display:flex;flex-direction:column-reverse;border-radius:4px 4px 0 0;overflow:hidden}
+ .mstack i{display:block;min-height:2px}
+ .mx2{font-size:10px;color:var(--sub);margin-top:3px;font-weight:700}
  .deny{max-width:420px;margin:60px auto;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:30px 20px}
  .deny .ic{font-size:40px}.deny h3{margin:10px 0 6px;font-size:17px}.deny p{color:var(--sub);font-size:13px;margin:0}
 </style></head><body><div class="wrap">
@@ -93,6 +106,37 @@
  var TMH={all:'전체 = 신규+번이+기변 합산.',net:'순증 = 신규+번이만(기변 제외) · 실질 신규 유치 성과.',chg:'기변만 = 기기변경 수량.'};
  // 채널: [라벨, 개통키(_actuals.days), 근무net키(roster), 색, 표class]
  var CH=[['SKT','SKT','SKT','#2563eb','s'],['KT','KT','KT','#ef4444','k'],['LGU+','LGU+','LG','#db2777','g']];
+ // 참고 · 2026 1~10월 월별 실적(이전 근무자 포함, 22명 합산). 개통=통신향+유선. 교품·부가·리할·자급제 제외(자료 없음)
+ var MREF={ m:['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월'],
+   tong:[7183,6132,8268,5990,6882,8258,7074,7633,6213,5376],
+   wire:[2499,2070,2018,1945,1806,2469,2167,1759,1936,2083],
+   hc:[19,19,20,20,20,22,22,21,21,21] };
+ var mref='all'; // all | tong | wire
+ function mTot(i){ return MREF.tong[i]+MREF.wire[i]; }
+ function mPer(i){ return MREF.hc[i]?mTot(i)/MREF.hc[i]:0; }
+ function renderMonthly(){
+   var box=$('monthly'); if(!box)return; var M=MREF.m;
+   var vals=M.map(function(_,i){ return mref==='all'?mTot(i):MREF[mref==='tong'?'tong':'wire'][i]; });
+   var mx=Math.max.apply(null,vals.concat([1]));
+   var sum=vals.reduce(function(a,b){return a+b;},0), avg=Math.round(sum/vals.length);
+   var pk=vals.indexOf(Math.max.apply(null,vals));
+   var perAvg=(M.reduce(function(a,_,i){return a+mPer(i);},0)/M.length).toFixed(1);
+   var LB={all:'개통',tong:'통신향',wire:'유선'};
+   var h='<span class="reftag">참고 · 2026 1~10월 · 22명 합산</span>';
+   h+='<div class="refsub">📈 월별 개통 추세 · 인당 <span>이전 근무자 포함 · 개통=통신향+유선</span></div>';
+   h+='<div class="seg" id="mseg"><button data-m="all"'+(mref==='all'?' class="on"':'')+'>개통 합계</button><button data-m="tong"'+(mref==='tong'?' class="on"':'')+'>통신향</button><button data-m="wire"'+(mref==='wire'?' class="on"':'')+'>유선</button></div>';
+   h+='<div class="tiles"><div class="tile"><b>'+sum.toLocaleString()+'</b><small>'+LB[mref]+' 1~10월</small></div><div class="tile"><b>'+avg.toLocaleString()+'</b><small>월평균</small></div><div class="tile"><b>'+M[pk]+'</b><small>피크월</small></div><div class="tile"><b>'+(mref==='all'?perAvg:'-')+'</b><small>월 인당 평균</small></div></div>';
+   h+='<div class="lgd">'+(mref==='all'?'<span><i style="background:#2563eb"></i>통신향</span><span><i style="background:#a855f7"></i>유선</span><span style="color:#059669">● 인당</span>':'<span><i style="background:'+(mref==='tong'?'#2563eb':'#a855f7')+'"></i>'+LB[mref]+'</span>')+'</div>';
+   h+='<div class="mbars">'+M.map(function(m,i){ var v=vals[i], seg;
+     if(mref==='all'){ seg='<i style="height:'+(MREF.tong[i]/mx*140).toFixed(1)+'px;background:#2563eb"></i><i style="height:'+(MREF.wire[i]/mx*140).toFixed(1)+'px;background:#a855f7"></i>'; }
+     else { seg='<i style="height:'+(v/mx*140).toFixed(1)+'px;background:'+(mref==='tong'?'#2563eb':'#a855f7')+'"></i>'; }
+     var pl=(mref==='all')?'<span class="mper">인당 '+mPer(i).toFixed(0)+'</span>':'';
+     return '<div class="mcol"><span class="mtot">'+v.toLocaleString()+'</span><div class="mstack">'+seg+'</div>'+pl+'<span class="mx2">'+m+'</span></div>';
+   }).join('')+'</div>';
+   h+='<div class="note">참고용 · 월 단위 · 이전 근무자 포함이라 위 일별 생산성과 <b>분리</b>된 지표입니다. 인당 = 개통(통신향+유선) ÷ 그 월 실인원(총인원, 휴무 무시). 교품·부가·리할·자급제는 개통 실적이 아니라 제외.</div>';
+   box.innerHTML=h;
+   Array.prototype.forEach.call(document.querySelectorAll('#mseg button'),function(b){ b.onclick=function(){ mref=b.getAttribute('data-m'); renderMonthly(); }; });
+ }
 
  function workOf(k){ var hc=A.hc[k]||{}; var w=num(hc.work); if(w)return w; var r=A.rosterHC[k]; return r?num(r.work):0; }
  function netWorkOf(k,netKey){ var hc=A.hc[k]||{}; var hn=(hc.nets||{})[netKey];
@@ -190,13 +234,14 @@
     +'<div class="box"><div id="trend"></div></div>'
     +'<div class="box"><div id="bars"></div></div>'
     +'<div class="box"><div id="wk"></div></div>'
-    +'<div class="box"><div id="prod"></div></div>';
+    +'<div class="box"><div id="prod"></div></div>'
+    +'<div class="box ref"><div id="monthly"></div></div>';
    $('t_to').value=today(); $('t_from').value=shift(today(),-13);
    $('t_from').onchange=function(){ clearQuick(); renderTrend(); };
    $('t_to').onchange=function(){ clearQuick(); renderTrend(); };
    Array.prototype.forEach.call(document.querySelectorAll('.quick button'),function(b){ b.onclick=function(){ setQuick(+b.getAttribute('data-q'),b); }; });
-   Array.prototype.forEach.call(document.querySelectorAll('.seg button'),function(b){ b.onclick=function(){ tmode=b.getAttribute('data-m'); Array.prototype.forEach.call(document.querySelectorAll('.seg button'),function(x){ x.classList.toggle('on',x===b); }); renderTrend(); }; });
-   renderTrend();
+   Array.prototype.forEach.call(document.querySelectorAll('#tseg button, .seg button'),function(b){ if(b.closest('#mseg'))return; b.onclick=function(){ tmode=b.getAttribute('data-m'); Array.prototype.forEach.call(document.querySelectorAll('.seg button'),function(x){ if(x.closest('#mseg'))return; x.classList.toggle('on',x===b); }); renderTrend(); }; });
+   renderTrend(); renderMonthly();
  }
 
  function deny(t,d){ $('app').innerHTML='<div class="deny"><div class="ic">🔒</div><h3>'+t+'</h3><p>'+d+'</p></div>'; }
