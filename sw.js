@@ -1,6 +1,6 @@
 /* 사이트 전체 서비스워커 — 범위 /himart-report/
    v2: 예전 마인드맵(ideamap) 등 모든 옛 캐시를 제거하고 네트워크 우선으로 동작 */
-var CACHE='sfhub-v18';
+var CACHE='sfhub-v19';
 self.addEventListener('install', function(e){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){
   e.waitUntil(

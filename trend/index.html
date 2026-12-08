@@ -16,7 +16,9 @@
  .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
  .box h2{font-size:14px;margin:0 0 10px}
  .range{display:flex;gap:8px;align-items:center;margin-bottom:4px}
- .range input{flex:1;padding:9px;text-align:center;border:1px solid var(--line);border-radius:9px;font:inherit;background:var(--input);color:var(--ink)}
+ .range input{flex:1;padding:11px 9px;text-align:center;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:15px;background:var(--input);color:var(--ink);cursor:pointer;position:relative}
+ .range input::-webkit-calendar-picker-indicator{width:22px;height:22px;cursor:pointer;opacity:.85;filter:invert(.5)}
+ :root[data-theme="dark"] .range input::-webkit-calendar-picker-indicator{filter:invert(.9)}
  .range span{color:var(--sub);font-size:13px}
  .quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
  .quick button{font:inherit;font-size:11.5px;font-weight:700;border:1px solid var(--line);background:var(--soft);color:var(--sub);border-radius:999px;padding:6px 11px;cursor:pointer}
@@ -237,6 +239,7 @@
     +'<div class="box"><div id="prod"></div></div>'
     +'<div class="box ref"><div id="monthly"></div></div>';
    $('t_to').value=today(); $('t_from').value=shift(today(),-13);
+   ['t_from','t_to'].forEach(function(id){ var el=$(id); if(!el)return; var open=function(){ try{ if(el.showPicker) el.showPicker(); }catch(e){} }; el.addEventListener('click',open); el.addEventListener('focus',open); });
    $('t_from').onchange=function(){ clearQuick(); renderTrend(); };
    $('t_to').onchange=function(){ clearQuick(); renderTrend(); };
    Array.prototype.forEach.call(document.querySelectorAll('.quick button'),function(b){ b.onclick=function(){ setQuick(+b.getAttribute('data-q'),b); }; });
