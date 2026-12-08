@@ -1,0 +1,152 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="../theme.css?v=4">
+<script src="../theme.js?v=4"></script>
+<title>개통 추세·생산성</title>
+<style>
+ :root{--bg:#f5f7fb;--panel:#fff;--line:#e3e8f0;--ink:#111827;--sub:#6b7280;--accent:#2563eb}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:15px}
+ .wrap{max-width:860px;margin:0 auto;padding:14px 12px 60px}
+ .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+ h1{font-size:18px;margin:4px 0 2px}
+ .sub{color:var(--sub);font-size:12px;margin:0 0 12px}
+ a.home{color:var(--sub);font-size:12px;text-decoration:none}
+ .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+ .box h2{font-size:14px;margin:0 0 10px}
+ .range{display:flex;gap:8px;align-items:center;margin-bottom:4px}
+ .range input{flex:1;padding:9px;text-align:center;border:1px solid var(--line);border-radius:9px;font:inherit}
+ .range span{color:var(--sub);font-size:13px}
+ .quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+ .quick button{font:inherit;font-size:11.5px;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:999px;padding:6px 11px;cursor:pointer}
+ .quick button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+ .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:4px}
+ .tile{background:#f3f6fb;border-radius:10px;padding:10px 4px;text-align:center}
+ .tile b{display:block;font-size:17px;font-weight:900} .tile small{font-size:10px;color:var(--sub);font-weight:700}
+ .sub2{font-size:12.5px;font-weight:800;margin:4px 0 10px;color:#1d4ed8} .sub2 span{color:var(--sub);font-weight:600;font-size:11px;margin-left:5px}
+ .bars{display:flex;align-items:flex-end;gap:7px;overflow-x:auto;padding-bottom:4px;min-height:214px}
+ .col{flex:1;min-width:42px;display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end}
+ .tot{font-size:12px;font-weight:900}
+ .stack{width:100%;max-width:48px;display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden;margin-top:auto}
+ .stack i{display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:800;min-height:13px}
+ .wire{font-size:10px;color:#7c3aed;font-weight:700}
+ .xl{font-size:10.5px;color:var(--sub);text-align:center;line-height:1.25} .xl b{display:block;color:var(--ink)}
+ .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+ .wk .d{background:#f3f6fb;border-radius:9px;padding:8px 2px;text-align:center}
+ .wk .d .n{font-size:11px;color:var(--sub);font-weight:700} .wk .d b{display:block;font-size:15px;font-weight:900;margin-top:2px}
+ .wk .d.sat b{color:#2563eb}.wk .d.sun b{color:#dc2626}
+ .tbl{width:100%;border-collapse:collapse;font-size:12px}
+ .tbl th,.tbl td{padding:7px 3px;border-bottom:1px solid var(--line);text-align:center}
+ .tbl th{color:var(--sub);font-size:10.5px;font-weight:700} .tbl td.l{text-align:left} .tbl td.p{color:#2563eb;font-weight:800} .tbl td.r{color:#059669;font-weight:800}
+ .note{font-size:10.5px;color:var(--sub);margin-top:8px;line-height:1.55}
+ .empty{color:var(--sub);font-size:12px;padding:16px;text-align:center}
+ .deny{max-width:420px;margin:60px auto;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:30px 20px}
+ .deny .ic{font-size:40px}.deny h3{margin:10px 0 6px;font-size:17px}.deny p{color:var(--sub);font-size:13px;margin:0}
+ .lgd{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--sub);margin:2px 0 10px}
+ .lgd i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+</style></head><body><div class="wrap">
+<div class="top"><h1>📈 개통 추세·생산성</h1><a class="home" href="../hub/">← 허브</a></div>
+<p class="sub">기간·요일별 개통 추세와 출근·지원인력 반영 인당 생산성 · <b>관리자 전용</b></p>
+<div id="app"><p class="sub">불러오는 중…</p></div>
+</div>
+<script src="../auth.js?v=5"></script>
+<script>
+ var $=function(i){return document.getElementById(i);};
+ var num=function(v){ return parseInt((''+(v==null?'':v)).replace(/[^\d]/g,'')||'0',10)||0; };
+ function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+ function shift(ds,n){ var d=new Date(ds+'T00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+ var WD='일월화수목금토';
+ var A={days:{},hc:{},rosterHC:{}};
+
+ function workOf(k){ var hc=A.hc[k]||{}; var w=num(hc.work); if(w)return w; var r=A.rosterHC[k]; return r?num(r.work):0; }
+
+ function buildRows(f,t){
+   var ks=Object.keys(A.days||{}).filter(function(k){return (!f||k>=f)&&(!t||k<=t);}).sort();
+   return ks.map(function(k){ var v=A.days[k]||{}, hc=A.hc[k]||{}; var x=new Date(k+'T00:00');
+     return {k:k,md:(x.getMonth()+1)+'/'+x.getDate(),wd:x.getDay(),v:v,wire:num(v['유선']),
+             mob:num(v.SKT)+num(v.KT)+num(v['LGU+']),work:workOf(k),sup:num(hc.support)}; });
+ }
+
+ function renderTrend(){
+   var f=$('t_from').value, t=$('t_to').value, box=$('trend');
+   var rows=buildRows(f,t);
+   if(!rows.length){ box.innerHTML='<div class="empty">선택 기간에 데이터가 없습니다.</div>'; return; }
+   var mx=Math.max.apply(null,rows.map(function(r){return r.mob;}).concat([1]));
+   var tot=rows.reduce(function(a,r){return a+r.mob;},0), avg=Math.round(tot/rows.length);
+   var peak=rows.reduce(function(a,r){return r.mob>a.mob?r:a;});
+   var pa=rows.filter(function(r){return r.work>0;}).map(function(r){return r.mob/r.work;});
+   var perAvg=pa.length?(pa.reduce(function(a,b){return a+b;},0)/pa.length).toFixed(1):'-';
+
+   var h='<div class="tiles"><div class="tile"><b>'+tot+'</b><small>기간 합계</small></div><div class="tile"><b>'+avg+'</b><small>일평균</small></div><div class="tile"><b>'+peak.md+'·'+peak.mob+'</b><small>피크일</small></div><div class="tile"><b>'+perAvg+'</b><small>인당 평균</small></div></div>';
+   box.innerHTML=h;
+
+   // ① 일자별 추세
+   var b='<div class="sub2">① 일자별 개통 추세 <span>통신사별 수량 · 모바일</span></div>';
+   b+='<div class="lgd"><span><i style="background:#2563eb"></i>SKT</span><span><i style="background:#ef4444"></i>KT</span><span><i style="background:#db2777"></i>LGU+</span><span>유선=막대 아래 표기</span></div>';
+   b+='<div class="bars">'+rows.map(function(r){
+     function seg(val,c){return val>0?'<i style="height:'+Math.max(13,val/mx*150).toFixed(1)+'px;background:'+c+'">'+val+'</i>':'';}
+     var st=r.wd===0?' style="color:#dc2626"':(r.wd===6?' style="color:#2563eb"':'');
+     return '<div class="col"><span class="tot">'+r.mob+'</span><div class="stack">'+seg(num(r.v.SKT),'#2563eb')+seg(num(r.v.KT),'#ef4444')+seg(num(r.v['LGU+']),'#db2777')+'</div><span class="wire">유선 '+r.wire+'</span><span class="xl"'+st+'><b>'+r.md+'</b>'+WD[r.wd]+'</span></div>';
+   }).join('')+'</div>';
+   $('bars').innerHTML=b;
+
+   // ② 요일별 평균
+   var wsum=[0,0,0,0,0,0,0], wcnt=[0,0,0,0,0,0,0];
+   rows.forEach(function(r){ wsum[r.wd]+=r.mob; wcnt[r.wd]++; });
+   var order=[1,2,3,4,5,6,0]; // 월~일
+   var w='<div class="sub2">② 요일별 평균 모바일 <span>해당 기간 내</span></div><div class="wk">';
+   order.forEach(function(d){ var av=wcnt[d]?Math.round(wsum[d]/wcnt[d]):'-'; var cls=d===6?' sat':(d===0?' sun':'');
+     w+='<div class="d'+cls+'"><div class="n">'+WD[d]+'</div><b>'+av+'</b></div>'; });
+   w+='</div><div class="note">요일별 평균 = 기간 내 같은 요일 모바일 개통의 평균. 요일 편차 파악용.</div>';
+   $('wk').innerHTML=w;
+
+   // ③ 인당 생산성
+   var g='<div class="sub2">③ 인당 생산성 <span>모바일 ÷ 인원</span></div>';
+   g+='<table class="tbl"><tr><th>일자</th><th>모바일</th><th>근무</th><th>지원</th><th>순수 인당</th><th>실질 인당</th></tr>'+rows.map(function(r){
+     var pure=r.work>0?(r.mob/r.work).toFixed(1):'-', real=(r.work+r.sup)>0?(r.mob/(r.work+r.sup)).toFixed(1):'-';
+     return '<tr><td class="l">'+r.md+'('+WD[r.wd]+')</td><td>'+r.mob+'</td><td>'+r.work+'</td><td>'+(r.sup||'-')+'</td><td class="p">'+pure+'</td><td class="r">'+real+'</td></tr>';
+   }).join('')+'</table><div class="note">순수 인당 = 모바일 ÷ 근무 · 실질 인당 = 모바일 ÷ (근무 + 타부서 지원). 근무는 근무표 자동집계, 지원인력은 개통실적 마감에서 입력됩니다.</div>';
+   $('prod').innerHTML=g;
+ }
+
+ function setQuick(days,btn){ $('t_to').value=today(); $('t_from').value=shift(today(),-(days-1));
+   Array.prototype.forEach.call(document.querySelectorAll('.quick button'),function(b){ b.classList.toggle('on',b===btn); });
+   renderTrend(); }
+
+ function renderPage(){
+   var html=''
+    +'<div class="box"><h2>🗓 기간 선택</h2>'
+    +'<div class="range"><input type="date" id="t_from"><span>~</span><input type="date" id="t_to"></div>'
+    +'<div class="quick"><button data-q="7">최근 7일</button><button data-q="14" class="on">최근 14일</button><button data-q="30">최근 30일</button></div>'
+    +'</div>'
+    +'<div class="box" id="tilebox"><div id="trend"></div></div>'
+    +'<div class="box"><div id="bars"></div></div>'
+    +'<div class="box"><div id="wk"></div></div>'
+    +'<div class="box"><div id="prod"></div></div>';
+   $('app').innerHTML=html;
+   $('t_to').value=today(); $('t_from').value=shift(today(),-13);
+   $('t_from').onchange=function(){ clearQuick(); renderTrend(); };
+   $('t_to').onchange=function(){ clearQuick(); renderTrend(); };
+   Array.prototype.forEach.call(document.querySelectorAll('.quick button'),function(b){ b.onclick=function(){ setQuick(+b.getAttribute('data-q'),b); }; });
+   renderTrend();
+ }
+ function clearQuick(){ Array.prototype.forEach.call(document.querySelectorAll('.quick button'),function(b){ b.classList.remove('on'); }); }
+
+ function deny(t,d){ $('app').innerHTML='<div class="deny"><div class="ic">🔒</div><h3>'+t+'</h3><p>'+d+'</p></div>'; }
+
+ function start(){
+   var m=HM.me();
+   if(!m){ HM.toLogin(); return; }
+   HM.bar();
+   if(!m.approved){ deny('가입 승인 대기','관리자 승인 후 이용할 수 있습니다.'); return; }
+   if(!(m.isMCC||m.isHimartMgr||m.isOwner)){ deny('관리자 전용','추세·생산성 자료는 센터장·실장(관리자) 이상만 열람할 수 있습니다.'); return; }
+   HM.afetch('/mindmap_docs?id=eq._actuals&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){
+     var sd=(j&&j[0]&&j[0].data)||{};
+     A.days=sd.days||{}; A.hc=sd.hc||{}; A.rosterHC=sd.rosterHC||{};
+     renderPage();
+   }).catch(function(){ deny('불러오기 실패','네트워크를 확인하고 새로고침해주세요.'); });
+ }
+ start();
+</script>
+</body></html>

@@ -63,6 +63,7 @@
  function common(m){ var h=sec('🧰 공통 도구')+'<div class="grid">'
      +card('../check/','🔎','개통 대조','포털 vs 하이시스 사진 OCR 검증')
      +card('../','📊','개통실적','통신사별 금일/월 누적 · 마감 보고');
+   if(m.isMCC||m.isHimartMgr||m.isOwner) h+=card('../trend/','📈','추세·생산성','기간/요일 추세 · 인당 생산성 (관리자 전용)');
    if(m.isOwner) h+=card('../grid/','🔳','QR → 엑셀','전산 QR 촬영 → 엑셀 복원 (테스트)');
    h+= m ? card('../schedule/','📅','근무표','2026년 12월 · 일자별·전체표 · 망별/관리자')
          : lockCard('../schedule/','📅','근무표','근무/휴무 일정');
