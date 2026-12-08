@@ -21,33 +21,56 @@
  .quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
  .quick button{font:inherit;font-size:11.5px;font-weight:700;border:1px solid var(--line);background:var(--soft);color:var(--sub);border-radius:999px;padding:6px 11px;cursor:pointer}
  .quick button.on{background:var(--accent);border-color:var(--accent);color:#fff}
- .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:4px}
+ .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
  .tile{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 4px;text-align:center}
  .tile b{display:block;font-size:17px;font-weight:900} .tile small{font-size:10px;color:var(--sub);font-weight:700}
- .sub2{font-size:12.5px;font-weight:800;margin:4px 0 10px;color:#1d4ed8} .sub2 span{color:var(--sub);font-weight:600;font-size:11px;margin-left:5px}
- .bars{display:flex;align-items:flex-end;gap:7px;overflow-x:auto;padding-bottom:4px;min-height:214px}
- .col{flex:1;min-width:42px;display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end}
- .tot{font-size:12px;font-weight:900}
- .stack{width:100%;max-width:48px;display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden;margin-top:auto}
- .stack i{display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:800;min-height:13px}
- .wire{font-size:10px;color:#7c3aed;font-weight:700}
- .xl{font-size:10.5px;color:var(--sub);text-align:center;line-height:1.25} .xl b{display:block;color:var(--ink)}
+ .sub2{font-size:12.5px;font-weight:800;margin:0 0 8px;color:#1d4ed8} .sub2 span{color:var(--sub);font-weight:600;font-size:11px;margin-left:5px}
+ .lgd{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--sub);margin:2px 0 10px}
+ .lgd i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+
+ /* ① 가로 막대 리스트 */
+ .rows{display:flex;flex-direction:column}
+ .row{display:grid;grid-template-columns:62px 1fr 42px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+ .row:last-child{border-bottom:none}
+ .rd{font-size:11px;color:var(--sub)} .rd b{color:var(--ink);font-weight:700}
+ .rd.sat b{color:#2563eb}.rd.sun b{color:#dc2626}
+ .rbar{height:17px;display:flex;border-radius:5px;overflow:hidden;background:var(--soft)}
+ .rbar i{height:100%;min-width:0}
+ .rtot{font-size:12.5px;font-weight:800;text-align:right}
+ .rwire{font-size:9px;color:#7c3aed;font-weight:700}
+
+ /* 요일별 */
  .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
  .wk .d{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:8px 2px;text-align:center}
  .wk .d .n{font-size:11px;color:var(--sub);font-weight:700} .wk .d b{display:block;font-size:15px;font-weight:900;margin-top:2px}
  .wk .d.sat b{color:#2563eb}.wk .d.sun b{color:#dc2626}
- .tbl{width:100%;border-collapse:collapse;font-size:12px}
- .tbl th,.tbl td{padding:7px 3px;border-bottom:1px solid var(--line);text-align:center}
- .tbl th{color:var(--sub);font-size:10.5px;font-weight:700} .tbl td.l{text-align:left} .tbl td.p{color:#2563eb;font-weight:800} .tbl td.r{color:#059669;font-weight:800}
+
+ /* ③ 채널별 */
+ .ch{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+ .cc{border:1px solid var(--line);border-radius:12px;padding:12px 10px}
+ .cc .nm{font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px;margin-bottom:8px}
+ .cc .nm i{width:10px;height:10px;border-radius:3px}
+ .cc .big{font-size:24px;font-weight:900;line-height:1} .cc .big small{font-size:11px;color:var(--sub);font-weight:700;margin-left:3px}
+ .cc .cap{font-size:10px;color:var(--sub);margin-top:3px;line-height:1.4}
+ .cmp{display:flex;flex-direction:column;gap:9px;margin-bottom:10px}
+ .cmpr{display:grid;grid-template-columns:48px 1fr 40px;align-items:center;gap:8px}
+ .cmpr .lb{font-size:12px;font-weight:800}
+ .cmpr .tr{height:18px;background:var(--soft);border-radius:5px;overflow:hidden}
+ .cmpr .tr i{display:block;height:100%}
+ .cmpr .vv{font-size:13px;font-weight:900;text-align:right}
+ .ctbl{width:100%;border-collapse:collapse;font-size:12px}
+ .ctbl th,.ctbl td{padding:6px 2px;border-bottom:1px solid var(--line);text-align:center}
+ .ctbl th{color:var(--sub);font-size:10px;font-weight:700} .ctbl td.l{text-align:left;color:var(--sub)}
+ .ctbl td.s{color:#2563eb;font-weight:800}.ctbl td.k{color:#ef4444;font-weight:800}.ctbl td.g{color:#db2777;font-weight:800}
+ .ctbl td .qd{font-size:9px;color:var(--sub);font-weight:600}
+ .ctbl tr.wke td.l{color:#2563eb}
  .note{font-size:10.5px;color:var(--sub);margin-top:8px;line-height:1.55}
  .empty{color:var(--sub);font-size:12px;padding:16px;text-align:center}
  .deny{max-width:420px;margin:60px auto;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:30px 20px}
  .deny .ic{font-size:40px}.deny h3{margin:10px 0 6px;font-size:17px}.deny p{color:var(--sub);font-size:13px;margin:0}
- .lgd{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--sub);margin:2px 0 10px}
- .lgd i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 </style></head><body><div class="wrap">
 <div class="top"><h1>📈 개통 추세·생산성</h1><a class="home" href="../hub/">← 허브</a></div>
-<p class="sub">기간·요일별 개통 추세와 출근·지원인력 반영 인당 생산성 · <b>관리자 전용</b></p>
+<p class="sub">기간·요일별 추세와 채널별 인당 생산성 · <b>관리자 전용</b></p>
 <div id="app"><p class="sub">불러오는 중…</p></div>
 </div>
 <script src="../auth.js?v=5"></script>
@@ -58,8 +81,13 @@
  function shift(ds,n){ var d=new Date(ds+'T00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
  var WD='일월화수목금토';
  var A={days:{},hc:{},rosterHC:{}};
+ // 채널: [라벨, 개통키(_actuals.days), 근무net키(roster), 색, 표class]
+ var CH=[['SKT','SKT','SKT','#2563eb','s'],['KT','KT','KT','#ef4444','k'],['LGU+','LGU+','LG','#db2777','g']];
 
  function workOf(k){ var hc=A.hc[k]||{}; var w=num(hc.work); if(w)return w; var r=A.rosterHC[k]; return r?num(r.work):0; }
+ function netWorkOf(k,netKey){ var hc=A.hc[k]||{}; var hn=(hc.nets||{})[netKey];
+   if(hn&&hn.w!=null&&(''+hn.w)!=='') return num(hn.w);
+   var r=A.rosterHC[k]; var rn=r&&(r.nets||{})[netKey]; return rn?num(rn.w):0; }
 
  function buildRows(f,t){
    var ks=Object.keys(A.days||{}).filter(function(k){return (!f||k>=f)&&(!t||k<=t);}).sort();
@@ -69,69 +97,78 @@
  }
 
  function renderTrend(){
-   var f=$('t_from').value, t=$('t_to').value, box=$('trend');
+   var f=$('t_from').value, t=$('t_to').value;
    var rows=buildRows(f,t);
-   if(!rows.length){ box.innerHTML='<div class="empty">선택 기간에 데이터가 없습니다.</div>'; return; }
+   if(!rows.length){ $('trend').innerHTML='<div class="empty">선택 기간에 데이터가 없습니다.</div>'; $('bars').innerHTML=''; $('wk').innerHTML=''; $('prod').innerHTML=''; return; }
    var mx=Math.max.apply(null,rows.map(function(r){return r.mob;}).concat([1]));
    var tot=rows.reduce(function(a,r){return a+r.mob;},0), avg=Math.round(tot/rows.length);
    var peak=rows.reduce(function(a,r){return r.mob>a.mob?r:a;});
    var pa=rows.filter(function(r){return r.work>0;}).map(function(r){return r.mob/r.work;});
    var perAvg=pa.length?(pa.reduce(function(a,b){return a+b;},0)/pa.length).toFixed(1):'-';
 
-   var h='<div class="tiles"><div class="tile"><b>'+tot+'</b><small>기간 합계</small></div><div class="tile"><b>'+avg+'</b><small>일평균</small></div><div class="tile"><b>'+peak.md+'·'+peak.mob+'</b><small>피크일</small></div><div class="tile"><b>'+perAvg+'</b><small>인당 평균</small></div></div>';
-   box.innerHTML=h;
+   $('trend').innerHTML='<div class="tiles"><div class="tile"><b>'+tot+'</b><small>기간 합계</small></div><div class="tile"><b>'+avg+'</b><small>일평균</small></div><div class="tile"><b>'+peak.md+'·'+peak.mob+'</b><small>피크일</small></div><div class="tile"><b>'+perAvg+'</b><small>인당 평균</small></div></div>';
 
-   // ① 일자별 추세
-   var b='<div class="sub2">① 일자별 개통 추세 <span>통신사별 수량 · 모바일</span></div>';
-   b+='<div class="lgd"><span><i style="background:#2563eb"></i>SKT</span><span><i style="background:#ef4444"></i>KT</span><span><i style="background:#db2777"></i>LGU+</span><span>유선=막대 아래 표기</span></div>';
-   b+='<div class="bars">'+rows.map(function(r){
-     function seg(val,c){return val>0?'<i style="height:'+Math.max(13,val/mx*150).toFixed(1)+'px;background:'+c+'">'+val+'</i>':'';}
-     var st=r.wd===0?' style="color:#dc2626"':(r.wd===6?' style="color:#2563eb"':'');
-     return '<div class="col"><span class="tot">'+r.mob+'</span><div class="stack">'+seg(num(r.v.SKT),'#2563eb')+seg(num(r.v.KT),'#ef4444')+seg(num(r.v['LGU+']),'#db2777')+'</div><span class="wire">유선 '+r.wire+'</span><span class="xl"'+st+'><b>'+r.md+'</b>'+WD[r.wd]+'</span></div>';
-   }).join('')+'</div>';
+   // ① 가로 막대 리스트
+   var b='<div class="sub2">① 일자별 개통 추세 <span>하루 한 줄 · 통신사별</span></div>';
+   b+='<div class="lgd"><span><i style="background:#2563eb"></i>SKT</span><span><i style="background:#ef4444"></i>KT</span><span><i style="background:#db2777"></i>LGU+</span><span style="color:#7c3aed">유선=우측</span></div>';
+   b+='<div class="rows">'+rows.map(function(r){ var cls=r.wd===6?' sat':(r.wd===0?' sun':'');
+     function seg(val,c){ return val>0?'<i style="width:'+(val/mx*100).toFixed(2)+'%;background:'+c+'"></i>':''; }
+     return '<div class="row"><div class="rd'+cls+'"><b>'+r.md+'</b> '+WD[r.wd]+'</div>'+
+       '<div class="rbar">'+seg(num(r.v.SKT),'#2563eb')+seg(num(r.v.KT),'#ef4444')+seg(num(r.v['LGU+']),'#db2777')+'</div>'+
+       '<div class="rtot">'+r.mob+(r.wire?'<div class="rwire">유선 '+r.wire+'</div>':'')+'</div></div>'; }).join('')+'</div>';
    $('bars').innerHTML=b;
 
    // ② 요일별 평균
    var wsum=[0,0,0,0,0,0,0], wcnt=[0,0,0,0,0,0,0];
    rows.forEach(function(r){ wsum[r.wd]+=r.mob; wcnt[r.wd]++; });
-   var order=[1,2,3,4,5,6,0]; // 월~일
    var w='<div class="sub2">② 요일별 평균 모바일 <span>해당 기간 내</span></div><div class="wk">';
-   order.forEach(function(d){ var av=wcnt[d]?Math.round(wsum[d]/wcnt[d]):'-'; var cls=d===6?' sat':(d===0?' sun':'');
+   [1,2,3,4,5,6,0].forEach(function(d){ var av=wcnt[d]?Math.round(wsum[d]/wcnt[d]):'-'; var cls=d===6?' sat':(d===0?' sun':'');
      w+='<div class="d'+cls+'"><div class="n">'+WD[d]+'</div><b>'+av+'</b></div>'; });
    w+='</div><div class="note">요일별 평균 = 기간 내 같은 요일 모바일 개통의 평균. 요일 편차 파악용.</div>';
    $('wk').innerHTML=w;
 
-   // ③ 인당 생산성
-   var g='<div class="sub2">③ 인당 생산성 <span>모바일 ÷ 인원</span></div>';
-   g+='<table class="tbl"><tr><th>일자</th><th>모바일</th><th>근무</th><th>지원</th><th>순수 인당</th><th>실질 인당</th></tr>'+rows.map(function(r){
-     var pure=r.work>0?(r.mob/r.work).toFixed(1):'-', real=(r.work+r.sup)>0?(r.mob/(r.work+r.sup)).toFixed(1):'-';
-     return '<tr><td class="l">'+r.md+'('+WD[r.wd]+')</td><td>'+r.mob+'</td><td>'+r.work+'</td><td>'+(r.sup||'-')+'</td><td class="p">'+pure+'</td><td class="r">'+real+'</td></tr>';
-   }).join('')+'</table><div class="note">순수 인당 = 모바일 ÷ 근무 · 실질 인당 = 모바일 ÷ (근무 + 타부서 지원). 근무는 근무표 자동집계, 지원인력은 개통실적 마감에서 입력됩니다.</div>';
+   // ③ 채널별 인당 생산성 (개통량 ÷ 그 채널 근무자수)
+   var agg={}; CH.forEach(function(c){ var q=0,mdc=0; rows.forEach(function(r){ q+=num(r.v[c[1]]); mdc+=netWorkOf(r.k,c[2]); }); agg[c[0]]={q:q,md:mdc,per:mdc?q/mdc:0}; });
+   var perMax=Math.max.apply(null,CH.map(function(c){return agg[c[0]].per;}).concat([0.1]));
+   var g='<div class="sub2">③ 채널별 인당 생산성 <span>개통 ÷ 채널 근무</span></div>';
+   g+='<div class="ch">'+CH.map(function(c){ var a=agg[c[0]]; var avgW=rows.length?(a.md/rows.length).toFixed(1):'-';
+     return '<div class="cc"><div class="nm"><i style="background:'+c[3]+'"></i>'+c[0]+'</div><div class="big">'+a.per.toFixed(1)+'<small>인당</small></div><div class="cap">개통 '+a.q+' · 근무 '+a.md+'일<br>일평균 근무 '+avgW+'명</div></div>'; }).join('')+'</div>';
+   g+='<div class="cmp">'+CH.map(function(c){ var a=agg[c[0]];
+     return '<div class="cmpr"><div class="lb" style="color:'+c[3]+'">'+c[0]+'</div><div class="tr"><i style="width:'+(a.per/perMax*100).toFixed(1)+'%;background:'+c[3]+'"></i></div><div class="vv">'+a.per.toFixed(1)+'</div></div>'; }).join('')+'</div>';
+   g+='<table class="ctbl"><tr><th>일자</th><th>SKT</th><th>KT</th><th>LGU+</th></tr>'+rows.map(function(r){ var wke=(r.wd===0||r.wd===6);
+     function cell(c){ var q=num(r.v[c[1]]), wk=netWorkOf(r.k,c[2]); var p=wk?(q/wk).toFixed(1):'-';
+       return '<td class="'+c[4]+'">'+p+'<div class="qd">'+q+'/'+wk+'</div></td>'; }
+     return '<tr class="'+(wke?'wke':'')+'"><td class="l">'+r.md+'('+WD[r.wd]+')</td>'+CH.map(cell).join('')+'</tr>'; }).join('')+'</table>';
+   // ④ 전체(지원 포함 실질)
+   var tW=rows.reduce(function(a,r){return a+r.work;},0), tS=rows.reduce(function(a,r){return a+r.sup;},0);
+   var pure=tW?(tot/tW).toFixed(1):'-', real=(tW+tS)?(tot/(tW+tS)).toFixed(1):'-';
+   g+='<div class="sub2" style="margin-top:14px">④ 전체 인당 <span>지원 포함 실질</span></div>';
+   g+='<div class="tiles" style="grid-template-columns:repeat(3,1fr)"><div class="tile"><b>'+tot+'</b><small>모바일 합계</small></div><div class="tile"><b>'+pure+'</b><small>순수 인당</small></div><div class="tile"><b>'+real+'</b><small>실질 인당</small></div></div>';
+   g+='<div class="note">채널별 = 통신사 개통 ÷ 그 채널 근무자(근무표/마감 집계). 유선·타부서 지원은 채널에 안 묶여 채널별에선 제외하고, 전체 ④에서 지원 포함 <b>실질 인당</b>(모바일 ÷ (근무+지원))으로 봅니다.</div>';
    $('prod').innerHTML=g;
  }
 
  function setQuick(days,btn){ $('t_to').value=today(); $('t_from').value=shift(today(),-(days-1));
    Array.prototype.forEach.call(document.querySelectorAll('.quick button'),function(b){ b.classList.toggle('on',b===btn); });
    renderTrend(); }
+ function clearQuick(){ Array.prototype.forEach.call(document.querySelectorAll('.quick button'),function(b){ b.classList.remove('on'); }); }
 
  function renderPage(){
-   var html=''
+   $('app').innerHTML=''
     +'<div class="box"><h2>🗓 기간 선택</h2>'
     +'<div class="range"><input type="date" id="t_from"><span>~</span><input type="date" id="t_to"></div>'
     +'<div class="quick"><button data-q="7">최근 7일</button><button data-q="14" class="on">최근 14일</button><button data-q="30">최근 30일</button></div>'
     +'</div>'
-    +'<div class="box" id="tilebox"><div id="trend"></div></div>'
+    +'<div class="box"><div id="trend"></div></div>'
     +'<div class="box"><div id="bars"></div></div>'
     +'<div class="box"><div id="wk"></div></div>'
     +'<div class="box"><div id="prod"></div></div>';
-   $('app').innerHTML=html;
    $('t_to').value=today(); $('t_from').value=shift(today(),-13);
    $('t_from').onchange=function(){ clearQuick(); renderTrend(); };
    $('t_to').onchange=function(){ clearQuick(); renderTrend(); };
    Array.prototype.forEach.call(document.querySelectorAll('.quick button'),function(b){ b.onclick=function(){ setQuick(+b.getAttribute('data-q'),b); }; });
    renderTrend();
  }
- function clearQuick(){ Array.prototype.forEach.call(document.querySelectorAll('.quick button'),function(b){ b.classList.remove('on'); }); }
 
  function deny(t,d){ $('app').innerHTML='<div class="deny"><div class="ic">🔒</div><h3>'+t+'</h3><p>'+d+'</p></div>'; }
 
