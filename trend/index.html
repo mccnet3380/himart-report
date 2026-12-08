@@ -34,8 +34,8 @@
  .row:last-child{border-bottom:none}
  .rd{font-size:11px;color:var(--sub)} .rd b{color:var(--ink);font-weight:700}
  .rd.sat b{color:#2563eb}.rd.sun b{color:#dc2626}
- .rbar{height:17px;display:flex;border-radius:5px;overflow:hidden;background:var(--soft)}
- .rbar i{height:100%;min-width:0}
+ .rbar{height:18px;display:flex;border-radius:5px;overflow:hidden;background:var(--soft)}
+ .rbar i{height:100%;min-width:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:800;overflow:hidden;white-space:nowrap}
  .rtot{font-size:12.5px;font-weight:800;text-align:right}
  .rwire{font-size:9px;color:#7c3aed;font-weight:700}
 
@@ -62,6 +62,7 @@
  .ctbl th,.ctbl td{padding:6px 2px;border-bottom:1px solid var(--line);text-align:center}
  .ctbl th{color:var(--sub);font-size:10px;font-weight:700} .ctbl td.l{text-align:left;color:var(--sub)}
  .ctbl td.s{color:#2563eb;font-weight:800}.ctbl td.k{color:#ef4444;font-weight:800}.ctbl td.g{color:#db2777;font-weight:800}
+ .ctbl td.p{color:#2563eb;font-weight:800}.ctbl td.r{color:#059669;font-weight:800}
  .ctbl td .qd{font-size:9px;color:var(--sub);font-weight:600}
  .ctbl tr.wke td.l{color:#2563eb}
  .note{font-size:10.5px;color:var(--sub);margin-top:8px;line-height:1.55}
@@ -112,7 +113,7 @@
    var b='<div class="sub2">① 일자별 개통 추세 <span>하루 한 줄 · 통신사별</span></div>';
    b+='<div class="lgd"><span><i style="background:#2563eb"></i>SKT</span><span><i style="background:#ef4444"></i>KT</span><span><i style="background:#db2777"></i>LGU+</span><span style="color:#7c3aed">유선=우측</span></div>';
    b+='<div class="rows">'+rows.map(function(r){ var cls=r.wd===6?' sat':(r.wd===0?' sun':'');
-     function seg(val,c){ return val>0?'<i style="width:'+(val/mx*100).toFixed(2)+'%;background:'+c+'"></i>':''; }
+     function seg(val,c){ return val>0?'<i style="width:'+(val/mx*100).toFixed(2)+'%;background:'+c+'">'+val+'</i>':''; }
      return '<div class="row"><div class="rd'+cls+'"><b>'+r.md+'</b> '+WD[r.wd]+'</div>'+
        '<div class="rbar">'+seg(num(r.v.SKT),'#2563eb')+seg(num(r.v.KT),'#ef4444')+seg(num(r.v['LGU+']),'#db2777')+'</div>'+
        '<div class="rtot">'+r.mob+(r.wire?'<div class="rwire">유선 '+r.wire+'</div>':'')+'</div></div>'; }).join('')+'</div>';
@@ -139,12 +140,15 @@
      function cell(c){ var q=num(r.v[c[1]]), wk=netWorkOf(r.k,c[2]); var p=wk?(q/wk).toFixed(1):'-';
        return '<td class="'+c[4]+'">'+p+'<div class="qd">'+q+'/'+wk+'</div></td>'; }
      return '<tr class="'+(wke?'wke':'')+'"><td class="l">'+r.md+'('+WD[r.wd]+')</td>'+CH.map(cell).join('')+'</tr>'; }).join('')+'</table>';
-   // ④ 전체(지원 포함 실질)
+   // ④ 전체(근무·지원 반영)
    var tW=rows.reduce(function(a,r){return a+r.work;},0), tS=rows.reduce(function(a,r){return a+r.sup;},0);
    var pure=tW?(tot/tW).toFixed(1):'-', real=(tW+tS)?(tot/(tW+tS)).toFixed(1):'-';
-   g+='<div class="sub2" style="margin-top:14px">④ 전체 인당 <span>지원 포함 실질</span></div>';
-   g+='<div class="tiles" style="grid-template-columns:repeat(3,1fr)"><div class="tile"><b>'+tot+'</b><small>모바일 합계</small></div><div class="tile"><b>'+pure+'</b><small>순수 인당</small></div><div class="tile"><b>'+real+'</b><small>실질 인당</small></div></div>';
-   g+='<div class="note">채널별 = 통신사 개통 ÷ 그 채널 근무자(근무표/마감 집계). 유선·타부서 지원은 채널에 안 묶여 채널별에선 제외하고, 전체 ④에서 지원 포함 <b>실질 인당</b>(모바일 ÷ (근무+지원))으로 봅니다.</div>';
+   g+='<div class="sub2" style="margin-top:14px">④ 전체 인당 <span>근무·지원 반영</span></div>';
+   g+='<div class="tiles" style="grid-template-columns:repeat(4,1fr)"><div class="tile"><b>'+tot+'</b><small>모바일 합계</small></div><div class="tile"><b>'+tW+'</b><small>근무(연인원)</small></div><div class="tile"><b>'+(tS||0)+'</b><small>지원(연인원)</small></div><div class="tile"><b>'+real+'</b><small>실질 인당</small></div></div>';
+   g+='<table class="ctbl" style="margin-top:4px"><tr><th>일자</th><th>모바일</th><th>근무</th><th>지원</th><th>순수 인당</th><th>실질 인당</th></tr>'+rows.map(function(r){ var wke=(r.wd===0||r.wd===6);
+     var pp=r.work?(r.mob/r.work).toFixed(1):'-', rr=(r.work+r.sup)?(r.mob/(r.work+r.sup)).toFixed(1):'-';
+     return '<tr class="'+(wke?'wke':'')+'"><td class="l">'+r.md+'('+WD[r.wd]+')</td><td>'+r.mob+'</td><td>'+r.work+'</td><td>'+(r.sup||'-')+'</td><td class="p">'+pp+'</td><td class="r">'+rr+'</td></tr>'; }).join('')+'</table>';
+   g+='<div class="note">채널별(③) = 통신사 개통 ÷ 그 채널 근무자. 전체(④) 순수 인당 = 모바일 ÷ 근무 · 실질 인당 = 모바일 ÷ (근무 + 타부서 지원). <b>지원</b>은 개통실적 마감의 ‘타부서 지원인력’ 입력값이며, 입력 전엔 ‘-’로 표시됩니다.</div>';
    $('prod').innerHTML=g;
  }
 
