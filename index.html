@@ -39,6 +39,26 @@
  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(18px);background:#111827;color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,.3)}
  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
  .sync{font-size:11px;color:var(--sub);text-align:right;margin:-6px 2px 10px}
+ /* ── 기간 추세 ── */
+ .tr-range{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+ .tr-range input{flex:1;padding:8px;text-align:center}
+ .tr-range span{color:var(--sub);font-size:13px}
+ .tr-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px}
+ .tr-tile{background:#f3f6fb;border-radius:10px;padding:9px 4px;text-align:center}
+ .tr-tile b{display:block;font-size:16px;font-weight:900} .tr-tile small{font-size:10px;color:var(--sub);font-weight:700}
+ .tr-sub{font-size:12.5px;font-weight:800;margin:12px 0 8px;color:#1d4ed8} .tr-sub span{color:var(--sub);font-weight:600;font-size:11px;margin-left:5px}
+ .tr-bars{display:flex;align-items:flex-end;gap:7px;overflow-x:auto;padding-bottom:4px;min-height:210px}
+ .tr-col{flex:1;min-width:42px;display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end}
+ .tr-tot{font-size:12px;font-weight:900}
+ .tr-stack{width:100%;max-width:48px;display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden;margin-top:auto}
+ .tr-stack i{display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:800;min-height:13px}
+ .tr-wire{font-size:10px;color:#7c3aed;font-weight:700}
+ .tr-x{font-size:10.5px;color:var(--sub);text-align:center;line-height:1.25} .tr-x b{display:block;color:var(--ink)}
+ .tr-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
+ .tr-tbl th,.tr-tbl td{padding:6px 3px;border-bottom:1px solid var(--line);text-align:center}
+ .tr-tbl th{color:var(--sub);font-size:10.5px;font-weight:700} .tr-tbl td.l{text-align:left} .tr-tbl td.p{color:#2563eb;font-weight:800} .tr-tbl td.r{color:#059669;font-weight:800}
+ .tr-note{font-size:10.5px;color:var(--sub);margin-top:6px;line-height:1.5}
+ .tr-empty{color:var(--sub);font-size:12px;padding:14px;text-align:center}
  /* ── 복사되는 카드 ── */
  #card{width:680px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e5e8ee;font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif}
  #card .hd{background:#0f1b2d;color:#fff;padding:16px 20px;display:flex;align-items:center;gap:12px}
@@ -94,6 +114,7 @@
   </div>
   <div id="netEdit"></div>
   <div class="mgrline"><input id="p_mgroff" placeholder="관리자 휴무(이름)"><input id="p_mgrsub" placeholder="대무(이름)"></div>
+  <div style="margin-top:9px"><label style="display:block;font-size:11px;font-weight:700;color:var(--sub);margin-bottom:3px">🤝 타부서 지원인력 (명) <span style="font-weight:500;color:#9ca3af">· 인당 생산성에 반영</span></label><input id="p_support" inputmode="numeric" placeholder="0" style="width:100%;text-align:center;font-size:16px;font-weight:800"></div>
  </div>
 
  <div class="box">
@@ -107,6 +128,12 @@
   <div class="bl">1. 특이사항</div><textarea id="b1"></textarea>
   <div class="bl">2. 전산 이슈</div><textarea id="b2"></textarea>
   <div class="bl">3. 기타 이슈</div><textarea id="b3"></textarea>
+ </div>
+
+ <div class="box">
+  <h2>📈 기간 추세 · 인당 생산성</h2>
+  <div class="tr-range"><input type="date" id="t_from"><span>~</span><input type="date" id="t_to"></div>
+  <div id="trend"></div>
  </div>
 
  <div class="box">
@@ -145,7 +172,7 @@
    var ne='<div class="netedit"><div></div><div class="hh">근무</div><div class="hh">휴무</div>'+NET.map(function(n){return '<div class="nl">'+n[0]+'</div><input id="nw_'+n[0]+'" inputmode="numeric" placeholder="0"><input id="no_'+n[0]+'" inputmode="numeric" placeholder="0">';}).join('')+'</div>';
    $('netEdit').innerHTML=ne;
  })();
- ['p_work','p_off','p_mgr','p_mgroff','p_mgrsub','b1','b2','b3'].forEach(function(id){ $(id).addEventListener('input',onInput); });
+ ['p_work','p_off','p_mgr','p_mgroff','p_mgrsub','p_support','b1','b2','b3'].forEach(function(id){ $(id).addEventListener('input',onInput); });
  NET.forEach(function(n){ $('nw_'+n[0]).addEventListener('input',onInput); $('no_'+n[0]).addEventListener('input',onInput); });
 
  function cTot(k){ var o=inputs[k]; return num(o.n.value)+num(o.b.value)+num(o.g.value)+num(o.x.value); }
@@ -169,7 +196,7 @@
  function applyRoster(){ var note=$('pnote'); var hc=RHC&&RHC[D];
    if(hc){ $('p_work').value=hc.work||''; $('p_off').value=hc.off||''; $('p_mgr').value=hc.mgr||'';
      NET.forEach(function(n){ var nn=hc.nets[n[0]]||{w:0,o:0}; $('nw_'+n[0]).value=nn.w||''; $('no_'+n[0]).value=nn.o||''; });
-     var prev=A.hc[D]||{}; A.hc[D]={work:hc.work,off:hc.off,mgr:hc.mgr,mgroff:prev.mgroff||'',mgrsub:prev.mgrsub||'',nets:{KT:hc.nets.KT,SKT:hc.nets.SKT,LG:hc.nets.LG}};
+     var prev=A.hc[D]||{}; A.hc[D]={work:hc.work,off:hc.off,mgr:hc.mgr,mgroff:prev.mgroff||'',mgrsub:prev.mgrsub||'',support:prev.support||num($('p_support').value)||0,nets:{KT:hc.nets.KT,SKT:hc.nets.SKT,LG:hc.nets.LG}};
      rosterReadonly(true); if(note)note.textContent='(근무표 자동)';
    } else { rosterReadonly(false); if(note)note.textContent='(근무표 없음 · 수동)'; } }
 
@@ -178,18 +205,47 @@
    CH.forEach(function(c){ var k=c[0],o=inputs[k],bd=dd[k];
      if(bd){ o.n.value=bd.n||''; o.b.value=bd.b||''; o.g.value=bd.g||''; o.x.value=bd.x||''; }
      else { o.n.value='';o.b.value='';o.g.value=''; o.x.value=(num(dv[k])||'')&&String(num(dv[k])); } });
-   var hc=A.hc[D]||{}; $('p_work').value=hc.work||''; $('p_off').value=hc.off||''; $('p_mgr').value=hc.mgr||''; $('p_mgroff').value=hc.mgroff||''; $('p_mgrsub').value=hc.mgrsub||'';
+   var hc=A.hc[D]||{}; $('p_work').value=hc.work||''; $('p_off').value=hc.off||''; $('p_mgr').value=hc.mgr||''; $('p_mgroff').value=hc.mgroff||''; $('p_mgrsub').value=hc.mgrsub||''; $('p_support').value=hc.support||'';
    NET.forEach(function(n){ var nn=(hc.nets||{})[n[0]]||{}; $('nw_'+n[0]).value=nn.w||''; $('no_'+n[0]).value=nn.o||''; });
    applyRoster();
    var br=A.brief[D]||{}; $('b1').value=br.s1||''; $('b2').value=br.s2||''; $('b3').value=br.s3||'';
-   render();
+   render(); renderTrend();
+ }
+ function shift(ds,n){ var d=new Date(ds+'T00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+ function setDefRange(){ if($('t_to')&&!$('t_to').value)$('t_to').value=today(); if($('t_from')&&!$('t_from').value)$('t_from').value=shift(today(),-13); }
+ function renderTrend(){ var box=$('trend'); if(!box)return;
+   var f=$('t_from').value, t=$('t_to').value;
+   var ks=Object.keys(A.days||{}).filter(function(k){return (!f||k>=f)&&(!t||k<=t);}).sort();
+   if(!ks.length){ box.innerHTML='<div class="tr-empty">선택 기간에 데이터가 없습니다.</div>'; return; }
+   var WD='일월화수목금토';
+   var rows=ks.map(function(k){ var v=A.days[k]||{}, hc=A.hc[k]||{}; var x=new Date(k+'T00:00');
+     return {k:k,md:(x.getMonth()+1)+'/'+x.getDate(),wd:x.getDay(),v:v,wire:num(v['유선']),
+             mob:num(v.SKT)+num(v.KT)+num(v['LGU+']),work:num(hc.work),sup:num(hc.support)}; });
+   var mx=Math.max.apply(null,rows.map(function(r){return r.mob;}).concat([1]));
+   var tot=rows.reduce(function(a,r){return a+r.mob;},0), avg=Math.round(tot/rows.length);
+   var peak=rows.reduce(function(a,r){return r.mob>a.mob?r:a;});
+   var pa=rows.filter(function(r){return r.work>0;}).map(function(r){return r.mob/r.work;});
+   var perAvg=pa.length?(pa.reduce(function(a,b){return a+b;},0)/pa.length).toFixed(1):'-';
+   var h='<div class="tr-tiles"><div class="tr-tile"><b>'+tot+'</b><small>기간 합계</small></div><div class="tr-tile"><b>'+avg+'</b><small>일평균</small></div><div class="tr-tile"><b>'+peak.md+'·'+peak.mob+'</b><small>피크일</small></div><div class="tr-tile"><b>'+perAvg+'</b><small>인당 평균</small></div></div>';
+   h+='<div class="tr-sub">① 일자별 개통 추세 <span>통신사별 수량 · 모바일</span></div>';
+   h+='<div class="tr-bars">'+rows.map(function(r){
+     function seg(val,c){return val>0?'<i style="height:'+Math.max(13,val/mx*150).toFixed(1)+'px;background:'+c+'">'+val+'</i>':'';}
+     var st=r.wd===0?' style="color:#dc2626"':(r.wd===6?' style="color:#2563eb"':'');
+     return '<div class="tr-col"><span class="tr-tot">'+r.mob+'</span><div class="tr-stack">'+seg(num(r.v.SKT),'#2563eb')+seg(num(r.v.KT),'#ef4444')+seg(num(r.v['LGU+']),'#db2777')+'</div><span class="tr-wire">유선 '+r.wire+'</span><span class="tr-x"'+st+'><b>'+r.md+'</b>'+WD[r.wd]+'</span></div>';
+   }).join('')+'</div>';
+   h+='<div class="tr-sub">② 인당 생산성 <span>모바일 ÷ 인원</span></div>';
+   h+='<table class="tr-tbl"><tr><th>일자</th><th>모바일</th><th>근무</th><th>지원</th><th>순수 인당</th><th>실질 인당</th></tr>'+rows.map(function(r){
+     var pure=r.work>0?(r.mob/r.work).toFixed(1):'-', real=(r.work+r.sup)>0?(r.mob/(r.work+r.sup)).toFixed(1):'-';
+     return '<tr><td class="l">'+r.md+'('+WD[r.wd]+')</td><td>'+r.mob+'</td><td>'+r.work+'</td><td>'+(r.sup||'-')+'</td><td class="p">'+pure+'</td><td class="r">'+real+'</td></tr>';
+   }).join('')+'</table><div class="tr-note">순수 인당 = 모바일 ÷ 근무 · 실질 인당 = 모바일 ÷ (근무+지원). 타부서 지원인력 입력 시 자동 반영됩니다.</div>';
+   box.innerHTML=h;
  }
  var pushT=null;
  function onInput(){ // 화면 → A, 저장
    var o={},od={}; CH.forEach(function(k2){ k2=k2[0]; var o2=inputs[k2]; od[k2]={n:num(o2.n.value),b:num(o2.b.value),g:num(o2.g.value),x:num(o2.x.value)}; o[k2]=cTot(k2); });
    A.days[D]=o; A.daysD[D]=od;
    var nets={}; NET.forEach(function(n){ nets[n[0]]={w:num($('nw_'+n[0]).value),o:num($('no_'+n[0]).value)}; });
-   A.hc[D]={work:num($('p_work').value),off:num($('p_off').value),mgr:num($('p_mgr').value),mgroff:$('p_mgroff').value.trim(),mgrsub:$('p_mgrsub').value.trim(),nets:nets};
+   A.hc[D]={work:num($('p_work').value),off:num($('p_off').value),mgr:num($('p_mgr').value),mgroff:$('p_mgroff').value.trim(),mgrsub:$('p_mgrsub').value.trim(),support:num($('p_support').value),nets:nets};
    A.brief[D]={s1:$('b1').value.trim(),s2:$('b2').value.trim(),s3:$('b3').value.trim()};
    lsave(); render(); clearTimeout(pushT); pushT=setTimeout(pushServer,700); $('sync').textContent='저장 중…';
  }
@@ -257,6 +313,7 @@
 
  $('date').value=D;
  $('date').onchange=function(){ D=this.value||today(); fillFrom(); };
+ setDefRange(); $('t_from').onchange=renderTrend; $('t_to').onchange=renderTrend;
  $('m15').onclick=function(){ mode='15'; setMode(); };
  $('mend').onclick=function(){ mode='end'; setMode(); };
  function setMode(){ $('m15').classList.toggle('on',mode==='15'); $('mend').classList.toggle('on',mode==='end'); $('pbox').style.display=mode==='end'?'':'none'; $('bbox').style.display=mode==='end'?'':'none'; render(); }
