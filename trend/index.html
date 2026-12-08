@@ -16,13 +16,13 @@
  .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
  .box h2{font-size:14px;margin:0 0 10px}
  .range{display:flex;gap:8px;align-items:center;margin-bottom:4px}
- .range input{flex:1;padding:9px;text-align:center;border:1px solid var(--line);border-radius:9px;font:inherit}
+ .range input{flex:1;padding:9px;text-align:center;border:1px solid var(--line);border-radius:9px;font:inherit;background:var(--input);color:var(--ink)}
  .range span{color:var(--sub);font-size:13px}
  .quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
- .quick button{font:inherit;font-size:11.5px;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:999px;padding:6px 11px;cursor:pointer}
+ .quick button{font:inherit;font-size:11.5px;font-weight:700;border:1px solid var(--line);background:var(--soft);color:var(--sub);border-radius:999px;padding:6px 11px;cursor:pointer}
  .quick button.on{background:var(--accent);border-color:var(--accent);color:#fff}
  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:4px}
- .tile{background:#f3f6fb;border-radius:10px;padding:10px 4px;text-align:center}
+ .tile{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 4px;text-align:center}
  .tile b{display:block;font-size:17px;font-weight:900} .tile small{font-size:10px;color:var(--sub);font-weight:700}
  .sub2{font-size:12.5px;font-weight:800;margin:4px 0 10px;color:#1d4ed8} .sub2 span{color:var(--sub);font-weight:600;font-size:11px;margin-left:5px}
  .bars{display:flex;align-items:flex-end;gap:7px;overflow-x:auto;padding-bottom:4px;min-height:214px}
@@ -33,7 +33,7 @@
  .wire{font-size:10px;color:#7c3aed;font-weight:700}
  .xl{font-size:10.5px;color:var(--sub);text-align:center;line-height:1.25} .xl b{display:block;color:var(--ink)}
  .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
- .wk .d{background:#f3f6fb;border-radius:9px;padding:8px 2px;text-align:center}
+ .wk .d{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:8px 2px;text-align:center}
  .wk .d .n{font-size:11px;color:var(--sub);font-weight:700} .wk .d b{display:block;font-size:15px;font-weight:900;margin-top:2px}
  .wk .d.sat b{color:#2563eb}.wk .d.sun b{color:#dc2626}
  .tbl{width:100%;border-collapse:collapse;font-size:12px}
