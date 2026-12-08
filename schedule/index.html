@@ -50,6 +50,12 @@
  td.on{background:#123a24;color:#86efac;font-weight:700}
  td.of{background:#2a1113;color:#fca5a5}
  td.we{outline:1px solid #3a2130}
+ td.ed{cursor:pointer;outline:1px dashed #5b6f8f;outline-offset:-2px}
+ td.ed:active{transform:scale(.92)}
+ .gtool{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+ .edbtn{font:inherit;font-weight:700;font-size:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:7px 12px;cursor:pointer}
+ .edbtn.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+ .edhint{font-size:11px;color:var(--sub)} .edstat{font-size:11px;color:#86efac;font-weight:700;margin-left:auto}
  .leg{color:var(--sub);font-size:11.5px;margin:8px 2px}
 </style></head><body><div class="wrap">
 <div class="top"><h1 id="title">📅 근무표</h1><div style="display:flex;gap:8px;align-items:center"><button id="upBtn" style="display:none;font:inherit;font-weight:700;font-size:12px;color:#86efac;background:#0e2a1a;border:1px solid #1f5f3a;border-radius:9px;padding:8px 12px;cursor:pointer">⬆ 엑셀 업로드</button></div></div>
@@ -109,19 +115,38 @@ function renderDay(sel){
 
 function renderGrid(){
   var dates=DATA.dates, people=DATA.people.filter(active);
-  var h='<div class="gwrap"><table><thead><tr><th class="nm">성명</th>'
+  var tool='';
+  if(canEdit){
+    tool='<div class="gtool"><button id="edBtn" class="edbtn'+(editMode?' on':'')+'">'+(editMode?'✓ 편집 종료':'✏️ 편집')+'</button>'
+      +'<span class="edhint">'+(editMode?'셀을 눌러 근 ↔ 휴 전환 · 자동 저장':'편집을 켜면 셀 탭으로 근/휴를 바꿀 수 있어요')+'</span>'
+      +'<span id="edstat" class="edstat"></span></div>';
+  }
+  var h=tool+'<div class="gwrap"><table><thead><tr><th class="nm">성명</th>'
     + dates.map(function(d){ var w=wd(d),we=(w===0||w===6); return '<th class="'+(we?'we':'')+'">'+(+d.split('-')[2])+'<br><span style="font-weight:400;color:var(--sub)">'+WD[w]+'</span></th>'; }).join('')
     + '</tr></thead><tbody>';
-  people.forEach(function(p){
+  people.forEach(function(p){ var pi=DATA.people.indexOf(p);
     h+='<tr><td class="nm">'+e(p.name)+netBadge(p)+'</td>'
-      + dates.map(function(d){ var v=p.days[d]; var w=wd(d),we=(w===0||w===6); var cls=isWork(v)?'on':(isOff(v)?'of':''); var t=isWork(v)?'근':(isOff(v)?'휴':''); return '<td class="'+cls+(we?' we':'')+'">'+t+'</td>'; }).join('')
+      + dates.map(function(d){ var v=p.days[d]; var w=wd(d),we=(w===0||w===6); var work=isWork(v),off=isOff(v);
+          var cls=work?'on':(off?'of':''); var canTog=editMode&&(work||off);
+          var ed=canTog?' ed':''; var attr=canTog?(' data-pi="'+pi+'" data-d="'+d+'"'):'';
+          var t=work?'근':(off?'휴':''); return '<td class="'+cls+(we?' we':'')+ed+'"'+attr+'>'+t+'</td>'; }).join('')
       + '</tr>';
   });
-  h+='</tbody></table></div><div class="leg">근=근무 · 휴=휴무 · 주말 테두리 표시 · 좌우로 스크롤</div>';
+  h+='</tbody></table></div><div class="leg">근=근무 · 휴=휴무 · 주말 테두리'+(editMode?' · <b style="color:#93b4ff">편집 중: 셀 탭하여 전환</b>':'')+' · 좌우로 스크롤</div>';
   $('view').innerHTML=h;
+  if(canEdit){ var eb=$('edBtn'); if(eb) eb.onclick=function(){ editMode=!editMode; renderGrid(); }; }
+  if(editMode){ Array.prototype.forEach.call(document.querySelectorAll('#view td.ed'),function(c){ c.onclick=function(){ toggleCell(+c.getAttribute('data-pi'), c.getAttribute('data-d')); }; }); }
+}
+function toggleCell(pi,d){ if(!canEdit)return; var p=DATA.people[pi]; if(!p)return; var v=p.days[d];
+  if(isWork(v)) p.days[d]='OFF'; else if(isOff(v)) p.days[d]='A'; else return;
+  renderGrid();
+  var st=$('edstat'); if(st)st.textContent='저장 중…';
+  saveRoster(DATA).then(function(r){ if(r&&r.ok){ if(st)st.textContent='✔ 저장됨'; syncRosterHC(DATA); }
+    else { if(st){ st.style.color='#fca5a5'; st.textContent='저장 실패 — 권한을 확인하세요'; } } })
+   .catch(function(){ var s=$('edstat'); if(s){ s.style.color='#fca5a5'; s.textContent='저장 실패'; } });
 }
 
-var curTab='day';
+var curTab='day', canEdit=false, editMode=false;
 function show(t){ curTab=t; Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){ b.classList.toggle('on',b.getAttribute('data-t')===t); }); if(t==='day')renderDay(); else renderGrid(); }
 Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){ b.onclick=function(){ show(b.getAttribute('data-t')); }; });
 
@@ -182,7 +207,7 @@ function wireUpload(){
       var rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true});
       var parsed=parseRoster(rows);
       if(!parsed.people.length){ alert('근무 데이터를 찾지 못했습니다. 양식을 확인하세요.'); return; }
-      if(!confirm(monLabel(parsed.month)+' 근무표 · '+parsed.people.length+'명 · '+parsed.dates.length+'일\n적용할까요? (전원에게 공유됩니다)')) return;
+      if(!confirm(monLabel(parsed.month)+' 근무표 · '+parsed.people.length+'명 · '+parsed.dates.length+'일\n\n⚠ 엑셀로 덮어쓰면 화면에서 수동으로 바꾼 근/휴가 모두 사라지고 엑셀 기준으로 교체됩니다.\n적용할까요? (전원에게 공유됩니다)')) return;
       bt.disabled=true; bt.textContent='저장 중…';
       saveRoster(parsed).then(function(r){ bt.disabled=false; bt.textContent='⬆ 엑셀 업로드';
         if(r.ok){ DATA=parsed; setTitle(); show(curTab); syncRosterHC(parsed); alert('근무표가 업데이트되었습니다. (개통실적 인원현황에도 반영됩니다)'); }
@@ -191,6 +216,6 @@ function wireUpload(){
     rd.readAsArrayBuffer(f); ev.target.value='';
   };
 }
-if(HM.gate()){ HM.bar(); var _m=HM.me(); if(_m&&(_m.isMCC||_m.isHimartMgr)){ $('upBtn').style.display=''; wireUpload(); } loadRoster(); }
+if(HM.gate()){ HM.bar(); var _m=HM.me(); canEdit=!!(_m&&(_m.isMCC||_m.isHimartMgr||_m.isOwner)); if(_m&&(_m.isMCC||_m.isHimartMgr)){ $('upBtn').style.display=''; wireUpload(); } loadRoster(); }
 </script>
 </body></html>
