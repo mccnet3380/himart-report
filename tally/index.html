@@ -287,7 +287,8 @@
    HM.afetch('/tally_close',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{d:D,closed_by:M.name,closed_at:new Date().toISOString(),portal:(p===''?null:+p),note:mnote}])})
    .then(function(){ return HM.afetch('/mindmap_docs?id=eq._actuals&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){
        var sd=(j&&j[0]&&j[0].data)||{}; var days=sd.days||{}; days[D]=day;
-       return HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_actuals',title:'개통실적',data:{days:days,base:sd.base||null}}])});
+       var merged=Object.assign({},sd,{days:days,base:sd.base||null}); // 기존 daysD·hc·rosterHC·brief 보존(덮어쓰기 방지)
+       return HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_actuals',title:'개통실적',data:merged}])});
    }); }).then(function(){
      var lines=['[개통실적] '+D+' 마감 (승인완료)']; var grand=0;
      CH.forEach(function(c){ var tt=day[c[0]]; grand+=tt; if(tt){ var sup=t[c[0]].sup, ex=t[c[0]].ext; var tag=[]; if(sup)tag.push('지원 '+sup); if(ex)tag.push('타부서 '+ex); lines.push('· '+c[0]+' '+tt+'건'+(tag.length?' ('+tag.join(', ')+')':'')); } });
