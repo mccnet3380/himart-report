@@ -65,7 +65,18 @@
  .camctl{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 22px);left:0;right:0;display:flex;gap:12px;justify-content:center;padding:0 16px}
  .camctl button{font:inherit;font-weight:800;font-size:15px;border-radius:14px;padding:15px 24px;border:1px solid #ffffff55;background:#00000088;color:#fff;cursor:pointer}
  .camctl button.key{background:#3b82f6;border-color:#3b82f6;flex:0 0 auto;min-width:120px}
-</style></head><body><div class="wrap">
+</style></head><body>
+<script>
+ // 개통 대조: 관리자(총괄) 전용 게이트
+ (function(){ var m=(window.HM&&HM.me)?HM.me():null;
+   if(m&&m.isOwner) return; // 통과
+   if(!m && window.HM&&HM.toLogin){ HM.toLogin(); return; } // 비로그인 → 로그인
+   try{window.stop&&window.stop();}catch(e){}
+   document.body.style.cssText='margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0f1420;color:#e8edf5;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;text-align:center';
+   document.body.innerHTML='<div><div style="font-size:46px">🔒</div><h3 style="margin:12px 0 6px">관리자 전용</h3><p style="color:#8591a8;margin:0 0 16px">개통 대조는 관리자만 이용할 수 있습니다.</p><a href="../hub/" style="color:#3b82f6;text-decoration:none;font-weight:700">← 허브로</a></div>';
+ })();
+</script>
+<div class="wrap">
 <h1>🔎 개통 대조 <span style="font-size:12px;color:var(--sub);font-weight:600">사진 OCR · 틀촬영 v5·판정정리</span></h1>
 <p class="sub">전산(포털)·하이시스 화면을 <b>가이드 틀에 맞춰 촬영</b>하면, <b>모델명·일련번호·출고가·공시/추가지원금·유심번호·판가</b>를 뽑아 항목별로 맞춰봅니다. 인식이 애매하면 값을 직접 고쳐 비교하세요.</p>
 <div class="priv">🔒 <b>틀 촬영은 기기·서버에 저장되지 않습니다</b> — 메모리에서만 읽어 대조 후 즉시 폐기(서버 전송 없음). 민감정보 보호를 위해 <b>개통서류는 틀 촬영을 권장</b>합니다.<br>⚠ 📁 파일로 고른 사진/스크린샷은 <b>기기에 그대로 남으니</b> 대조 후 직접 삭제하세요.</div>
