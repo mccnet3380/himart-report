@@ -84,6 +84,7 @@ function renderAgg(){
  Array.prototype.forEach.call($('tab_agg').querySelectorAll('[data-pin]'),function(b){ b.onclick=function(){ addAction(decodeURIComponent(b.getAttribute('data-pin')),'건의·불편 집계'); }; });
 }
 function renderBy(){
+ var canDel=!!(HM.me()&&HM.me().isMCC);
  var g={}; recs.slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);}).forEach(function(r){ (g[r.counselor]=g[r.counselor]||[]).push(r); });
  var names=Object.keys(g);
  var h='';
@@ -95,12 +96,13 @@ function renderBy(){
    if(noteTxt) bd+='메모: '+noteTxt+'\n';
    if(r.answers&&r.answers.length) bd+='주관식:\n'+r.answers.map(function(a){return ' · '+a.q+': '+a.a;}).join('\n')+'\n';
    if(r.issues&&r.issues.length) bd+='건의·불편:\n - '+r.issues.map(function(i){return i.text;}).join('\n - ');
-   h+='<div class="mrec"><div class="hd"><span>'+(r.date||'(날짜없음)')+' <span style="color:var(--sub)">· 면담자 '+esc(r.interviewer||'-')+'</span></span>'+(c?'<span class="pill '+c[1]+'">'+c[0]+'</span>':'')+'</div><div class="bd">'+esc(bd||'(상세 없음)')+'</div></div>';
+   h+='<div class="mrec" data-id="'+esc(r.id||'')+'"><div class="hd"><span>'+(r.date||'(날짜없음)')+' <span style="color:var(--sub)">· 면담자 '+esc(r.interviewer||'-')+'</span></span><span style="display:flex;gap:6px;align-items:center;flex:none">'+(c?'<span class="pill '+c[1]+'">'+c[0]+'</span>':'')+(canDel&&r.id?'<button class="mini del" data-delrec="'+esc(r.id)+'">삭제</button>':'')+'</span></div><div class="bd">'+esc(bd||'(상세 없음)')+'</div></div>';
   });
   h+='</div>';
  });
  $('tab_by').innerHTML=h;
  Array.prototype.forEach.call($('tab_by').querySelectorAll('.mrec'),function(el){ el.onclick=function(){ el.classList.toggle('open'); }; });
+ Array.prototype.forEach.call($('tab_by').querySelectorAll('[data-delrec]'),function(b){ b.onclick=function(e){ e.stopPropagation(); var id=b.getAttribute('data-delrec'); if(confirm('이 면담 기록을 삭제할까요? (되돌릴 수 없습니다)'))delRec(id); }; });
 }
 function renderAct(){
  var h='<div class="addbar"><input id="actIn" placeholder="꼭 반영할 항목 입력 후 추가"><button class="mini add" id="actAdd">추가</button></div>';
@@ -122,6 +124,7 @@ async function saveActs(){ await putDoc('_actions',{items:acts},'꼭 반영'); }
 async function addAction(content,source){ if(acts.some(function(x){return norm(x.content)===norm(content);})){ alert('이미 꼭 반영에 있는 항목입니다.'); return; } acts.push({id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),content:content,source:source,done:false,ts:Date.now()}); await saveActs(); renderAct(); toastSwitch('act'); }
 async function toggleDone(id,v){ var it=acts.filter(function(x){return x.id===id;})[0]; if(it){ it.done=v; await saveActs(); renderAct(); } }
 async function delAction(id){ acts=acts.filter(function(x){return x.id!==id;}); await saveActs(); renderAct(); }
+async function delRec(id){ recs=recs.filter(function(x){return x.id!==id;}); var ok=await putDoc('_meetings',{records:recs},'면담기록'); if(!ok)alert('삭제 저장에 실패했습니다. 새로고침 후 다시 시도하세요.'); render(); }
 function toastSwitch(t){ /* 집계에서 추가 시 꼭반영 탭 강조 */ }
 
 Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){ b.onclick=function(){
