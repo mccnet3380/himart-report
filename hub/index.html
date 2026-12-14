@@ -25,6 +25,7 @@
  a.btn .ds,div.btn .ds{color:var(--sub);font-size:11.5px;line-height:1.4}
  .btn.wide{grid-column:1 / -1}
  .sec{color:var(--sub);font-size:12px;font-weight:700;margin:20px 2px 8px}
+ .shint{font-weight:500;font-size:10.5px;opacity:.65;margin-left:6px}
  .accent{border-color:#3b3f8f;background:#161a33}
  .lock{opacity:.6;cursor:pointer;border-style:dashed}
  .lock .ds{color:#c084628f}
@@ -62,9 +63,6 @@
  function sec(t){ return '<div class="sec">'+t+'</div>'; }
  function common(m){ var h=sec('🧰 공통 도구')+'<div class="grid">'
      +card('../','📊','개통실적','통신사별 금일/월 누적 · 마감 보고');
-   if(m.isOwner) h+=card('../check/','🔎','개통 대조','사진 OCR 검증 · 관리자 전용(신입 시연용)');
-   if(m.isMCC||m.isHimartMgr||m.isOwner) h+=card('../trend/','📈','추세·생산성','기간/요일 추세 · 인당 생산성 (관리자 전용)');
-   if(m.isOwner) h+=card('../grid/','🔳','QR → 엑셀','전산 QR 촬영 → 엑셀 복원 (테스트)');
    h+= m ? card('../schedule/','📅','근무표','2026년 12월 · 일자별·전체표 · 망별/관리자')
          : lockCard('../schedule/','📅','근무표','근무/휴무 일정');
    h+= card('../help/','📖','도움말·가이드','촬영법 · 오류 대처 · 항목 설명','wide');
@@ -89,9 +87,15 @@
        +card('../interviews/','🗂','면접 기록','저장된 평가 모아보기 · 검색')+'</div>';
    }
    h+=common(m);
+   if(m.isMCC||m.isHimartMgr||m.isOwner){
+     h+=sec('📈 관리자 도구 <span class="shint">센터장·실장 이상</span>')+'<div class="grid">'
+       +card('../trend/','📈','추세·생산성','기간/요일 추세 · 인당 생산성')+'</div>';
+   }
    if(m.isOwner){
-     h+=sec('🛠 총괄 전용')+'<div class="grid">'
-       +card('../logs/','🧾','오류·신고 로그','자동 오류 · 사용자 신고 기록 (총괄만)','wide')+'</div>';
+     h+=sec('🛠 총괄 전용 <span class="shint">총괄만</span>')+'<div class="grid">'
+       +card('../check/','🔎','개통 대조','사진 OCR 검증 (신입 시연용)')
+       +card('../grid/','🔳','QR → 엑셀','전산 QR 촬영 → 엑셀 복원 (테스트)')
+       +card('../logs/','🧾','오류·신고 로그','자동 오류 · 사용자 신고 기록','wide')+'</div>';
    }
    document.getElementById('app').innerHTML=h; wire();
  }
