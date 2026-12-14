@@ -55,13 +55,14 @@
 <div id="app"><p class="sub">불러오는 중…</p></div>
 <p class="sub" style="margin-top:24px;text-align:center">SF오프라인 개통센터 · 운영 도구 모음</p>
 </div>
-<script src="../auth.js?v=5"></script>
+<script src="../auth.js?v=7"></script>
 <script>
  var e=HM.esc;
  function card(href,ic,tt,ds,cls){ return '<a class="btn '+(cls||'')+'" href="'+href+'"><span class="ic">'+ic+'</span><span class="tt">'+tt+'</span>'+(ds?'<span class="ds">'+ds+'</span>':'')+'</a>'; }
  function lockCard(next,ic,tt,ds){ return '<a class="btn lock" href="../login/?next='+encodeURIComponent(next)+'"><span class="ic">🔒</span><span class="tt">'+tt+'</span><span class="ds">로그인 후 이용 · '+ds+'</span></a>'; }
  function sec(t){ return '<div class="sec">'+t+'</div>'; }
  function common(m){ var h=sec('🧰 공통 도구')+'<div class="grid">'
+     +card('../tally/','✍️','내 실적 입력','오늘 개통 건 입력·저장 · 관리자는 집계·마감','accent wide')
      +card('../','📊','개통실적','통신사별 금일/월 누적 · 마감 보고');
    h+= m ? card('../schedule/','📅','근무표','2026년 12월 · 일자별·전체표 · 망별/관리자')
          : lockCard('../schedule/','📅','근무표','근무/휴무 일정');

@@ -71,16 +71,30 @@
     var isHimartMgr=approved&&scope==='himart'&&(role==='manager'||role==='admin');
     var isWorker=approved&&scope==='himart'&&role==='worker';
     return {email:s.email,uid:s.uid,name:(p&&p.name)||s.email.split('@')[0],
-      scope:scope,role:role,approved:approved,channel:(p?p.channel:null),
+      scope:scope,role:role,approved:approved,channel:((p&&p.channel)||localCh(s.uid)),
       isMCC:isMCC,isHimartMgr:isHimartMgr,isWorker:isWorker,
       isOwner:approved&&role==='owner',
       isAdmin:approved&&(role==='admin'||role==='owner'),
       canInterview:isMCC||isHimartMgr,
       tallyMgr:isMCC||isHimartMgr||(approved&&role==='owner')};
   }
+  // 담당 채널: 서버(set_my_channel RPC) 저장 → 안 되면(함수 없음/권한) 이 기기에 저장.
+  // (app_members는 본인 UPDATE 정책이 없어 PATCH가 0행으로 조용히 실패하던 문제 대응)
+  function chKey(uid){ return 'hm_ch_'+(uid||''); }
+  function localCh(uid){ try{ return localStorage.getItem(chKey(uid))||null; }catch(e){ return null; } }
   function setChannel(ch){ var s=sess(); if(!s)return Promise.reject(new Error('no session'));
-    return afetch('/app_members?user_id=eq.'+s.uid,{method:'PATCH',prefer:'return=minimal',body:JSON.stringify({channel:ch})})
-      .then(function(r){ if(r.ok){ if(s.profile) s.profile.channel=ch; setS(s); } return r.ok; }); }
+    function keep(){ var s2=sess()||s; if(s2.profile) s2.profile.channel=ch; setS(s2); return true; }
+    function local(){ try{ localStorage.setItem(chKey(s.uid),ch); }catch(e){ return false; } return keep(); }
+    return afetch('/rpc/set_my_channel',{method:'POST',body:JSON.stringify({ch:ch})})
+      .then(function(r){ return r.ok ? r.json().then(function(v){ return v===true; }) : false; })
+      .catch(function(){ return false; })
+      .then(function(okServer){
+        if(okServer){ try{ localStorage.removeItem(chKey(s.uid)); }catch(e){} return keep(); }
+        // 소유자는 PATCH 권한이 있음 → 저장 후 실제 반영 여부 다시 읽어 확인
+        return afetch('/app_members?user_id=eq.'+s.uid,{method:'PATCH',prefer:'return=representation',body:JSON.stringify({channel:ch})})
+          .then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; })
+          .then(function(rows){ return (rows&&rows.length&&rows[0].channel===ch) ? keep() : local(); });
+      }); }
   function refreshProfile(){ return loadProfile().then(function(){ return me(); }); }
 
   function logout(){ clr(); }

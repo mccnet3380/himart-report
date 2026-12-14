@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#0f1420">
 <link rel="stylesheet" href="../theme.css?v=4">
 <script src="../theme.js?v=4"></script>
-<title>개통실적</title>
+<title>내 실적 입력</title>
 <style>
  :root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--soft:#0b0f17;--accent:#3b82f6}
  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -55,8 +55,6 @@
  .daterow input{padding:8px}
 </style></head>
 <body>
-<!-- ⛔ 잠금: 새 개통실적 모듈 보류. 재활성화하려면 아래 redirect 한 줄을 지우면 됩니다. -->
-<script>location.replace('../hub/');</script>
 <div id="chsetup">
  <h1>담당 채널 설정</h1>
  <p class="sub">본인 담당 통신사를 선택하세요. (관리자가 나중에 바꿀 수 있습니다)</p>
@@ -64,7 +62,7 @@
 </div>
 
 <div class="wrap" id="main" style="display:none">
- <h1>📊 개통실적</h1>
+ <h1>📊 내 실적 입력</h1>
  <p class="sub" id="meSub"></p>
  <div class="daterow">날짜 <input type="date" id="date"></div>
  <div class="closed" id="closedBanner"></div>
@@ -118,12 +116,12 @@
 
 <div class="savebar" id="savebar"><div class="in"><span class="st" id="saveSt">입력 후 저장을 누르면 집계·마감에 반영됩니다</span><button id="saveBtn" disabled>💾 저장</button></div></div>
 
-<script src="../auth.js?v=6"></script>
+<script src="../auth.js?v=7"></script>
 <script>
  var $=function(i){return document.getElementById(i);};
  var CH=[['SKT','#2563eb'],['KT','#ef4444'],['LGU+','#db2777'],['유선','#8b5cf6']];
  var TY=['신규','번이','기변'];
- function chColor(c){for(var i=0;i<CH.length;i++)if(CH[i][0]===c)return CH[i][2];return '#64748b';}
+ function chColor(c){for(var i=0;i<CH.length;i++)if(CH[i][0]===c)return CH[i][1];return '#64748b';}
  function esc(s){return (window.HM&&HM.esc)?HM.esc(s):String(s==null?'':s);}
  function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
  var M=null, D=today(), closed=false;
@@ -207,21 +205,26 @@
    Array.prototype.forEach.call($('myList').querySelectorAll('.x'),function(b){ b.onclick=function(){ if(closed)return; delete pending[b.getAttribute('data-k')]; markDirty(); renderList(); }; });
  }
  function loadDay(){
-   pending={}; serverRows={}; dirty=false;
+   pending={}; serverRows={}; dirty=false; closed=true; // 마감 여부 확인 전엔 잠금
    $('saveSt').textContent='불러오는 중…'; $('saveSt').style.color=''; $('saveBtn').disabled=true;
-   HM.afetch('/tally_entries?d=eq.'+D+'&staff_id=eq.'+M.uid+'&select=id,ch,ty,qty,support,note').then(function(r){return r.ok?r.json():[];}).then(function(rows){
-     (rows||[]).forEach(function(r){ var k=key(r.ch,r.ty,r.support); pending[k]={ch:r.ch,ty:r.ty,sup:r.support,qty:r.qty,note:r.note||''}; serverRows[k]={id:r.id,qty:r.qty,note:r.note||''}; });
-     buildHome(); renderList(); if(!closed){ $('saveSt').textContent='입력 후 저장을 누르면 반영됩니다'; }
-   });
-   HM.afetch('/tally_close?d=eq.'+D+'&select=d,closed_by,portal,note').then(function(r){return r.ok?r.json():[];}).then(function(j){
-     closed=!!(j&&j.length); var b=$('closedBanner');
+   var reqD=D;
+   Promise.all([
+     HM.afetch('/tally_entries?d=eq.'+D+'&staff_id=eq.'+M.uid+'&select=id,ch,ty,qty,support,note').then(function(r){return r.ok?r.json():[];}),
+     HM.afetch('/tally_close?d=eq.'+D+'&select=d,closed_by,portal,note').then(function(r){return r.ok?r.json():[];})
+   ]).then(function(res){
+     if(reqD!==D) return; // 그 사이 날짜가 바뀌면 무시
+     var rows=res[0]||[], j=res[1]||[];
+     rows.forEach(function(r){ var k=key(r.ch,r.ty,r.support); pending[k]={ch:r.ch,ty:r.ty,sup:r.support,qty:r.qty,note:r.note||''}; serverRows[k]={id:r.id,qty:r.qty,note:r.note||''}; });
+     closed=!!j.length; var b=$('closedBanner');
+     if($('portal')) $('portal').value=(closed&&j[0].portal!=null)?j[0].portal:'';
+     if($('mgrNote')) $('mgrNote').value=(closed&&j[0].note)?j[0].note:'';
      if(closed){ b.style.display='block'; b.textContent='🔒 '+D+' 마감 완료 ('+((j[0].closed_by)||'')+') — 수정하려면 관리자에게';
-       $('saveBtn').disabled=true; $('saveSt').textContent='마감된 날짜입니다'; $('saveSt').style.color='#fca5a5';
-       if($('portal')&&j[0].portal!=null) $('portal').value=j[0].portal;
-       if($('mgrNote')&&j[0].note) $('mgrNote').value=j[0].note;
-     } else b.style.display='none';
-     buildHome();
-   });
+       $('saveSt').textContent='마감된 날짜입니다'; $('saveSt').style.color='#fca5a5';
+     } else { b.style.display='none'; $('saveSt').textContent='입력 후 저장을 누르면 반영됩니다'; $('saveSt').style.color=''; }
+     $('saveBtn').disabled=true;
+     buildHome(); renderList();
+     if(!$('viewMgr').classList.contains('hide')) loadMgr();
+   }).catch(function(){ $('saveSt').textContent='불러오기 실패 — 새로고침 해 주세요'; $('saveSt').style.color='#fca5a5'; });
  }
  function saveEntries(){
    if(closed){ alert('마감된 날짜입니다'); return; }
@@ -234,7 +237,11 @@
    });
    // 서버엔 있는데 지금 0/삭제된 항목 → 삭제
    Object.keys(serverRows).forEach(function(k){ var p=pending[k]; if(!p||p.qty<=0){ ops.push(HM.afetch('/tally_entries?id=eq.'+serverRows[k].id,{method:'DELETE',prefer:'return=minimal'})); } });
-   Promise.all(ops).then(function(){ loadDaySilent(function(){ markClean(); }); }).catch(function(){ $('saveSt').textContent='저장 실패 — 다시 시도'; $('saveSt').style.color='#fca5a5'; $('saveBtn').disabled=false; });
+   Promise.all(ops).then(function(rs){
+     var bad=rs.filter(function(r){return !r.ok;});
+     if(bad.length){ throw new Error('save '+bad[0].status); }
+     loadDaySilent(function(){ markClean(); });
+   }).catch(function(){ loadDaySilent(function(){ markDirty(); $('saveSt').textContent='저장 실패 — 다시 시도 (네트워크·권한 확인)'; $('saveSt').style.color='#fca5a5'; $('saveBtn').disabled=closed; }); });
  }
  function loadDaySilent(cb){
    HM.afetch('/tally_entries?d=eq.'+D+'&staff_id=eq.'+M.uid+'&select=id,ch,ty,qty,support,note').then(function(r){return r.ok?r.json():[];}).then(function(rows){
@@ -246,7 +253,7 @@
  // ── 관리자 ──
  var allRows=[], extRows=[];
  function loadMgr(){
-   Promise.all([
+   return Promise.all([
      HM.afetch('/tally_entries?d=eq.'+D+'&select=staff_name,home_ch,ch,ty,qty,support').then(function(r){return r.ok?r.json():[];}),
      HM.afetch('/tally_ext?d=eq.'+D+'&select=id,ch,ty,qty,dept').then(function(r){return r.ok?r.json():[];})
    ]).then(function(res){ allRows=res[0]||[]; extRows=res[1]||[]; renderMgr(); renderExt(); });
@@ -278,18 +285,24 @@
  $('portal').addEventListener('input',reconCheck);
  $('copyReport').onclick=function(){ var t=$('report').textContent; if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){ alert('복사됨 — 카톡에 붙여넣으세요'); },function(){ fb(); }); } else fb(); function fb(){ var ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity=0; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');alert('복사됨 — 카톡에 붙여넣으세요');}catch(e){alert('복사 실패 — 길게 눌러 복사하세요');} document.body.removeChild(ta); } };
  $('approve').onclick=function(){
-   var sys=+$('sysTotal').textContent, p=$('portal').value;
-   if(p!=='' && (+p)!==sys){ if(!confirm('전산과 수량이 다릅니다. 그래도 마감할까요?'))return; }
-   if(!confirm(D+' 실적을 마감 승인할까요?'))return;
+   var shown=+$('sysTotal').textContent;
    $('approve').disabled=true;
+   loadMgr().then(function(){ // 마감 직전 최신 입력으로 다시 집계
+   var sys=+$('sysTotal').textContent, p=$('portal').value;
+   if(sys!==shown){ alert('그 사이 새 입력이 반영돼 집계가 '+shown+'→'+sys+'건으로 바뀌었습니다. 확인 후 다시 눌러 주세요.'); $('approve').disabled=false; return; }
+   if(p!=='' && (+p)!==sys){ if(!confirm('전산과 수량이 다릅니다. 그래도 마감할까요?')){ $('approve').disabled=false; return; } }
+   if(!confirm(D+' 실적을 마감 승인할까요?')){ $('approve').disabled=false; return; }
    var t=carrierTotals(), day={}; CH.forEach(function(c){ day[c[0]]=(t[c[0]].own+t[c[0]].sup+t[c[0]].ext); });
+   // 유형별(신규 n·번이 b·기변 g) — 기존 개통실적 화면(daysD)과 같은 형식
+   var TK={'신규':'n','번이':'b','기변':'g'}, dayD={}; CH.forEach(function(c){ dayD[c[0]]={n:0,b:0,g:0,x:0}; });
+   allRows.concat(extRows).forEach(function(e){ if(!dayD[e.ch])return; var k=TK[e.ty]||'x'; dayD[e.ch][k]+=(e.qty|0); });
    var mnote=$('mgrNote').value.trim();
    HM.afetch('/tally_close',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{d:D,closed_by:M.name,closed_at:new Date().toISOString(),portal:(p===''?null:+p),note:mnote}])})
-   .then(function(){ return HM.afetch('/mindmap_docs?id=eq._actuals&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){
-       var sd=(j&&j[0]&&j[0].data)||{}; var days=sd.days||{}; days[D]=day;
-       var merged=Object.assign({},sd,{days:days,base:sd.base||null}); // 기존 daysD·hc·rosterHC·brief 보존(덮어쓰기 방지)
+   .then(function(r){ if(!r.ok) throw new Error('close '+r.status); return HM.afetch('/mindmap_docs?id=eq._actuals&select=data').then(function(r){ if(!r.ok) throw new Error('read '+r.status); return r.json(); }).then(function(j){ // 읽기 실패 시 덮어쓰지 않음
+       var sd=(j&&j[0]&&j[0].data)||{}; var days=sd.days||{}; days[D]=day; var daysD=sd.daysD||{}; daysD[D]=dayD;
+       var merged=Object.assign({},sd,{days:days,daysD:daysD,base:sd.base||null}); // 기존 hc·rosterHC·brief 등 보존(덮어쓰기 방지)
        return HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_actuals',title:'개통실적',data:merged}])});
-   }); }).then(function(){
+   }).then(function(r){ if(!r.ok) throw new Error('actuals '+r.status); }); }).then(function(){
      var lines=['[개통실적] '+D+' 마감 (승인완료)']; var grand=0;
      CH.forEach(function(c){ var tt=day[c[0]]; grand+=tt; if(tt){ var sup=t[c[0]].sup, ex=t[c[0]].ext; var tag=[]; if(sup)tag.push('지원 '+sup); if(ex)tag.push('타부서 '+ex); lines.push('· '+c[0]+' '+tt+'건'+(tag.length?' ('+tag.join(', ')+')':'')); } });
      lines.splice(1,0,'■ 총 '+grand+'건');
@@ -298,7 +311,9 @@
      $('copyReport').classList.remove('hide');
      if(window.HM&&HM.log) HM.log('마감','마감 '+D+' 총 '+grand+'건','tally');
      closed=true; $('closedBanner').style.display='block'; $('closedBanner').textContent='🔒 '+D+' 마감 완료 ('+M.name+')';
-   }).catch(function(){ alert('마감 처리 중 오류'); $('approve').disabled=false; });
+     $('saveBtn').disabled=true; $('saveSt').textContent='마감된 날짜입니다'; $('saveSt').style.color='#fca5a5'; buildHome();
+   }).catch(function(){ alert('마감 처리 중 오류 — 네트워크·권한 확인 후 다시 시도하세요'); $('approve').disabled=false; });
+   }).catch(function(){ alert('집계를 불러오지 못했습니다 — 다시 시도하세요'); $('approve').disabled=false; }); // loadMgr
  };
 </script>
 </body></html>
