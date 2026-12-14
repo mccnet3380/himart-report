@@ -96,12 +96,13 @@ function renderBy(){
    if(noteTxt) bd+='메모: '+noteTxt+'\n';
    if(r.answers&&r.answers.length) bd+='주관식:\n'+r.answers.map(function(a){return ' · '+a.q+': '+a.a;}).join('\n')+'\n';
    if(r.issues&&r.issues.length) bd+='건의·불편:\n - '+r.issues.map(function(i){return i.text;}).join('\n - ');
-   h+='<div class="mrec" data-id="'+esc(r.id||'')+'"><div class="hd"><span>'+(r.date||'(날짜없음)')+' <span style="color:var(--sub)">· 면담자 '+esc(r.interviewer||'-')+'</span></span><span style="display:flex;gap:6px;align-items:center;flex:none">'+(c?'<span class="pill '+c[1]+'">'+c[0]+'</span>':'')+(canDel&&r.id?'<button class="mini del" data-delrec="'+esc(r.id)+'">삭제</button>':'')+'</span></div><div class="bd">'+esc(bd||'(상세 없음)')+'</div></div>';
+   h+='<div class="mrec" data-id="'+esc(r.id||'')+'"><div class="hd"><span>'+(r.date||'(날짜없음)')+' <span style="color:var(--sub)">· 면담자 '+esc(r.interviewer||'-')+'</span></span><span style="display:flex;gap:6px;align-items:center;flex:none">'+(c?'<span class="pill '+c[1]+'">'+c[0]+'</span>':'')+(canDel&&r.id?'<button class="mini" data-editrec="'+esc(r.id)+'">수정</button><button class="mini del" data-delrec="'+esc(r.id)+'">삭제</button>':'')+'</span></div><div class="bd">'+esc(bd||'(상세 없음)')+'</div></div>';
   });
   h+='</div>';
  });
  $('tab_by').innerHTML=h;
  Array.prototype.forEach.call($('tab_by').querySelectorAll('.mrec'),function(el){ el.onclick=function(){ el.classList.toggle('open'); }; });
+ Array.prototype.forEach.call($('tab_by').querySelectorAll('[data-editrec]'),function(b){ b.onclick=function(e){ e.stopPropagation(); location.href='../meeting/?edit='+encodeURIComponent(b.getAttribute('data-editrec')); }; });
  Array.prototype.forEach.call($('tab_by').querySelectorAll('[data-delrec]'),function(b){ b.onclick=function(e){ e.stopPropagation(); var id=b.getAttribute('data-delrec'); if(confirm('이 면담 기록을 삭제할까요? (되돌릴 수 없습니다)'))delRec(id); }; });
 }
 function renderAct(){

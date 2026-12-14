@@ -313,5 +313,53 @@ var CORE=(function(){
  g('share').onclick=shareSave;
 })();
 </script>
+<script>
+/* 기존 면담 기록 수정 모드: ?edit=<id> */
+(function(){
+ if(typeof HM==='undefined') return;
+ var params=new URLSearchParams(location.search), editId=params.get('edit');
+ if(!editId) return;
+ var g=function(i){return document.getElementById(i);};
+ function setEl(el,v){ if(!el)return; el.value=(v==null?'':v); el.dispatchEvent(new Event('input',{bubbles:true})); }
+ (async function fill(){
+  try{
+   var r=await HM.afetch('/mindmap_docs?id=eq._meetings&select=data'); if(r.status===401){ HM.toLogin(); return; } var j=await r.json();
+   var data=(j&&j[0]&&j[0].data)?j[0].data:{records:[]}; var recs=data.records||[];
+   var rec=recs.filter(function(x){return x.id===editId;})[0];
+   if(!rec){ alert('수정할 면담 기록을 찾지 못했습니다.'); return; }
+   setEl(g('f_date'),rec.date); setEl(g('f_name'),rec.counselor); setEl(g('f_team'),rec.team); setEl(g('f_judge'),rec.interviewer);
+   Object.keys(rec.scores||{}).forEach(function(k){ var td=document.querySelector('td.pick[data-id="'+k+'"][data-v="'+rec.scores[k]+'"]'); if(td)td.click(); });
+   var notes=rec.notes||{}; Array.prototype.forEach.call(document.querySelectorAll('textarea[data-memo]'),function(t){ var kk=t.getAttribute('data-memo'); if(notes[kk]!=null)setEl(t,notes[kk]); });
+   if(notes.total!=null)setEl(g('m_total'),notes.total);
+   var ans=rec.answers||[]; Array.prototype.forEach.call(document.querySelectorAll('textarea.ans'),function(t){ var nm=t.getAttribute('data-name'); var hit=ans.filter(function(a){return a.q===nm;})[0]; if(hit)setEl(t,hit.a); });
+   if(rec.issues&&rec.issues.length)setEl(g('m_issues'),rec.issues.map(function(i){return i.text;}).join('\n'));
+   var pg=document.querySelector('.page'), bar=document.createElement('div');
+   bar.textContent='✏️ 기존 면담 기록 수정 중 — '+(rec.counselor||'')+(rec.date?' / '+rec.date:'');
+   bar.style.cssText='background:#fef3c7;border:1px solid #f59e0b;color:#92400e;border-radius:8px;padding:9px 12px;margin-bottom:12px;font-weight:700;font-size:13px';
+   pg.insertBefore(bar,pg.querySelector('.meta'));
+   var sb=g('share'); sb.textContent='✏️ 수정 저장'; sb.onclick=editSave; window.__editTs=rec.ts||Date.now();
+  }catch(e){ alert('불러오기 실패 — 네트워크(폐쇄망) 확인'); }
+ })();
+ async function editSave(){
+  var name=(g('f_name').value||'').trim(); if(!name){ alert('상담사 이름을 입력하세요'); return; }
+  var scores={}; Array.prototype.forEach.call(document.querySelectorAll('td.pick input:checked'),function(r){ scores[r.name]=+r.value; });
+  var notes={}; Array.prototype.forEach.call(document.querySelectorAll('textarea[data-memo]'),function(t){ if(t.value.trim()) notes[t.getAttribute('data-memo')]=t.value.trim(); });
+  if(g('m_total').value.trim()) notes.total=g('m_total').value.trim();
+  var answers=[]; Array.prototype.forEach.call(document.querySelectorAll('textarea.ans'),function(t){ var v=(t.value||'').trim(); if(v) answers.push({q:t.getAttribute('data-name')||'',a:v}); });
+  var issues=(g('m_issues').value||'').split('\n').map(function(x){return x.trim();}).filter(Boolean).map(function(t){return {text:t};});
+  var rec={id:editId,counselor:name,date:g('f_date').value,interviewer:(g('f_judge').value||'').trim(),team:(g('f_team').value||'').trim(),scores:scores,notes:notes,answers:answers,issues:issues,ts:window.__editTs||Date.now(),edited:Date.now()};
+  var b=g('share'); b.disabled=true; b.textContent='저장 중…';
+  try{
+   var r=await HM.afetch('/mindmap_docs?id=eq._meetings&select=data'); if(r.status===401){ HM.toLogin(); return; } var j=await r.json();
+   var data=(j&&j[0]&&j[0].data)?j[0].data:{records:[]}; if(!data.records)data.records=[];
+   var idx=-1; data.records.forEach(function(x,i){ if(x.id===editId)idx=i; });
+   if(idx>=0) data.records[idx]=rec; else data.records.push(rec);
+   var rr=await HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates',body:JSON.stringify([{id:'_meetings',data:data,title:'면담기록'}])});
+   if(!rr.ok) throw new Error('save');
+   b.textContent='✅ 수정 저장됨'; setTimeout(function(){ location.href='../review/'; },900);
+  }catch(e){ alert('저장 실패 — 네트워크(폐쇄망) 확인'); b.textContent='✏️ 수정 저장'; b.disabled=false; }
+ }
+})();
+</script>
 </body>
 </html>
