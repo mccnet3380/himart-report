@@ -113,10 +113,12 @@
  var MREF={ m:['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월'],
    tong:[7183,6132,8268,5990,6882,8258,7074,7633,6213,5376],
    wire:[2499,2070,2018,1945,1806,2469,2167,1759,1936,2083],
-   hc:[19,19,20,20,20,22,22,21,21,21] };
+   hc:[19,19,20,20,20,22,22,21,21,21],
+   wd:[22,20,22,22,21,22,23,21,22,22] }; // wd=근무일수(2026 평일 기준·센터 실제 영업일로 수정 가능)
  var view='day', mFrom='2026-01', mTo='2026-10'; // 보기 모드 + 월 범위
  function mTot(i){ return MREF.tong[i]+MREF.wire[i]; }
  function mPer(i){ return MREF.hc[i]?mTot(i)/MREF.hc[i]:0; }
+ function mPerDay(i){ var w=MREF.wd[i]||1; return mPer(i)/w; } // 일 인당 = 월 인당 ÷ 근무일수
  function miIdx(v){ return Math.max(0,Math.min(9,(parseInt((v||'2026-01').split('-')[1],10)||1)-1)); }
  function renderMonthly(){
    var box=$('monthly'); if(!box)return;
@@ -124,19 +126,19 @@
    var idx=[]; for(var i=a;i<=b;i++) idx.push(i);
    var sum=idx.reduce(function(s,i){return s+mTot(i);},0), avg=Math.round(sum/idx.length);
    var pk=idx.reduce(function(p,i){return mTot(i)>mTot(p)?i:p;},idx[0]);
-   var perAvg=(idx.reduce(function(s,i){return s+mPer(i);},0)/idx.length).toFixed(1);
+   var perAvg=(idx.reduce(function(s,i){return s+mPerDay(i);},0)/idx.length).toFixed(1);
    var h='<span class="reftag">참고 · 2026 · 22명 합산 (이전 근무자 포함)</span>';
    h+='<div class="refsub">📈 월별 개통 추세 · 인당 <span>개통=통신향+유선 · 전체만</span></div>';
    if(idx.length===1){ var i=idx[0];
-     h+='<div class="tiles" style="grid-template-columns:repeat(3,1fr)"><div class="tile"><b>'+mTot(i).toLocaleString()+'</b><small>'+MREF.m[i]+' 개통 합계</small></div><div class="tile"><b>'+MREF.hc[i]+'</b><small>인원</small></div><div class="tile"><b>'+mPer(i).toFixed(1)+'</b><small>인당</small></div></div>';
-     h+='<div class="note">'+MREF.m[i]+' 단월 · 통신향 '+MREF.tong[i].toLocaleString()+' + 유선 '+MREF.wire[i].toLocaleString()+'. 인당 = 합계 ÷ 실인원('+MREF.hc[i]+'명). 참고용(이전 근무자 포함).</div>';
+     h+='<div class="tiles" style="grid-template-columns:repeat(3,1fr)"><div class="tile"><b>'+mTot(i).toLocaleString()+'</b><small>'+MREF.m[i]+' 개통 합계</small></div><div class="tile"><b>'+MREF.hc[i]+'</b><small>인원</small></div><div class="tile"><b>'+mPerDay(i).toFixed(1)+'</b><small>인당/일</small></div></div>';
+     h+='<div class="note">'+MREF.m[i]+' 단월 · 통신향 '+MREF.tong[i].toLocaleString()+' + 유선 '+MREF.wire[i].toLocaleString()+'. 인당/일 = 합계 ÷ 실인원('+MREF.hc[i]+'명) ÷ 근무일수('+MREF.wd[i]+'일). (월 인당 '+mPer(i).toFixed(0)+') 참고용·이전 근무자 포함.</div>';
      box.innerHTML=h; return;
    }
    var mx=Math.max.apply(null,idx.map(function(i){return mTot(i);}).concat([1]));
-   h+='<div class="tiles"><div class="tile"><b>'+sum.toLocaleString()+'</b><small>'+MREF.m[a]+'~'+MREF.m[b]+' 합계</small></div><div class="tile"><b>'+avg.toLocaleString()+'</b><small>월평균</small></div><div class="tile"><b>'+MREF.m[pk]+'·'+mTot(pk).toLocaleString()+'</b><small>피크월</small></div><div class="tile"><b>'+perAvg+'</b><small>월 인당 평균</small></div></div>';
-   h+='<div class="lgd"><span><i style="background:#2563eb"></i>통신향</span><span><i style="background:#a855f7"></i>유선</span><span style="color:#059669">● 인당</span></div>';
-   h+='<div class="mbars">'+idx.map(function(i){ return '<div class="mcol"><span class="mtot">'+mTot(i).toLocaleString()+'</span><div class="mstack"><i style="height:'+(MREF.tong[i]/mx*140).toFixed(1)+'px;background:#2563eb"></i><i style="height:'+(MREF.wire[i]/mx*140).toFixed(1)+'px;background:#a855f7"></i></div><span class="mper">인당 '+mPer(i).toFixed(0)+'</span><span class="mx2">'+MREF.m[i]+'</span></div>'; }).join('')+'</div>';
-   h+='<div class="note">참고용 · 월 단위 · 이전 근무자 포함이라 일별 생산성과 분리된 지표. 인당 = 개통(통신향+유선) ÷ 그 월 실인원(휴무 무시). 순증·기변·교품·부가는 제외.</div>';
+   h+='<div class="tiles"><div class="tile"><b>'+sum.toLocaleString()+'</b><small>'+MREF.m[a]+'~'+MREF.m[b]+' 합계</small></div><div class="tile"><b>'+avg.toLocaleString()+'</b><small>월평균</small></div><div class="tile"><b>'+MREF.m[pk]+'·'+mTot(pk).toLocaleString()+'</b><small>피크월</small></div><div class="tile"><b>'+perAvg+'</b><small>일 인당 평균</small></div></div>';
+   h+='<div class="lgd"><span><i style="background:#2563eb"></i>통신향</span><span><i style="background:#a855f7"></i>유선</span><span style="color:#059669">● 인당/일</span></div>';
+   h+='<div class="mbars">'+idx.map(function(i){ return '<div class="mcol"><span class="mtot">'+mTot(i).toLocaleString()+'</span><div class="mstack"><i style="height:'+(MREF.tong[i]/mx*140).toFixed(1)+'px;background:#2563eb"></i><i style="height:'+(MREF.wire[i]/mx*140).toFixed(1)+'px;background:#a855f7"></i></div><span class="mper">인당/일 '+mPerDay(i).toFixed(1)+'</span><span class="mx2">'+MREF.m[i]+'</span></div>'; }).join('')+'</div>';
+   h+='<div class="note">참고용 · 이전 근무자 포함이라 일별 생산성과 분리된 지표. 인당/일 = 개통(통신향+유선) ÷ 그 월 실인원(휴무 무시) ÷ 근무일수(평일 기준). 순증·기변·교품·부가는 제외.</div>';
    box.innerHTML=h;
  }
 
