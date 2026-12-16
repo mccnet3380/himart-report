@@ -408,12 +408,13 @@
       g.setAttribute('transform','translate('+(n._x-w/2)+','+(n._y-h/2)+')');g.dataset.id=n.id;
       var fill=isC?'var(--center)':isR?ROOTC[n.rootKey]:'var(--node)';
       var stroke=isC?'#818cf8':isR?ROOTC[n.rootKey]:scol(n.status);
+      var done=(!isC&&!isR&&n.status==='완료'); if(done) fill='#ede9fe';
       var prC=(!isC && n.pri)?PRIC[n.pri]:null;
       var s='';
       // 우선순위는 '바깥 링'(간격 두고)으로만 표시 — 테두리는 항상 상태색이라 둘이 겹쳐 보이지 않음
       s+='<rect x="0" y="0" width="'+w+'" height="'+h+'" rx="'+(h/2)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(prC?2.4:1.6)+'"/>';
       if(!isC&&!isR)s+='<circle cx="12" cy="'+(h/2)+'" r="4.5" fill="'+scol(n.status)+'"/>';
-      s+='<text x="'+(w/2)+'" y="'+(h/2+1)+'" text-anchor="middle">'+esc(label)+'</text>';
+      s+='<text x="'+(w/2)+'" y="'+(h/2+1)+'" text-anchor="middle"'+(done?' fill="#6d5fa6" text-decoration="line-through"':'')+'>'+esc(label)+'</text>';
       if(n.children&&n.children.length&&!n.center)s+='<circle cx="'+(w-2)+'" cy="'+(h/2)+'" r="7" fill="var(--bg)" stroke="'+stroke+'"/><text x="'+(w-2)+'" y="'+(h/2+1)+'" text-anchor="middle" font-size="10" fill="'+stroke+'">'+(n.collapsed?'+':'–')+'</text>';
       if(!isC && n.pri){ var pc=PRIC[n.pri]||'#94a3b8'; s+='<path d="M-2,8 L34,8 L34,-10 L16,-10 Z" fill="'+pc+'" stroke="#0f1420" stroke-width="1"/><text x="22" y="4" text-anchor="middle" font-size="12" fill="#fff" font-weight="900">'+n.pri+'</text>'; }
       // 상대가 수정 → 아직 확인 안 한 노드에 알림 배지
