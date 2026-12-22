@@ -234,6 +234,21 @@ var CORE=(function(){
   try{ var qp=new URLSearchParams(location.search); var qn=qp.get('name'), qd=qp.get('date');
     if(qn){ $('f_name').value=qn; state.meta.f_name=qn; } if(qd){ $('f_date').value=qd; state.meta.f_date=qd; } if(qn||qd)save();
   }catch(e){}
+  // ?id= 로 열면 저장된 그 사람의 평가서를 불러와 채운다 (개별 조회·수정)
+  try{ var qid=new URLSearchParams(location.search).get('id');
+    if(qid){ HM.afetch('/mindmap_docs?id=eq._interviews&select=data').then(function(rr){return rr.json();}).then(function(j){
+      var recs=(j&&j[0]&&j[0].data&&j[0].data.records)?j[0].data.records:[];
+      var rec=null; for(var i=0;i<recs.length;i++){ if(recs[i].id===qid){ rec=recs[i]; break; } }
+      if(!rec) return;
+      window.__ivLoadedId=rec.id;
+      state.scores=rec.scores||{}; state.memo=Object.assign({}, rec.notes||{});
+      state.meta={f_name:rec.applicant||'',f_date:rec.date||'',f_team:rec.team||'',f_judge:rec.interviewer||'',f_salary:rec.salary||''};
+      ['f_date','f_name','f_team','f_judge','f_salary'].forEach(function(id){ $(id).value=state.meta[id]||''; });
+      Array.prototype.forEach.call(document.querySelectorAll('textarea[data-memo]'),function(t){ var k=t.getAttribute('data-memo'); t.value=state.memo[k]||''; });
+      $('m_total').value=state.memo.total||'';
+      save(); paint();
+    }).catch(function(){}); }
+  }catch(e){}
   if(!state.meta.f_date){ var d=new Date(); $('f_date').value=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); state.meta.f_date=$('f_date').value; save(); }
 
   var armed=false;
@@ -269,7 +284,8 @@ var CORE=(function(){
    var r=CORE.calc(scores);
    var notes={}; Array.prototype.forEach.call(document.querySelectorAll('textarea[data-memo]'),function(t){ if(t.value.trim()) notes[t.getAttribute('data-memo')]=t.value.trim(); });
    if(g('m_total').value.trim()) notes.total=g('m_total').value.trim();
-   var rec={id:'iv'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
+   var editId=window.__ivLoadedId||null;
+   var rec={id: editId || ('iv'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),
      applicant:name, date:g('f_date').value, team:(g('f_team').value||'').trim(),
      interviewer:(g('f_judge').value||'').trim(), salary:(g('f_salary').value||'').trim(),
      total:r.total, verdict:r.verdict, verdictLabel:VD[r.verdict], scores:scores, notes:notes, ts:Date.now()};
@@ -277,10 +293,11 @@ var CORE=(function(){
    try{
      var rr=await HM.afetch('/mindmap_docs?id=eq._interviews&select=data'); if(rr.status===401){ HM.toLogin(); return; }
      var j=await rr.json(); var data=(j&&j[0]&&j[0].data)?j[0].data:{records:[]}; if(!data.records)data.records=[];
-     data.records.push(rec);
+     var ei=-1; if(editId){ for(var k=0;k<data.records.length;k++){ if(data.records[k].id===editId){ ei=k; break; } } }
+     if(ei>=0) data.records[ei]=rec; else data.records.push(rec);
      var sv=await HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates',body:JSON.stringify([{id:'_interviews',data:data,title:'면접기록'}])});
      if(!sv.ok) throw new Error('save');
-     b.textContent='✅ 저장됨 — 목록에 보관'; setTimeout(function(){ b.textContent='💾 저장(목록 보관)'; b.disabled=false; },1600);
+     b.textContent=(ei>=0?'✅ 수정 저장됨':'✅ 저장됨 — 목록에 보관'); setTimeout(function(){ b.textContent='💾 저장(목록 보관)'; b.disabled=false; },1600);
    }catch(e){ alert('저장 실패 — 로그인/권한을 확인하세요'); b.textContent='💾 저장(목록 보관)'; b.disabled=false; }
  }
  var sb=g('isave'); if(sb) sb.onclick=saveInterview;

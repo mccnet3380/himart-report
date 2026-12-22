@@ -64,7 +64,7 @@
        +'<span class="meta">'+e(r.date||'')+(r.team?' · '+e(r.team):'')+'</span>'
        +(r.salary?'<span class="sal">'+e(r.salary)+'</span>':'')
        +'<span class="pill '+(VC[r.verdict]||'v2')+'">'+e(r.verdictLabel||VL[r.verdict]||'')+' '+r.total+'점</span></div>'
-       +'<div class="bd">'+e(detail(r))+(isAdmin?'<button class="del" data-del="'+r.id+'">삭제</button>':'')+'</div></div>';
+       +'<div class="bd">'+e(detail(r))+'<div style="margin-top:9px"><a href="../interview/?id='+r.id+'" style="color:#93c5fd;font-size:12.5px;font-weight:700;text-decoration:none">✏️ 평가서 열기·수정</a></div>'+(isAdmin?'<button class="del" data-del="'+r.id+'">삭제</button>':'')+'</div></div>';
    });
    $('list').innerHTML=h;
    Array.prototype.forEach.call(document.querySelectorAll('.rec'),function(el){
