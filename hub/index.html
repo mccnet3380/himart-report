@@ -78,7 +78,6 @@
      document.getElementById('app').innerHTML=h; wire(); return;
    }
    if(m.isMCC){
-     h+=sec('📊 생산성 대시보드 <span class="shint">운영(전체) 전용</span>')+'<div class="grid">'+card('../prod/','📊','개통 생산성','무선·유선·합산 · 근무자별 · 월·통신사·유형 상세','accent wide')+'</div>';
      h+='<div class="grid" style="margin-top:14px">'+card('../map/#d=mccwork','🧠','마인드맵','','accent wide')+'</div>';
      h+=sec('🗣️ 상담사 면담')+'<div class="grid">'+card('../meeting/','📝','미팅 기록지','상담사별 점수·건의·불편 기록 + 공유 저장')+card('../review/','📊','면담 집계·관리','중복 건의 추출 · 상담사별 내역 · 꼭 반영 · 삭제')+'</div>';
    }
@@ -92,6 +91,10 @@
    if(m.isMCC||m.isHimartMgr||m.isOwner){
      h+=sec('📈 관리자 도구 <span class="shint">센터장·실장 이상</span>')+'<div class="grid">'
        +card('../trend/','📈','추세·생산성','기간/요일 추세 · 인당 생산성')+'</div>';
+   }
+   if(m.isMCC){
+     h+=sec('📊 생산성 대시보드 <span class="shint">운영(전체) 전용</span>')+'<div class="grid">'
+       +card('../prod/','📊','개통 생산성 상세','무선·유선·합산 · 근무자별 · 월·통신사·유형 드릴다운','accent wide')+'</div>';
    }
    if(m.isOwner){
      h+=sec('🛠 총괄 전용 <span class="shint">총괄만</span>')+'<div class="grid">'
