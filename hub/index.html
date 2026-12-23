@@ -102,6 +102,28 @@
        +card('../grid/','🔳','QR → 엑셀','전산 QR 촬영 → 엑셀 복원 (테스트)')
        +card('../logs/','🧾','오류·신고 로그','자동 오류 · 사용자 신고 기록','wide')+'</div>';
    }
+
+   /* ===== [스테이징] 2026-12 신규 레이아웃 (확정 후, 각 페이지 생성하고 아래 주석 해제) =====
+      드래그 배치 미리보기에서 확정한 구성. 비활성 상태라 현재 동작·링크에 영향 없음.
+      - 전체(로그인): 전체 실적 조회 (/board/)  ← 전 작업자 공개
+      - 관리자(센터장·실장 이상): 실적 보고 (/report/)
+      - 운영(전체) 전용: 시간대별 개통 추이 (/hourtrend/)
+      - 입력(/tally/)은 시간대 수량 + 통신사×유형 재구성 후 잠금 해제 예정
+
+   if(m.approved){
+     h+=sec('👥 조회')+'<div class="grid">'
+       +card('../board/','👥','전체 실적','상담사 전원 당일·누적 (전 작업자 공개)','wide')+'</div>';
+   }
+   if(m.isMCC||m.isHimartMgr){
+     h+=sec('📋 실적 보고 <span class="shint">센터장·실장 전용</span>')+'<div class="grid">'
+       +card('../report/','📋','실적 보고','15시·마감 집계 · 전산 대조 · 보고문구(기존 양식)','wide')+'</div>';
+   }
+   if(m.isMCC){
+     h+=sec('⏱ 시간대 분석 <span class="shint">운영(전체) 전용</span>')+'<div class="grid">'
+       +card('../hourtrend/','⏱','시간대별 개통 추이','피크 시간대 · 인력 배치','accent wide')+'</div>';
+   }
+   ===== [스테이징] 끝 ===== */
+
    document.getElementById('app').innerHTML=h; wire();
  }
  function wire(){
