@@ -1090,7 +1090,8 @@ function rankT(list,el,mon){
 function rankReal(list,el,mon){
  var rows=list.slice().sort(function(a,b){return (b.m+b.y)-(a.m+a.y);});
  var gt=rows.reduce(function(a,r){return a+r.m+r.y;},0)||1;
- var h='<thead><tr><th>순위</th><th class="lab">작업자</th><th class="ncol">15시</th><th class="ncol">마감<br>무선</th><th class="y ncol">당일<br>유선</th><th class="ncol">기여도</th><th>합계</th>'+(mon?'<th>이번달</th>':'')+'</tr></thead><tbody>';
+ var _mm=window.BOARD_MONTHMODE;var _h15=_mm?'15시<br><small style=color:#8591a8>—</small>':'15시',_hm=_mm?'무선<br><small style=color:#8591a8>월누적</small>':'마감<br>무선',_hy=_mm?'유선<br><small style=color:#8591a8>월누적</small>':'당일<br>유선';
+ var h='<thead><tr><th>순위</th><th class="lab">작업자</th><th class="ncol">'+_h15+'</th><th class="ncol">'+_hm+'</th><th class="y ncol">'+_hy+'</th><th class="ncol">기여도</th><th>합계</th>'+(mon?'<th>이번달</th>':'')+'</tr></thead><tbody>';
  if(!rows.length){h+='<tr><td colspan="'+(mon?8:7)+'" style="color:#8591a8;padding:10px">아직 입력 없음</td></tr></tbody>';$(el).innerHTML=h;return;}
  var s=0,m=0,y=0,c=0;rows.forEach(function(r,i){s+=r.s15;m+=r.m;y+=r.y;c+=(r.mon||0);var tot=r.m+r.y,pct=(tot/gt*100);
   h+='<tr><td>'+(i+1)+'</td><td class="lab'+(r.n===ME?' me':'')+'">'+(window.HM&&HM.esc?HM.esc(r.n):r.n)+'</td><td class="ncol">'+nf(r.s15)+'</td><td class="ncol">'+nf(r.m)+'</td><td class="ncol" style="color:#a78bfa;font-weight:700">'+nf(r.y)+'</td><td class="ncol ctb">'+pct.toFixed(1)+'%</td><td class="sum">'+nf(tot)+'</td>'+(mon?'<td>'+nf(r.mon||0)+'</td>':'')+'</tr>';});
@@ -1103,7 +1104,7 @@ function renderBoard(){
  var d=v2Today(),mon=d.slice(0,7);
  Promise.all([
   HM.afetch('/tally_entries?d=eq.'+d+'&select=staff_id,staff_name,ty,qty,hr').then(function(r){return r.ok?r.json():[];}),
-  HM.afetch('/tally_entries?d=gte.'+mon+'-01&d=lte.'+mon+'-31&select=staff_id,staff_name,qty').then(function(r){return r.ok?r.json():[];}),
+  HM.afetch('/tally_entries?d=gte.'+mon+'-01&d=lte.'+mon+'-31&select=staff_id,staff_name,ty,qty').then(function(r){return r.ok?r.json():[];}),
   (HM.listMembers?HM.listMembers():Promise.resolve([])).then(function(x){return x||[];}).catch(function(){return [];})
  ]).then(function(res){
   var today=res[0]||[],month=res[1]||[],mem=res[2]||[];
@@ -1111,8 +1112,10 @@ function renderBoard(){
   var agg={};
   today.forEach(function(e){var sid=e.staff_id;if(!agg[sid])agg[sid]={n:e.staff_name||nameOf[sid]||'?',s15:0,m:0,y:0,mon:0};
    var wired=(e.ty==='단품'||e.ty==='번들');if(wired)agg[sid].y+=(e.qty|0);else agg[sid].m+=(e.qty|0);if((e.hr|0)<15)agg[sid].s15+=(e.qty|0);});
-  var monMap={},monName={};month.forEach(function(e){monMap[e.staff_id]=(monMap[e.staff_id]||0)+(e.qty|0);if(e.staff_name)monName[e.staff_id]=e.staff_name;});
-  Object.keys(monMap).forEach(function(sid){if(!agg[sid])agg[sid]={n:nameOf[sid]||monName[sid]||'?',s15:0,m:0,y:0,mon:0};if((agg[sid].n==='?'||!agg[sid].n)&&monName[sid])agg[sid].n=monName[sid];agg[sid].mon=monMap[sid];});
+  var monMap={},monName={},monM={},monY={};month.forEach(function(e){var sid=e.staff_id;monMap[sid]=(monMap[sid]||0)+(e.qty|0);if(e.staff_name)monName[sid]=e.staff_name;var wired=(e.ty==='단품'||e.ty==='번들');if(wired)monY[sid]=(monY[sid]||0)+(e.qty|0);else monM[sid]=(monM[sid]||0)+(e.qty|0);});
+  var hasToday=today.length>0;
+  Object.keys(monMap).forEach(function(sid){if(!agg[sid])agg[sid]={n:nameOf[sid]||monName[sid]||'?',s15:0,m:0,y:0,mon:0};if((agg[sid].n==='?'||!agg[sid].n)&&monName[sid])agg[sid].n=monName[sid];agg[sid].mon=monMap[sid];if(!hasToday){agg[sid].m=monM[sid]||0;agg[sid].y=monY[sid]||0;}});
+  window.BOARD_MONTHMODE=!hasToday;
   var staff=[],mgr=[];
   Object.keys(agg).forEach(function(sid){if(isTestName(agg[sid].n))return;var rl=roleOf[sid];if(rl==='manager'||rl==='owner'||rl==='admin'||rl==='mcc')mgr.push(agg[sid]);else staff.push(agg[sid]);});
   rankReal(staff,'boardStaff',true);rankReal(mgr,'boardMgr',false);
