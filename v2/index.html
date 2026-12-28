@@ -1038,8 +1038,9 @@ function renderProd(){
  h+='</tbody>';$('prodUnder').innerHTML=h;
  $('prodUnder').querySelectorAll('tr[data-n]').forEach(tr=>tr.onclick=()=>{$('prodSel').value=tr.dataset.n;renderProdW(tr.dataset.n);});
  // 드롭다운
- $('prodSel').innerHTML=act.slice().sort((a,b)=>pYear(b)-pYear(a)).map(w=>`<option value="${w.n}">${w.n} (${nf(pYear(w))})</option>`).join('');
- prodSelName=prodSelName&&act.some(w=>w.n===prodSelName)?prodSelName:(under[0]?under[0].n:act[0].n);
+ $('prodSel').innerHTML=act.slice().filter(w=>pYear(w)>0).sort((a,b)=>pYear(b)-pYear(a)).map(w=>`<option value="${w.n}">${w.n} (${nf(pYear(w))})</option>`).join('');
+ var _withData=act.slice().filter(w=>pYear(w)>0).sort((a,b)=>pYear(b)-pYear(a));
+ prodSelName=prodSelName&&_withData.some(w=>w.n===prodSelName)?prodSelName:(under[0]?under[0].n:(_withData[0]?_withData[0].n:(act[0]&&act[0].n)));
  $('prodSel').value=prodSelName; renderProdW(prodSelName);
 }
 function renderProdW(name){
