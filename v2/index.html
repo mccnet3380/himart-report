@@ -460,7 +460,7 @@ let ME=(_ME&&_ME.name)?_ME.name:'김민지', PAGE='Home', dirty=false, repSlot='
 if(!PEOPLE.some(function(p){return p.n===ME;})){var _np={n:ME,mon:0,day:0,dayY:0};STAFF.push(_np);PEOPLE.push(_np);}
 if(!LOG[ME]){LOG[ME]=[];LOGc[ME]=[];Wc[ME]=blankW();HRc[ME]=logToHr([]);}
 const REP_DATE='2026-12-24'; // 보고 기준일(근무표와 같은 달 → 인원현황 연동)
-let REP_SEL_DATE=REP_DATE; // 보고 선택 날짜(전일 누락분 작성용)
+let REP_SEL_DATE=((typeof v2Today==='function')?v2Today():REP_DATE); // 보고 선택 날짜(기본 오늘)
 
 // ---- 공통 집계 ----
 function edited(n){return LOGc[n].length>0;}
@@ -807,8 +807,19 @@ function sampleSplit(dm,dy){var M={},Yc={},macc=0,yacc=0;
  CH.forEach(function(c,ci){var yc=(ci<CH.length-1)?Math.round(dy*CHR[c]):(dy-yacc);yacc+=yc;var d0=Math.round(yc*0.6);Yc[c]=[d0,yc-d0];});
  return {M:M,Yc:Yc};}
 function dateFactor(dstr){var seed=0;for(var i=0;i<dstr.length;i++)seed+=dstr.charCodeAt(i);return 0.82+((seed*73)%37)/100;}
+var SCH_DATA_REAL=false, REP_DATA=null, REP_CUM=null, REP_MONTOT=0;
+function repReal(slot,date){
+ var M={SKT:[0,0,0],KT:[0,0,0],'LGU+':[0,0,0]},Yc={SKT:[0,0],KT:[0,0],'LGU+':[0,0]},Y=0;
+ (REP_DATA.rows||[]).forEach(function(e){ if(slot==='15'&&(e.hr|0)>=15)return; if(!M[e.ch])return;
+  if(e.ty==='단품'||e.ty==='번들'){Yc[e.ch][e.ty==='단품'?0:1]+=(e.qty|0);}
+  else{var idx=MT.indexOf(e.ty);if(idx>=0)M[e.ch][idx]+=(e.qty|0);}});
+ CH.forEach(function(c){Y+=Yc[c][0]+Yc[c][1];});
+ return {M:M,Yc:Yc,Y:Y};
+}
 function teamCh(slot,date){ // 무선 통신사별[신규,번이,기변] + 유선 통신사별[단품,번들]
- date=date||REP_DATE; var isToday=(date===REP_DATE); var f=isToday?1:dateFactor(date);
+ date=date||REP_SEL_DATE;
+ if(REP_DATA&&REP_DATA.date===date)return repReal(slot,date);
+ var isToday=(date===REP_DATE); var f=isToday?1:dateFactor(date);
  let M={SKT:[0,0,0],KT:[0,0,0],'LGU+':[0,0,0]}, Yc={SKT:[0,0],KT:[0,0],'LGU+':[0,0]}, Y=0;
  PEOPLE.forEach(p=>{
   if(isToday&&edited(p.n)){CH.forEach(c=>Wc[p.n].m[c].forEach((v,i)=>M[c][i]+=v));CH.forEach(c=>{const yy=Wc[p.n].y[c]||[0,0];Yc[c][0]+=yy[0];Yc[c][1]+=yy[1];});}
@@ -836,20 +847,37 @@ function repCardHTML(slot,editable,date){
  CH.forEach(c=>{const parts=M[c];const t=chTot[c];
   h+=`<div class="chrow"><div class="nm" style="color:${CHC[c]}">${c}</div><div class="sbar" style="width:100%">`
    +parts.map((v,i)=>v>0?`<i style="width:${(v/mx*100).toFixed(1)}%;background:${col[i]}">${v}</i>`:'').join('')
-   +`</div><div class="rt"><b>${t}건</b><div class="ac">누적 ${nf(ACC[c])}</div></div></div>`;});
- h+=`<div class="repleg" style="margin-top:8px"><span style="color:#8591a8;font-weight:800;margin-right:2px">유선</span><span><i style="background:#0ea5e9"></i>단품</span><span><i style="background:#f59e0b"></i>번들</span></div>`;const ycol=["#0ea5e9","#f59e0b"];const ymx=Math.max(Yc.SKT[0]+Yc.SKT[1],Yc.KT[0]+Yc.KT[1],Yc["LGU+"][0]+Yc["LGU+"][1],1);CH.forEach(c=>{const yp=Yc[c];const yt=yp[0]+yp[1];h+=`<div class="chrow"><div class="nm" style="color:${CHC[c]}">${c}<span style="font-size:10px;color:#8591a8;font-weight:600"> 유선</span></div><div class="sbar" style="width:100%">`+yp.map((v,i)=>v>0?`<i style="width:${(v/ymx*100).toFixed(1)}%;background:${ycol[i]}">${v}</i>`:"").join("")+`</div><div class="rt"><b>${yt}건</b></div></div>`;});h+=`<div class="chrow"><div class="nm" style="color:#7c3aed">유선 계</div><div class="sbar" style="width:100%;background:transparent"></div><div class="rt"><b>${Y}건</b><div class="ac">누적 ${nf(ACC["유선"])}</div></div></div>`;
- h+=`<div class="repmon">월 누적 ${nf(6091+grand)}건</div>`;
+   +`</div><div class="rt"><b>${t}건</b><div class="ac">누적 ${nf(REP_CUM?(REP_CUM[c]||0):ACC[c])}</div></div></div>`;});
+ h+=`<div class="repleg" style="margin-top:8px"><span style="color:#8591a8;font-weight:800;margin-right:2px">유선</span><span><i style="background:#0ea5e9"></i>단품</span><span><i style="background:#f59e0b"></i>번들</span></div>`;const ycol=["#0ea5e9","#f59e0b"];const ymx=Math.max(Yc.SKT[0]+Yc.SKT[1],Yc.KT[0]+Yc.KT[1],Yc["LGU+"][0]+Yc["LGU+"][1],1);CH.forEach(c=>{const yp=Yc[c];const yt=yp[0]+yp[1];h+=`<div class="chrow"><div class="nm" style="color:${CHC[c]}">${c}<span style="font-size:10px;color:#8591a8;font-weight:600"> 유선</span></div><div class="sbar" style="width:100%">`+yp.map((v,i)=>v>0?`<i style="width:${(v/ymx*100).toFixed(1)}%;background:${ycol[i]}">${v}</i>`:"").join("")+`</div><div class="rt"><b>${yt}건</b></div></div>`;});h+=`<div class="chrow"><div class="nm" style="color:#7c3aed">유선 계</div><div class="sbar" style="width:100%;background:transparent"></div><div class="rt"><b>${Y}건</b><div class="ac">누적 ${nf(REP_CUM?(REP_CUM["유선"]||0):ACC["유선"])}</div></div></div>`;
+ h+=`<div class="repmon">월 누적 ${nf(REP_CUM?REP_MONTOT:(6091+grand))}건</div>`;
  h+=`<div class="sec" style="color:#93c5fd;margin-top:14px">③ 데일리 브리핑</div>`;
  if(editable) h+=`<div style="font-size:12px;color:#cbd5e1">1. 특이사항<input class="bf" placeholder="-"></div><div style="font-size:12px;color:#cbd5e1;margin-top:6px">2. 전산 이슈<input class="bf" placeholder="-"></div><div style="font-size:12px;color:#cbd5e1;margin-top:6px">3. 기타 이슈<input class="bf" placeholder="-"></div>`;
  else h+=`<div style="font-size:12px;color:#cbd5e1">1. 특이사항: - · 2. 전산 이슈: - · 3. 기타 이슈: -</div>`;
  h+=`<div style="text-align:center;color:#8591a8;font-size:11px;margin-top:12px">SF오프라인 개통센터 · ${date}</div></div>`;
  return {h:h,grand:grand};
 }
-function renderReport(){
+function renderReportNow(){
  const r=repCardHTML(repSlot,true,REP_SEL_DATE); $('repCard').innerHTML=r.h;
- var pb=document.getElementById('repPastBanner');if(pb)pb.style.display=(REP_SEL_DATE!==REP_DATE)?'block':'none';
+ var _td=(typeof v2Today==='function')?v2Today():REP_DATE;
+ var pb=document.getElementById('repPastBanner');if(pb)pb.style.display=(REP_SEL_DATE!==_td)?'block':'none';
  const p=$('portal').value, st=$('reconSt');
  if(p===''){st.textContent='';}else if(+p===r.grand){st.textContent='✅ 전산 일치';st.className='okm';}else{st.textContent='❌ 불일치 (차 '+nf(+p-r.grand)+')';st.className='badm';}
+}
+function renderReport(){
+ var date=REP_SEL_DATE;
+ if(!(window.HM&&HM.afetch)){renderReportNow();return;}
+ var mon=date.slice(0,7);
+ Promise.all([
+  SCH_DATA_REAL?Promise.resolve(null):HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}),
+  HM.afetch('/tally_entries?d=eq.'+date+'&select=ch,ty,qty,hr').then(function(r){return r.ok?r.json():[];}),
+  HM.afetch('/tally_entries?d=gte.'+mon+'-01&d=lte.'+date+'&select=ch,ty,qty').then(function(r){return r.ok?r.json():[];})
+ ]).then(function(res){
+  if(res[0]&&res[0][0]&&res[0][0].data&&res[0][0].data.people){SCH_DATA=res[0][0].data;SCH_DATA_REAL=true;}
+  REP_DATA={date:date,rows:res[1]||[]};
+  var cum={SKT:0,KT:0,'LGU+':0,'유선':0},tot=0;(res[2]||[]).forEach(function(e){var w=(e.ty==='단품'||e.ty==='번들');if(w)cum['유선']+=(e.qty|0);else if(cum[e.ch]!=null)cum[e.ch]+=(e.qty|0);tot+=(e.qty|0);});
+  REP_CUM=cum;REP_MONTOT=tot;
+  renderReportNow();
+ }).catch(function(){renderReportNow();});
 }
 function renderActual(){ $('actualCard').innerHTML=repCardHTML('fin',false).h; }
 // ---- 개통 생산성 상세 ----
@@ -1257,7 +1285,7 @@ function go(pg){if(PAGE==='Input'&&pg!=='Input'&&typeof changed==='function'&&ch
 $('home').onclick=()=>go('Home');
 window.addEventListener('popstate',function(e){window._navPop=true;var pg=(e.state&&e.state.pg)||'Home';go(pg);if(pg==='Home'){try{history.pushState({pg:'Home'},'');}catch(err){}}window._navPop=false;});
 try{history.replaceState({pg:'Home'},'');history.pushState({pg:'Home'},'');}catch(e){}
-(function(){var rd=document.getElementById('repDate');if(rd){rd.value=REP_DATE;rd.onchange=function(){REP_SEL_DATE=this.value||REP_DATE;renderReport();};}var tb=document.getElementById('repTodayBtn');if(tb)tb.onclick=function(){REP_SEL_DATE=REP_DATE;var r=document.getElementById('repDate');if(r)r.value=REP_DATE;renderReport();};})();
+(function(){var _td=(typeof v2Today==='function')?v2Today():REP_DATE;var rd=document.getElementById('repDate');if(rd){rd.value=REP_SEL_DATE;rd.max=_td;rd.onchange=function(){REP_SEL_DATE=this.value||_td;renderReport();};}var tb=document.getElementById('repTodayBtn');if(tb)tb.onclick=function(){REP_SEL_DATE=_td;var r=document.getElementById('repDate');if(r)r.value=_td;renderReport();};})();
 $('saveBtn').onclick=save;
 var _ub=document.getElementById('undoBtn');if(_ub)_ub.onclick=function(){if(LOG[ME].length){LOG[ME].pop();renderInputBody();markDirty();}};
 document.querySelectorAll('#perSeg button').forEach(b=>b.onclick=function(){document.querySelectorAll('#perSeg button').forEach(x=>{x.style.background='transparent';x.style.color='#cbd5e1';});b.style.background='#9C3B2E';b.style.color='#fff';perPeriod=b.dataset.p;renderTrend();});
