@@ -512,12 +512,13 @@ var MA_DATA=null;
 function monthAggReal(rows){var M={SKT:[0,0,0],KT:[0,0,0],'LGU+':[0,0,0]},Yc={SKT:[0,0],KT:[0,0],'LGU+':[0,0]};
  (rows||[]).forEach(function(e){if(!M[e.ch])return;if(e.ty==='단품'||e.ty==='번들')Yc[e.ch][e.ty==='단품'?0:1]+=(e.qty|0);else{var i=MT.indexOf(e.ty);if(i>=0)M[e.ch][i]+=(e.qty|0);}});
  return {m:M,y:Yc};}
-function maDailyDetailReal(rows){var WD='일월화수목금토',mp={};
+function maDailyDetailReal(rows){var WD='일월화수목금토',mp={},hist={};
  (rows||[]).forEach(function(e){if(!mp[e.d])mp[e.d]={};if(!mp[e.d][e.ch])mp[e.d][e.ch]=[0,0,0,0,0];var o=mp[e.d][e.ch];
+  if(e.note==='hist')hist[e.d]=true;
   if(e.ty==='단품')o[3]+=(e.qty|0);else if(e.ty==='번들')o[4]+=(e.qty|0);else{var i=MT.indexOf(e.ty);if(i>=0)o[i]+=(e.qty|0);}});
  var dates=Object.keys(mp).sort(),out=[];
  dates.forEach(function(ds){var p=ds.split('-'),wl=WD[new Date(+p[0],+p[1]-1,+p[2]).getDay()];
-  CH.forEach(function(c){var o=mp[ds][c];if(!o)return;var s=o[0]+o[1]+o[2]+o[3]+o[4];if(s<=0)return;out.push([ds,wl,c,o[0],o[1],o[2],o[3],o[4],s]);});});
+  CH.forEach(function(c){var o=mp[ds][c];if(!o)return;var s=o[0]+o[1]+o[2]+o[3]+o[4];if(s<=0)return;out.push([ds,wl,c,o[0],o[1],o[2],o[3],o[4],s,!!hist[ds]]);});});
  return out;}
 function monthData(mon){if(MA_DATA&&MA_DATA.mon===mon)return monthAggReal(MA_DATA.rows);var live=monthAggLive();if(mon==='2026-12')return live;if(mon==='2026-11')return monthScale(live,0.93);return monthScale(live,0.86);}
 function maTot(d){var wire=0,wired=0;CH.forEach(function(c){wire+=d.m[c][0]+d.m[c][1]+d.m[c][2];wired+=d.y[c][0]+d.y[c][1];});return {wire:wire,wired:wired,all:wire+wired};}
@@ -526,7 +527,7 @@ function renderMonthAgg(){
  if(MA_DATA&&MA_DATA.mon===MA_SEL){renderMonthAggNow();return;}
  var mb=document.getElementById('maBody');if(mb)mb.innerHTML='<div style="color:#8591a8;padding:16px">불러오는 중…</div>';
  var mon=MA_SEL,last=new Date(+mon.split('-')[0],+mon.split('-')[1],0).getDate();
- HM.afetch('/tally_entries?d=gte.'+mon+'-01&d=lte.'+mon+'-'+('0'+last).slice(-2)+'&select=d,ch,ty,qty').then(function(r){return r.ok?r.json():[];}).then(function(rows){MA_DATA={mon:mon,rows:rows||[]};renderMonthAggNow();}).catch(function(){var m=document.getElementById('maBody');if(m)m.innerHTML='<div style="color:#f87171;padding:16px">불러오기 실패 — 새로고침</div>';});
+ HM.afetch('/tally_entries?d=gte.'+mon+'-01&d=lte.'+mon+'-'+('0'+last).slice(-2)+'&select=d,ch,ty,qty,note').then(function(r){return r.ok?r.json():[];}).then(function(rows){MA_DATA={mon:mon,rows:rows||[]};renderMonthAggNow();}).catch(function(){var m=document.getElementById('maBody');if(m)m.innerHTML='<div style="color:#f87171;padding:16px">불러오기 실패 — 새로고침</div>';});
 }
 function renderMonthAggNow(){
  var d=monthData(MA_SEL),t=maTot(d);
@@ -545,9 +546,11 @@ function renderMonthAggNow(){
  var yleg='<div class="maleg">'+YL.map(function(l,i){return '<span><i style="background:'+YC[i]+'"></i>'+l+'</span>';}).join('')+'</div>';
  var yrows=CH.map(function(c){var a=d.y[c],tt=a[0]+a[1];var seg=a.map(function(v,i){return v>0?'<div class="maseg" style="width:'+(v/ymax*100)+'%;background:'+YC[i]+'">'+(v>=tt*0.12?v:'')+'</div>':'';}).join('');return '<div class="marow"><div class="malab" style="color:'+CHC[c]+'">'+c+'</div><div class="mabar">'+seg+'</div><div class="masum">'+nf(tt)+'</div></div>';}).join('');
  // 표
- var trows=CH.map(function(c){var m=d.m[c],y=d.y[c],sum=m[0]+m[1]+m[2]+y[0]+y[1];return '<tr><td style="color:'+CHC[c]+';font-weight:800">'+c+'</td><td>'+nf(m[0])+'</td><td>'+nf(m[1])+'</td><td>'+nf(m[2])+'</td><td>'+nf(y[0]+y[1])+'</td><td style="font-weight:800">'+nf(sum)+'</td></tr>';}).join('');
+ function pcell(v,sum){var p=sum>0?(v/sum*100):0;return '<td>'+nf(v)+'<br><small style="color:#8591a8;font-weight:600;font-size:10px">'+p.toFixed(1)+'%</small></td>';}
+ var trows=CH.map(function(c){var m=d.m[c],y=d.y[c],sum=m[0]+m[1]+m[2]+y[0]+y[1];return '<tr><td style="color:'+CHC[c]+';font-weight:800">'+c+'</td>'+pcell(m[0],sum)+pcell(m[1],sum)+pcell(m[2],sum)+pcell(y[0]+y[1],sum)+'<td style="font-weight:800">'+nf(sum)+'</td></tr>';}).join('');
  var tn=[0,0,0,0,0];CH.forEach(function(c){tn[0]+=d.m[c][0];tn[1]+=d.m[c][1];tn[2]+=d.m[c][2];tn[3]+=d.y[c][0]+d.y[c][1];});tn[4]=tn[0]+tn[1]+tn[2]+tn[3];
- var tfoot='<tr class="matf"><td>합계</td><td>'+nf(tn[0])+'</td><td>'+nf(tn[1])+'</td><td>'+nf(tn[2])+'</td><td>'+nf(tn[3])+'</td><td>'+nf(tn[4])+'</td></tr>';
+ function pcf(v){var p=tn[4]>0?(v/tn[4]*100):0;return '<td>'+nf(v)+'<br><small style="color:#aab4c4;font-weight:700;font-size:10px">'+p.toFixed(1)+'%</small></td>';}
+ var tfoot='<tr class="matf"><td>합계</td>'+pcf(tn[0])+pcf(tn[1])+pcf(tn[2])+pcf(tn[3])+'<td style="font-weight:800">'+nf(tn[4])+'</td></tr>';
  var table='<table class="matbl"><thead><tr><th>통신사</th><th>신규</th><th>번이</th><th>기변</th><th>유선</th><th>합계</th></tr></thead><tbody>'+trows+tfoot+'</tbody></table>';
  var note=(MA_DATA&&MA_DATA.mon===MA_SEL)?'상담사 실적 입력 누적 기준 자동 집계(실제 DB)':'상담사 실적 입력 누적 기준';
  var html='<div class="matabs">'+tabs+'</div>'
@@ -556,8 +559,9 @@ function renderMonthAggNow(){
   +'<div class="masec">📶 무선 — 통신사 × 유형</div>'+wleg+wrows
   +'<div class="masec" style="margin-top:14px">🧵 유선 — 통신사 × 단품/번들</div>'+yleg+yrows;
  var det=maDailyDetail(MA_SEL);
- var drows=det.map(function(r){return '<tr><td>'+r[0].slice(5)+'</td><td>'+r[1]+'</td><td style="color:'+CHC[r[2]]+';font-weight:800">'+r[2]+'</td><td>'+r[3]+'</td><td>'+r[4]+'</td><td>'+r[5]+'</td><td>'+r[6]+'</td><td>'+r[7]+'</td><td style="font-weight:800">'+r[8]+'</td></tr>';}).join('');
- var detailTable='<div class="madetail"><table class="matbl madtbl"><thead><tr><th>일자</th><th>요일</th><th>통신사</th><th>신규</th><th>번이</th><th>기변</th><th>단품</th><th>번들</th><th>합계</th></tr></thead><tbody>'+drows+'</tbody></table></div>';
+ var histN=det.filter(function(r){return r[9];}).length;
+ var drows=det.map(function(r){var ih=r[9];var dcell=ih?'<span style="color:#c79a3b;font-weight:800">월계</span>':(r[0].slice(5)+' '+r[1]);return '<tr'+(ih?' style="background:rgba(199,154,59,.08)"':'')+'><td colspan="2">'+dcell+'</td><td style="color:'+CHC[r[2]]+';font-weight:800">'+r[2]+'</td><td>'+r[3]+'</td><td>'+r[4]+'</td><td>'+r[5]+'</td><td>'+r[6]+'</td><td>'+r[7]+'</td><td style="font-weight:800">'+r[8]+'</td></tr>';}).join('');
+ var detailTable='<div class="madetail"><table class="matbl madtbl"><thead><tr><th colspan="2">일자</th><th>통신사</th><th>신규</th><th>번이</th><th>기변</th><th>단품</th><th>번들</th><th>합계</th></tr></thead><tbody>'+drows+'</tbody></table></div>'+(histN?'<div style="font-size:10.5px;color:#c79a3b;margin-top:5px">※ <b>월계</b> 표시 행은 과거 이관분으로, 일자 구분 없이 월 합계로 기록돼 있습니다. 실시간 입력분부터 실제 일자별로 쌓입니다.</div>':'');
  var _h=''
   +'<div class="masec" style="margin-top:14px">📋 집계표 (월 합계)</div>'+table
   +'<div class="masec" style="margin-top:14px">📅 일자별 상세 (채널·유형별) <span style="font-weight:600;color:#8591a8;font-size:11px">'+det.length+'행 · 스크롤</span></div>'+detailTable
@@ -572,7 +576,7 @@ function dlMonthXls(mon){var det=maDailyDetail(mon);
  var head=['일자','요일','통신사','신규','번이','기변','유선단품','유선번들','합계'];
  var tot=[0,0,0,0,0,0];
  var num=';mso-number-format:\\0023\\002C\\0023\\0023\\0030';
- var body=det.map(function(r){for(var k=3;k<9;k++)tot[k-3]+=r[k];return '<tr>'+r.map(function(v,ci){return '<td style="border:1px solid #9aa7b8'+(ci>=3?num:'')+'">'+v+'</td>';}).join('')+'</tr>';}).join('');
+ var body=det.map(function(r){for(var k=3;k<9;k++)tot[k-3]+=r[k];return '<tr>'+r.slice(0,9).map(function(v,ci){return '<td style="border:1px solid #9aa7b8'+(ci>=3?num:'')+'">'+v+'</td>';}).join('')+'</tr>';}).join('');
  var th='<tr>'+head.map(function(v){return '<th style="background:#dbe4ef;border:1px solid #9aa7b8;font-weight:bold">'+v+'</th>';}).join('')+'</tr>';
  var tf='<tr><td colspan="3" style="border:1px solid #9aa7b8;font-weight:bold;background:#eef2f7">합계</td>'+tot.map(function(v){return '<td style="border:1px solid #9aa7b8;font-weight:bold;background:#eef2f7'+num+'">'+v+'</td>';}).join('')+'</tr>';
  var html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>'+(+mon.split('-')[1])+'월상세</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body><h3>월간 개통 상세 &mdash; '+mon+' (일자 &times; 통신사 &times; 유형별)</h3><table>'+th+body+tf+'</table></body></html>';
@@ -1028,7 +1032,7 @@ function renderProd(){
  $('prodNote').innerHTML=`<div style="font-size:12.5px;color:#e8edf5;font-weight:800;margin-bottom:4px">📌 1인 기준 — 월 ${nf(TARGET_PER)} · 일 ${nf(TARGET_DAY)} · 시간 ${TARGET_HR}건</div>※ 위 <b>팀 2026 누적·월평균</b>은 과거 실적(참고용 상수). <b>작업자별 월평균·누적·일자별은 실제 입력(tally) 누적 기준</b>이라 데이터가 쌓일수록 채워집니다(지금은 입력분만 반영).`;
  // 기준(현재 1인 목표) 미달
  const rows=act.map(w=>({n:w.n,avg:yrs[w.n]/11,sum:yrs[w.n]})).sort((a,b)=>a.avg-b.avg);
- const under=rows.filter(r=>r.avg<TARGET_PER);
+ const under=rows.filter(r=>r.sum>0&&r.avg<TARGET_PER);
  let h='<thead><tr><th>순위</th><th class="lab">작업자</th><th>월평균</th><th>기준대비</th><th>누적</th></tr></thead><tbody>';
  under.forEach((r,i)=>{h+=`<tr data-n="${r.n}"><td>${i+1}</td><td class="lab">${r.n}</td><td>${nf(r.avg)}</td><td style="color:#9C3B2E">-${nf(TARGET_PER-r.avg)}</td><td>${nf(r.sum)}</td></tr>`;});
  h+='</tbody>';$('prodUnder').innerHTML=h;
