@@ -275,6 +275,8 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 <h2>👥 전체 실적 <span class="badge" style="background:#2F6B4F">전 작업자 공개</span></h2>
 <div style="font-size:11.5px;color:#8591a8;margin-bottom:8px">상담사 전원 · 저장분 기준. 관리자 제외.</div>
 <div style="overflow-x:auto"><table class="rank" id="boardStaff"></table></div>
+<div class="gt" id="boardSupH" style="display:none">🤝 지원 인원 개통분 <span style="font-weight:600;color:#8591a8;font-size:11px">명단 외 · 별도</span></div>
+<div style="overflow-x:auto"><table id="boardSupport"></table></div>
 <div class="gt">👑 관리자 개통분 <span style="font-weight:600;color:#8591a8;font-size:11px">별도</span></div>
 <div style="overflow-x:auto"><table id="boardMgr"></table></div>
 </section></div>
@@ -1116,14 +1118,12 @@ function v2DetailHTML(M,Yc,lbl){
 function v2BoardDetail(sid,name){
  if(!(window.HM&&HM.afetch)){return;}
  openModal('👤 '+((window.HM&&HM.esc)?HM.esc(name):name)+' — 세부 내역','<div style="color:#8591a8;padding:10px">불러오는 중…</div>');
- var d=v2Today(),monthMode=window.BOARD_MONTHMODE;
- var q=monthMode?('d=gte.'+d.slice(0,7)+'-01&d=lte.'+d.slice(0,7)+'-31'):('d=eq.'+d);
- HM.afetch('/tally_entries?staff_id=eq.'+sid+'&'+q+'&select=ch,ty,qty').then(function(r){return r.ok?r.json():[];}).then(function(rows){
+ var d=v2Today();
+ HM.afetch('/tally_entries?staff_id=eq.'+sid+'&d=eq.'+d+'&select=ch,ty,qty').then(function(r){return r.ok?r.json():[];}).then(function(rows){
   rows=rows||[];
   var M={},Yc={};CH.forEach(function(c){M[c]=[0,0,0];Yc[c]=[0,0];});
-  var MT=['신규','번이','기변'];
   rows.forEach(function(e){var qv=e.qty|0;if(e.ty==='단품'||e.ty==='번들'){if(Yc[e.ch])Yc[e.ch][e.ty==='단품'?0:1]+=qv;}else{var i=MT.indexOf(e.ty);if(i>=0&&M[e.ch])M[e.ch][i]+=qv;}});
-  var p=d.split('-'),lbl=monthMode?((+p[1])+'월 누적'):((+p[1])+'/'+(+p[2])+' 당일');
+  var p=d.split('-'),lbl=(+p[1])+'/'+(+p[2])+' 당일';
   openModal('👤 '+((window.HM&&HM.esc)?HM.esc(name):name)+' — 세부 내역',v2DetailHTML(M,Yc,lbl));
  }).catch(function(){openModal('👤 '+((window.HM&&HM.esc)?HM.esc(name):name)+' — 세부 내역','<div style="color:#f87171;padding:10px">불러오기 실패</div>');});
 }
@@ -1134,9 +1134,11 @@ function renderBoard(){
  Promise.all([
   HM.afetch('/tally_entries?d=eq.'+d+'&select=staff_id,staff_name,ty,qty,hr').then(function(r){return r.ok?r.json():[];}),
   HM.afetch('/tally_entries?d=gte.'+mon+'-01&d=lte.'+mon+'-31&select=staff_id,staff_name,ty,qty').then(function(r){return r.ok?r.json():[];}),
-  (HM.listMembers?HM.listMembers():Promise.resolve([])).then(function(x){return x||[];}).catch(function(){return [];})
+  (HM.listMembers?HM.listMembers():Promise.resolve([])).then(function(x){return x||[];}).catch(function(){return [];}),
+  HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return [];})
  ]).then(function(res){
   var today=res[0]||[],month=res[1]||[],mem=res[2]||[];
+  var rosterP=(res[3]&&res[3][0]&&res[3][0].data&&res[3][0].data.people)||((SCH_DATA&&SCH_DATA.people)||[]);
   var roleOf={},nameOf={};mem.forEach(function(x){var id=x.user_id||x.uid||x.id;roleOf[id]=x.role;nameOf[id]=x.name;});
   var agg={};
   today.forEach(function(e){var sid=e.staff_id;if(!agg[sid])agg[sid]={n:e.staff_name||nameOf[sid]||'?',s15:0,m:0,y:0,mon:0};
@@ -1145,9 +1147,11 @@ function renderBoard(){
   var hasToday=today.length>0;
   Object.keys(monMap).forEach(function(sid){if(!agg[sid])agg[sid]={n:nameOf[sid]||monName[sid]||'?',s15:0,m:0,y:0,mon:0};if((agg[sid].n==='?'||!agg[sid].n)&&monName[sid])agg[sid].n=monName[sid];agg[sid].mon=monMap[sid];if(!hasToday){agg[sid].m=monM[sid]||0;agg[sid].y=monY[sid]||0;}});
   window.BOARD_MONTHMODE=!hasToday;
-  var staff=[],mgr=[];
-  Object.keys(agg).forEach(function(sid){agg[sid].sid=sid;if(isTestName(agg[sid].n))return;var rl=roleOf[sid];if(rl==='manager'||rl==='owner'||rl==='admin'||rl==='mcc')mgr.push(agg[sid]);else staff.push(agg[sid]);});
-  rankReal(staff,'boardStaff',true);rankReal(mgr,'boardMgr',false);
+  var RS={};rosterP.forEach(function(p){if(p&&p.name)RS[p.name]=1;});
+  var staff=[],support=[],mgr=[];
+  Object.keys(agg).forEach(function(sid){agg[sid].sid=sid;if(isTestName(agg[sid].n))return;var rl=roleOf[sid];if(rl==='manager'||rl==='owner'||rl==='admin'||rl==='mcc')mgr.push(agg[sid]);else if(RS[agg[sid].n])staff.push(agg[sid]);else support.push(agg[sid]);});
+  rankReal(staff,'boardStaff',true);rankReal(support,'boardSupport',true);rankReal(mgr,'boardMgr',false);
+  var sh=document.getElementById('boardSupH');if(sh)sh.style.display=support.length?'':'none';
  }).catch(function(){$('boardStaff').innerHTML='<tbody><tr><td style="color:#f87171;padding:12px">불러오기 실패 — 새로고침</td></tr></tbody>';});
 }
 
