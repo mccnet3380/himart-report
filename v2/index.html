@@ -745,7 +745,36 @@ function hrMini(){
 function changed(){return JSON.stringify(LOG[ME])!==JSON.stringify(LOGc[ME]);}
 function markDirty(){$('saveBtn').disabled=!changed();$('saveSt').textContent=changed()?'● 미저장 — 저장을 누르세요':'✔ 저장됨';$('saveSt').style.color=changed()?'#C9962E':'#2F6B4F';}
 function markClean(){$('saveBtn').disabled=true;$('saveSt').textContent='✔ 저장됨 — 보고·조회·추이 반영';$('saveSt').style.color='#2F6B4F';}
-function save(){LOGc[ME]=deep(LOG[ME]);Wc[ME]=logToW(LOGc[ME]);HRc[ME]=logToHr(LOGc[ME]);markClean();}
+function save(){v2Save();}
+// ===== v2 실제 DB 연동 (tally_entries · 시간대 hr) =====
+var SRV_TALLY={};
+function v2Today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function v2key(ch,ty,hr){return ch+'|'+ty+'|'+hr;}
+function v2netOf(ty){return (ty==='단품'||ty==='번들')?'유선':'무선';}
+function v2Load(){
+ if(!(window.HM&&HM.afetch&&HM.me&&HM.me().uid)){LOGc[ME]=deep(LOG[ME]);markClean();return;}
+ var d=v2Today(),uid=HM.me().uid;
+ HM.afetch('/tally_entries?d=eq.'+d+'&staff_id=eq.'+uid+'&select=id,ch,ty,qty,hr').then(function(r){return r.ok?r.json():[];}).then(function(rows){
+  SRV_TALLY={};LOG[ME]=[];
+  (rows||[]).forEach(function(r){var hr=(r.hr==null?liveHour():r.hr);SRV_TALLY[v2key(r.ch,r.ty,hr)]={id:r.id,qty:r.qty};for(var i=0;i<(r.qty|0);i++)LOG[ME].push({h:hr,net:v2netOf(r.ty),ch:r.ch,ty:r.ty,q:1});});
+  LOGc[ME]=deep(LOG[ME]);Wc[ME]=logToW(LOG[ME]);HRc[ME]=logToHr(LOG[ME]);
+  renderInputBody();markClean();
+ }).catch(function(){var s=$('saveSt');if(s){s.textContent='불러오기 실패 — 새로고침';s.style.color='#f87171';}});
+}
+function v2Save(){
+ if(!(window.HM&&HM.afetch&&HM.me&&HM.me().uid)){LOGc[ME]=deep(LOG[ME]);markClean();return;}
+ var d=v2Today(),uid=HM.me().uid,des={};
+ LOG[ME].forEach(function(e){var k=v2key(e.ch,e.ty,e.h);des[k]=(des[k]||0)+e.q;});
+ var ops=[];
+ Object.keys(des).forEach(function(k){var p=des[k];if(p<=0)return;var sv=SRV_TALLY[k],a=k.split('|');
+  if(sv){if(sv.qty!==p)ops.push(HM.afetch('/tally_entries?id=eq.'+sv.id,{method:'PATCH',prefer:'return=minimal',body:JSON.stringify({qty:p,hr:+a[2],updated_at:new Date().toISOString()})}));}
+  else ops.push(HM.afetch('/tally_entries',{method:'POST',prefer:'return=minimal',body:JSON.stringify([{d:d,staff_id:uid,staff_name:ME,home_ch:(HM.me().channel||null),ch:a[0],ty:a[1],qty:p,support:false,hr:+a[2],note:''}])}));
+ });
+ Object.keys(SRV_TALLY).forEach(function(k){if(!des[k]||des[k]<=0)ops.push(HM.afetch('/tally_entries?id=eq.'+SRV_TALLY[k].id,{method:'DELETE',prefer:'return=minimal'}));});
+ if(!ops.length){LOGc[ME]=deep(LOG[ME]);markClean();return;}
+ $('saveBtn').disabled=true;$('saveSt').textContent='저장 중…';$('saveSt').style.color='';
+ Promise.all(ops).then(function(rs){if(rs.some(function(r){return !r.ok;}))throw 0;v2Load();}).catch(function(){$('saveSt').textContent='저장 실패 — 다시 시도(네트워크·권한)';$('saveSt').style.color='#f87171';$('saveBtn').disabled=false;});
+}
 function renderMyStat(){var el=document.getElementById("myStat");if(!el)return;var today=dayM(ME)+dayY(ME);var rows=STAFF.map(function(w){return {n:w.n,t:dayM(w.n)+dayY(w.n)};}).sort(function(a,b){return b.t-a.t;});var rank=rows.findIndex(function(r){return r.n===ME;})+1;var mo=(STAFF.find(function(w){return w.n===ME;})||{}).mon||0;var pct=TARGET_DAY>0?Math.round(today/TARGET_DAY*100):0;el.innerHTML='<div class="msc"><b>'+today+'</b><small>오늘 내 개통</small></div><div class="msc"><b style="color:'+(pct>=100?"#4ade80":"#fcd34d")+'">'+pct+'%</b><small>일 목표('+TARGET_DAY+') 대비</small></div><div class="msc"><b style="color:#93c5fd">'+(rank||"-")+'위</b><small>상담사 중 내 순위</small></div><div class="msc"><b>'+nf(mo)+'</b><small>이번달 누적</small></div>';}
 function renderInputBody(){
  renderMyStat();renderTap();renderLog();$('wmT').innerHTML=wmTable();$('wyT').innerHTML=wyTable();hrMini();
@@ -755,7 +784,7 @@ function renderInput(){
  $('mgrHint').classList.toggle('hide',ROLE!=='mgr');
  $('curHrSel').innerHTML=HRS.map(h=>`<option value="${h}"${h===liveHour()?' selected':''}>${('0'+h).slice(-2)}시</option>`).join('');
  hourMode='auto';curHour=liveHour();$('curHrLbl').textContent=liveHour()+'시(현재)';
- renderInputBody();markDirty();
+ renderInputBody();markDirty();v2Load();
 }
 
 // ---- B 보고 ----
