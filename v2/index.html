@@ -1182,8 +1182,8 @@ function go(pg){if(PAGE==='Input'&&pg!=='Input'&&typeof changed==='function'&&ch
  window.scrollTo(0,0);
  if(!window._navPop){try{if(pg==='Home')history.replaceState({pg:'Home'},'');else history.pushState({pg:pg},'');}catch(e){}}}
 $('home').onclick=()=>go('Home');
-window.addEventListener('popstate',function(e){window._navPop=true;go((e.state&&e.state.pg)||'Home');window._navPop=false;});
-try{history.replaceState({pg:'Home'},'');}catch(e){}
+window.addEventListener('popstate',function(e){window._navPop=true;var pg=(e.state&&e.state.pg)||'Home';go(pg);if(pg==='Home'){try{history.pushState({pg:'Home'},'');}catch(err){}}window._navPop=false;});
+try{history.replaceState({pg:'Home'},'');history.pushState({pg:'Home'},'');}catch(e){}
 (function(){var rd=document.getElementById('repDate');if(rd){rd.value=REP_DATE;rd.onchange=function(){REP_SEL_DATE=this.value||REP_DATE;renderReport();};}var tb=document.getElementById('repTodayBtn');if(tb)tb.onclick=function(){REP_SEL_DATE=REP_DATE;var r=document.getElementById('repDate');if(r)r.value=REP_DATE;renderReport();};})();
 $('saveBtn').onclick=save;
 var _ub=document.getElementById('undoBtn');if(_ub)_ub.onclick=function(){if(LOG[ME].length){LOG[ME].pop();renderInputBody();markDirty();}};
