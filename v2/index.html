@@ -913,9 +913,24 @@ function renderActual(){
  }).catch(function(){$('actualCard').innerHTML=repCardHTML('fin',false).h;});
 }
 // ---- 개통 생산성 상세 ----
-function pMonthly(w){const base=w.mon||1;return Array.from({length:12},(_,i)=>i===11?Math.round(base*0.4):Math.round(base*(0.82+((i*7+w.n.length)%9)/16)));}
+var PROD_DATA=null,_prodLoaded=false;
+function v2ProdLoad(){
+ if(_prodLoaded||!(window.HM&&HM.afetch))return;_prodLoaded=true;
+ var y=(new Date()).getFullYear();
+ HM.afetch('/tally_entries?d=gte.'+y+'-01-01&d=lte.'+y+'-12-31&select=staff_name,d,ch,ty,qty,hr').then(function(r){return r.ok?r.json():[];}).then(function(rows){
+  var by={};
+  (rows||[]).forEach(function(e){var nm=e.staff_name||'?';var P=by[nm]||(by[nm]={months:[0,0,0,0,0,0,0,0,0,0,0,0],days:{},dayHr:{},ch:{SKT:0,KT:0,'LGU+':0}});
+   var q=e.qty|0,mi=(+e.d.slice(5,7))-1;if(mi>=0&&mi<12)P.months[mi]+=q;
+   var wired=(e.ty==='단품'||e.ty==='번들');
+   var dd=P.days[e.d]||(P.days[e.d]={m:0,y:0,tot:0});if(wired)dd.y+=q;else dd.m+=q;dd.tot+=q;
+   var hra=P.dayHr[e.d]||(P.dayHr[e.d]=[0,0,0,0,0,0,0,0,0,0,0,0]);var hi=HRS.indexOf(e.hr|0);if(hi>=0)hra[hi]+=q;
+   if(!wired&&P.ch[e.ch]!=null)P.ch[e.ch]+=q;});
+  PROD_DATA=by;if(PAGE==='Prod')renderProd();
+ }).catch(function(){});
+}
+function pMonthly(w){if(window.PROD_DATA){var _p=PROD_DATA[w.n];return _p?_p.months.slice():[0,0,0,0,0,0,0,0,0,0,0,0];}const base=w.mon||1;return Array.from({length:12},(_,i)=>i===11?Math.round(base*0.4):Math.round(base*(0.82+((i*7+w.n.length)%9)/16)));}
 function pYear(w){return pMonthly(w).reduce((a,b)=>a+b,0);}
-function pSplit(w){const t=pYear(w);const m={SKT:Math.round(t*0.46),KT:Math.round(t*0.31),'LGU+':Math.round(t*0.23)};return m;}
+function pSplit(w){if(window.PROD_DATA){var _p=PROD_DATA[w.n];return _p?{SKT:_p.ch.SKT,KT:_p.ch.KT,'LGU+':_p.ch['LGU+']}:{SKT:0,KT:0,'LGU+':0};}const t=pYear(w);const m={SKT:Math.round(t*0.46),KT:Math.round(t*0.31),'LGU+':Math.round(t*0.23)};return m;}
 // --- 일자/시간대 생산량 (12월~, 근무표 기준) ---
 function hsh(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;}
 function wkday(dstr){return new Date(dstr+'T00:00:00').getDay();}
@@ -924,12 +939,14 @@ function isOff(w,dstr){const wd=wkday(dstr);return wd===0||wd===offWeekday(w);} 
 function startHr(dstr){return wkday(dstr)===1?9:10;} // 월 09시, 화~토 10시 시작
 function dayProd(w,dstr){
  if(isOff(w,dstr))return null;
+ if(window.PROD_DATA){var _p=PROD_DATA[w.n];var _d=_p&&_p.days[dstr];return _d?{m:_d.m,y:_d.y,tot:_d.tot}:{m:0,y:0,tot:0};}
  const base=(w.day||0)+(w.dayY||0);
  const tot=Math.max(3,Math.round(base*(0.78+(hsh(w.n+dstr)%45)/100)));
  const y=Math.round(tot*((w.dayY||0)/(base||1))), m=tot-y; return {m:m,y:y,tot:tot};
 }
 function dayHours(w,dstr){
  const dp=dayProd(w,dstr);if(!dp)return null;
+ if(window.PROD_DATA){var _p=PROD_DATA[w.n];return (_p&&_p.dayHr[dstr])?_p.dayHr[dstr].slice():HRS.map(function(){return 0;});}
  const sh=startHr(dstr);
  const wts=HRS.map(h=>{if(h<sh)return 0;let b=CURVE[h-9];if(h===12||h===13)b*=0.55;return b;});
  const sw=wts.reduce((a,b)=>a+b,0)||1;
@@ -990,10 +1007,11 @@ function renderProdDay(name){
 }
 let prodSelName='';
 function renderProd(){
+ v2ProdLoad();
  const act=STAFF; // 현재 상담사
  const yrs={}; act.forEach(w=>yrs[w.n]=pYear(w));
  $('pk1').textContent=nf(Y_TOTAL);$('pk2').textContent=nf(TEAM_MON_AVG);$('pk3').textContent=act.length+'명';$('pk4').textContent=nf(TARGET_PER);
- $('prodNote').innerHTML=`<div style="font-size:12.5px;color:#e8edf5;font-weight:800;margin-bottom:4px">📌 1인 기준 — 월 ${nf(TARGET_PER)} · 일 ${nf(TARGET_DAY)} · 시간 ${TARGET_HR}건</div>※ <b>누적·팀 월평균</b>은 퇴사자 포함 실적(2026 전체). 기준은 현재 ${act.length}명이 월 평균 물량(약 ${nf(TEAM_MON_AVG)}건)을 커버하는 1인 목표 — 월 근무 ${WORKDAYS}일·일 ${WORKHRS}시간(10~20시)으로 분해.`;
+ $('prodNote').innerHTML=`<div style="font-size:12.5px;color:#e8edf5;font-weight:800;margin-bottom:4px">📌 1인 기준 — 월 ${nf(TARGET_PER)} · 일 ${nf(TARGET_DAY)} · 시간 ${TARGET_HR}건</div>※ 위 <b>팀 2026 누적·월평균</b>은 과거 실적(참고용 상수). <b>작업자별 월평균·누적·일자별은 실제 입력(tally) 누적 기준</b>이라 데이터가 쌓일수록 채워집니다(지금은 입력분만 반영).`;
  // 기준(현재 1인 목표) 미달
  const rows=act.map(w=>({n:w.n,avg:yrs[w.n]/11,sum:yrs[w.n]})).sort((a,b)=>a.avg-b.avg);
  const under=rows.filter(r=>r.avg<TARGET_PER);
