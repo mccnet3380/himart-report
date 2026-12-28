@@ -666,7 +666,7 @@ function v2HomeData(){
  if(_homeLoaded||!(window.HM&&HM.afetch&&HM.me&&HM.me().uid))return;_homeLoaded=true;
  var uid=HM.me().uid,now=new Date(),mon=now.getFullYear()+'-'+('0'+(now.getMonth()+1)).slice(-2);
  HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){
-  if(j&&j[0]&&j[0].data&&j[0].data.people&&j[0].data.dates){SCH_DATA=j[0].data;if(PAGE==='Home')renderHome();}
+  if(j&&j[0]&&j[0].data&&j[0].data.people&&j[0].data.dates){SCH_DATA=j[0].data;SCH_DATA_REAL=true;v2SyncStaff();if(PAGE==='Home')renderHome();}
  }).catch(function(){});
  HM.afetch('/tally_entries?d=gte.'+mon+'-01&d=lte.'+mon+'-31&staff_id=eq.'+uid+'&select=d,qty').then(function(r){return r.ok?r.json():[];}).then(function(rows){
   var m={};(rows||[]).forEach(function(x){m[x.d]=(m[x.d]||0)+(x.qty|0);});window.MY_DAILY=m;if(PAGE==='Home')renderHome();
@@ -890,7 +890,7 @@ function renderReport(){
   HM.afetch('/tally_entries?d=eq.'+date+'&select=ch,ty,qty,hr').then(function(r){return r.ok?r.json():[];}),
   HM.afetch('/tally_entries?d=gte.'+mon+'-01&d=lte.'+date+'&select=ch,ty,qty').then(function(r){return r.ok?r.json():[];})
  ]).then(function(res){
-  if(res[0]&&res[0][0]&&res[0][0].data&&res[0][0].data.people){SCH_DATA=res[0][0].data;SCH_DATA_REAL=true;}
+  if(res[0]&&res[0][0]&&res[0][0].data&&res[0][0].data.people){SCH_DATA=res[0][0].data;SCH_DATA_REAL=true;v2SyncStaff();}
   REP_DATA={date:date,rows:res[1]||[]};
   var cum={SKT:0,KT:0,'LGU+':0,'유선':0},tot=0;(res[2]||[]).forEach(function(e){var w=(e.ty==='단품'||e.ty==='번들');if(w)cum['유선']+=(e.qty|0);else if(cum[e.ch]!=null)cum[e.ch]+=(e.qty|0);tot+=(e.qty|0);});
   REP_CUM=cum;REP_MONTOT=tot;
@@ -905,7 +905,7 @@ function renderActual(){
   HM.afetch('/tally_entries?d=eq.'+date+'&select=ch,ty,qty,hr').then(function(r){return r.ok?r.json():[];}),
   HM.afetch('/tally_entries?d=gte.'+mon+'-01&d=lte.'+date+'&select=ch,ty,qty').then(function(r){return r.ok?r.json():[];})
  ]).then(function(res){
-  if(res[0]&&res[0][0]&&res[0][0].data&&res[0][0].data.people){SCH_DATA=res[0][0].data;SCH_DATA_REAL=true;}
+  if(res[0]&&res[0][0]&&res[0][0].data&&res[0][0].data.people){SCH_DATA=res[0][0].data;SCH_DATA_REAL=true;v2SyncStaff();}
   REP_DATA={date:date,rows:res[1]||[]};
   var cum={SKT:0,KT:0,'LGU+':0,'유선':0},tot=0;(res[2]||[]).forEach(function(e){var w=(e.ty==='단품'||e.ty==='번들');if(w)cum['유선']+=(e.qty|0);else if(cum[e.ch]!=null)cum[e.ch]+=(e.qty|0);tot+=(e.qty|0);});
   REP_CUM=cum;REP_MONTOT=tot;
@@ -1006,8 +1006,22 @@ function renderProdDay(name){
  $('prodDay').querySelectorAll('.hrMini .mb').forEach((mb,i)=>{mb.style.cursor='pointer';mb.onclick=()=>showHrDrill(d,i);});
 }
 let prodSelName='';
+var PROD_EXCL={'테스트상담사':1,'테스트관리자':1,'테스트운영':1,'김광섭':1};
+function isTestName(n){return !!PROD_EXCL[n]||(''+n).indexOf('테스트')>=0;}
+function v2SyncStaff(){
+ if(!(SCH_DATA_REAL&&SCH_DATA&&SCH_DATA.people))return;
+ var st=[],mg=[];
+ SCH_DATA.people.forEach(function(p){if(isTestName(p.name))return;var o={n:p.name,mon:0,day:0,dayY:0,net:p.net};if(p.mgr)mg.push(o);else st.push(o);});
+ if(st.length){STAFF.length=0;Array.prototype.push.apply(STAFF,st);}
+ MGR.length=0;Array.prototype.push.apply(MGR,mg);
+ PEOPLE.length=0;Array.prototype.push.apply(PEOPLE,STAFF.concat(MGR));
+ if(ME&&!PEOPLE.some(function(p){return p.n===ME;}))PEOPLE.push({n:ME,mon:0,day:0,dayY:0});
+ if(!LOG[ME]){LOG[ME]=[];LOGc[ME]=[];Wc[ME]=blankW();HRc[ME]=logToHr([]);}
+}
 function renderProd(){
  v2ProdLoad();
+ if(window.HM&&HM.afetch&&!SCH_DATA_REAL){HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){if(j&&j[0]&&j[0].data&&j[0].data.people){SCH_DATA=j[0].data;SCH_DATA_REAL=true;v2SyncStaff();if(PAGE==='Prod')renderProd();}}).catch(function(){});}
+ v2SyncStaff();
  const act=STAFF; // 현재 상담사
  const yrs={}; act.forEach(w=>yrs[w.n]=pYear(w));
  $('pk1').textContent=nf(Y_TOTAL);$('pk2').textContent=nf(TEAM_MON_AVG);$('pk3').textContent=act.length+'명';$('pk4').textContent=nf(TARGET_PER);
@@ -1095,7 +1109,7 @@ function renderBoard(){
   var monMap={};month.forEach(function(e){monMap[e.staff_id]=(monMap[e.staff_id]||0)+(e.qty|0);});
   Object.keys(monMap).forEach(function(sid){if(!agg[sid])agg[sid]={n:nameOf[sid]||'?',s15:0,m:0,y:0,mon:0};agg[sid].mon=monMap[sid];});
   var staff=[],mgr=[];
-  Object.keys(agg).forEach(function(sid){var rl=roleOf[sid];if(rl==='manager'||rl==='owner'||rl==='admin'||rl==='mcc')mgr.push(agg[sid]);else staff.push(agg[sid]);});
+  Object.keys(agg).forEach(function(sid){if(isTestName(agg[sid].n))return;var rl=roleOf[sid];if(rl==='manager'||rl==='owner'||rl==='admin'||rl==='mcc')mgr.push(agg[sid]);else staff.push(agg[sid]);});
   rankReal(staff,'boardStaff',true);rankReal(mgr,'boardMgr',false);
  }).catch(function(){$('boardStaff').innerHTML='<tbody><tr><td style="color:#f87171;padding:12px">불러오기 실패 — 새로고침</td></tr></tbody>';});
 }
@@ -1189,7 +1203,7 @@ function schWireUpload(){
  };
 }
 function renderSchedule(){
- if(window.HM&&HM.afetch&&!SCH_DATA_REAL){HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){if(j&&j[0]&&j[0].data&&j[0].data.people&&j[0].data.dates){SCH_DATA=j[0].data;SCH_DATA_REAL=true;if(PAGE==='Schedule')renderSchedule();}}).catch(function(){});}
+ if(window.HM&&HM.afetch&&!SCH_DATA_REAL){HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){if(j&&j[0]&&j[0].data&&j[0].data.people&&j[0].data.dates){SCH_DATA=j[0].data;SCH_DATA_REAL=true;v2SyncStaff();if(PAGE==='Schedule')renderSchedule();}}).catch(function(){});}
  // 권한: 상담사=읽기 전용 / 센터장·실장·운영=엑셀 업로드·셀 편집
  var canEdit=schCanEdit();
  $('schTop').innerHTML=canEdit
@@ -1301,7 +1315,7 @@ function renderTrend(){
  var tasks=[HM.afetch('/tally_entries?d=gte.'+lo+'&d=lte.'+hi+'&select=d,qty,hr').then(function(r){return r.ok?r.json():[];})];
  if(!SCH_DATA_REAL)tasks.push(HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}));
  Promise.all(tasks).then(function(res){
-  if(res[1]&&res[1][0]&&res[1][0].data&&res[1][0].data.people){SCH_DATA=res[1][0].data;SCH_DATA_REAL=true;}
+  if(res[1]&&res[1][0]&&res[1][0].data&&res[1][0].data.people){SCH_DATA=res[1][0].data;SCH_DATA_REAL=true;v2SyncStaff();}
   var map={};(res[0]||[]).forEach(function(e){if(!map[e.d])map[e.d]=HRS.map(function(){return 0;});var i=HRS.indexOf(e.hr|0);if(i>=0)map[e.d][i]+=(e.qty|0);});
   window.TR_VOL=map;renderTrendNow();
  }).catch(function(){renderTrendNow();});
