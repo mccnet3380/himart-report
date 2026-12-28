@@ -503,14 +503,32 @@ function effMenu(){return MENU_BASE.map((m,i)=>{var c=ADMIN_CFG[m.k]||{};return 
 var MA_SEL='2026-12';
 function allocWhole(V,fac){var S=fac.reduce(function(a,b){return a+b;},0)||1;var out=[],acc=0,cum=0;for(var i=0;i<fac.length;i++){cum+=fac[i];var ideal=Math.round(V*cum/S);out.push(ideal-acc);acc=ideal;}return out;}
 function maDates(mon){if(mon==='2026-12'&&typeof SCH_DATA!=='undefined'&&SCH_DATA.dates&&SCH_DATA.dates.length)return SCH_DATA.dates.slice();var y=2026,m=+mon.split('-')[1],dim=new Date(y,m,0).getDate(),out=[];for(var d=1;d<=dim;d++){var wd=new Date(y,m-1,d).getDay();if(wd!==0)out.push(y+'-'+('0'+m).slice(-2)+'-'+('0'+d).slice(-2));}return out;}
-function maDailyDetail(mon){var d=monthData(mon),dates=maDates(mon),fac=dates.map(function(ds){return dateFactor(ds);});var dM={},dY={};CH.forEach(function(c){dM[c]=[allocWhole(d.m[c][0],fac),allocWhole(d.m[c][1],fac),allocWhole(d.m[c][2],fac)];dY[c]=[allocWhole(d.y[c][0],fac),allocWhole(d.y[c][1],fac)];});var WD='일월화수목금토',rows=[];dates.forEach(function(ds,i){var p=ds.split('-'),dt=new Date(+p[0],+p[1]-1,+p[2]),wl=WD[dt.getDay()];CH.forEach(function(c){var nw=dM[c][0][i],bn=dM[c][1][i],gb=dM[c][2][i],sp=dY[c][0][i],bd=dY[c][1][i];rows.push([ds,wl,c,nw,bn,gb,sp,bd,nw+bn+gb+sp+bd]);});});return rows;}
+function maDailyDetail(mon){if(MA_DATA&&MA_DATA.mon===mon)return maDailyDetailReal(MA_DATA.rows);var d=monthData(mon),dates=maDates(mon),fac=dates.map(function(ds){return dateFactor(ds);});var dM={},dY={};CH.forEach(function(c){dM[c]=[allocWhole(d.m[c][0],fac),allocWhole(d.m[c][1],fac),allocWhole(d.m[c][2],fac)];dY[c]=[allocWhole(d.y[c][0],fac),allocWhole(d.y[c][1],fac)];});var WD='일월화수목금토',rows=[];dates.forEach(function(ds,i){var p=ds.split('-'),dt=new Date(+p[0],+p[1]-1,+p[2]),wl=WD[dt.getDay()];CH.forEach(function(c){var nw=dM[c][0][i],bn=dM[c][1][i],gb=dM[c][2][i],sp=dY[c][0][i],bd=dY[c][1][i];rows.push([ds,wl,c,nw,bn,gb,sp,bd,nw+bn+gb+sp+bd]);});});return rows;}
 
 function monthAggLive(){var M={SKT:[0,0,0],KT:[0,0,0],'LGU+':[0,0,0]},Yc={SKT:[0,0],KT:[0,0],'LGU+':[0,0]};
  PEOPLE.forEach(function(p){var mon=p.mon||0,tot=(p.day+p.dayY)||1,monY=Math.round(mon*(p.dayY/tot)),monM=mon-monY;var r=sampleSplit(monM,monY);CH.forEach(function(c){for(var i=0;i<3;i++)M[c][i]+=r.M[c][i];Yc[c][0]+=r.Yc[c][0];Yc[c][1]+=r.Yc[c][1];});});return {m:M,y:Yc};}
 function monthScale(d,f){var M={},Yc={};CH.forEach(function(c){M[c]=d.m[c].map(function(v){return Math.round(v*f);});Yc[c]=d.y[c].map(function(v){return Math.round(v*f);});});return {m:M,y:Yc};}
-function monthData(mon){var live=monthAggLive();if(mon==='2026-12')return live;if(mon==='2026-11')return monthScale(live,0.93);return monthScale(live,0.86);}
+var MA_DATA=null;
+function monthAggReal(rows){var M={SKT:[0,0,0],KT:[0,0,0],'LGU+':[0,0,0]},Yc={SKT:[0,0],KT:[0,0],'LGU+':[0,0]};
+ (rows||[]).forEach(function(e){if(!M[e.ch])return;if(e.ty==='단품'||e.ty==='번들')Yc[e.ch][e.ty==='단품'?0:1]+=(e.qty|0);else{var i=MT.indexOf(e.ty);if(i>=0)M[e.ch][i]+=(e.qty|0);}});
+ return {m:M,y:Yc};}
+function maDailyDetailReal(rows){var WD='일월화수목금토',mp={};
+ (rows||[]).forEach(function(e){if(!mp[e.d])mp[e.d]={};if(!mp[e.d][e.ch])mp[e.d][e.ch]=[0,0,0,0,0];var o=mp[e.d][e.ch];
+  if(e.ty==='단품')o[3]+=(e.qty|0);else if(e.ty==='번들')o[4]+=(e.qty|0);else{var i=MT.indexOf(e.ty);if(i>=0)o[i]+=(e.qty|0);}});
+ var dates=Object.keys(mp).sort(),out=[];
+ dates.forEach(function(ds){var p=ds.split('-'),wl=WD[new Date(+p[0],+p[1]-1,+p[2]).getDay()];
+  CH.forEach(function(c){var o=mp[ds][c];if(!o)return;var s=o[0]+o[1]+o[2]+o[3]+o[4];if(s<=0)return;out.push([ds,wl,c,o[0],o[1],o[2],o[3],o[4],s]);});});
+ return out;}
+function monthData(mon){if(MA_DATA&&MA_DATA.mon===mon)return monthAggReal(MA_DATA.rows);var live=monthAggLive();if(mon==='2026-12')return live;if(mon==='2026-11')return monthScale(live,0.93);return monthScale(live,0.86);}
 function maTot(d){var wire=0,wired=0;CH.forEach(function(c){wire+=d.m[c][0]+d.m[c][1]+d.m[c][2];wired+=d.y[c][0]+d.y[c][1];});return {wire:wire,wired:wired,all:wire+wired};}
 function renderMonthAgg(){
+ if(!(window.HM&&HM.afetch)){renderMonthAggNow();return;}
+ if(MA_DATA&&MA_DATA.mon===MA_SEL){renderMonthAggNow();return;}
+ var mb=document.getElementById('maBody');if(mb)mb.innerHTML='<div style="color:#8591a8;padding:16px">불러오는 중…</div>';
+ var mon=MA_SEL,last=new Date(+mon.split('-')[0],+mon.split('-')[1],0).getDate();
+ HM.afetch('/tally_entries?d=gte.'+mon+'-01&d=lte.'+mon+'-'+('0'+last).slice(-2)+'&select=d,ch,ty,qty').then(function(r){return r.ok?r.json():[];}).then(function(rows){MA_DATA={mon:mon,rows:rows||[]};renderMonthAggNow();}).catch(function(){var m=document.getElementById('maBody');if(m)m.innerHTML='<div style="color:#f87171;padding:16px">불러오기 실패 — 새로고침</div>';});
+}
+function renderMonthAggNow(){
  var d=monthData(MA_SEL),t=maTot(d);
  var months=['2026-12','2026-11','2026-10'];
  var tabs=months.map(function(m){var on=m===MA_SEL;return '<button class="matab'+(on?' on':'')+'" data-m="'+m+'">'+(+m.split('-')[1])+'월</button>';}).join('');
@@ -531,7 +549,7 @@ function renderMonthAgg(){
  var tn=[0,0,0,0,0];CH.forEach(function(c){tn[0]+=d.m[c][0];tn[1]+=d.m[c][1];tn[2]+=d.m[c][2];tn[3]+=d.y[c][0]+d.y[c][1];});tn[4]=tn[0]+tn[1]+tn[2]+tn[3];
  var tfoot='<tr class="matf"><td>합계</td><td>'+nf(tn[0])+'</td><td>'+nf(tn[1])+'</td><td>'+nf(tn[2])+'</td><td>'+nf(tn[3])+'</td><td>'+nf(tn[4])+'</td></tr>';
  var table='<table class="matbl"><thead><tr><th>통신사</th><th>신규</th><th>번이</th><th>기변</th><th>유선</th><th>합계</th></tr></thead><tbody>'+trows+tfoot+'</tbody></table>';
- var note=(MA_SEL==='2026-12')?'12월 = 상담사 실적 입력 누적 기준 자동 집계':'과거월 샘플(이식 후 실제 DB 월 합계로 표시)';
+ var note=(MA_DATA&&MA_DATA.mon===MA_SEL)?'상담사 실적 입력 누적 기준 자동 집계(실제 DB)':'상담사 실적 입력 누적 기준';
  var html='<div class="matabs">'+tabs+'</div>'
   +'<div style="font-size:11px;color:#8591a8;margin:2px 0 10px">선택한 달의 통신사별 개통수량·유형(신규/번이/기변)·유선(단품/번들) 월 합계입니다. '+note+'.</div>'
   +kpi
