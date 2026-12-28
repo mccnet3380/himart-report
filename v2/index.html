@@ -220,7 +220,7 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 <div class="wrap">
 <div class="top">
 <div class="r1">
-<div><h1>SF오프라인 개통센터</h1><div class="sub">통합 운영 도구 · 2026-01-15(목) · 현재 <span id="nowTop">–</span></div></div>
+<div><h1>SF오프라인 개통센터</h1><div class="sub">통합 운영 도구 · <span id="topDate">–</span> · 현재 <span id="nowTop">–</span></div></div>
 </div>
 <div class="pv" style="background:#17305a;color:#9ec1ff">🆕 신버전 (테스트) · 로그인 권한에 따라 자동 표시 · 데이터 연결 진행 중</div>
 </div>
@@ -1098,7 +1098,7 @@ function renderBoard(){
  var d=v2Today(),mon=d.slice(0,7);
  Promise.all([
   HM.afetch('/tally_entries?d=eq.'+d+'&select=staff_id,staff_name,ty,qty,hr').then(function(r){return r.ok?r.json():[];}),
-  HM.afetch('/tally_entries?d=gte.'+mon+'-01&d=lte.'+mon+'-31&select=staff_id,qty').then(function(r){return r.ok?r.json():[];}),
+  HM.afetch('/tally_entries?d=gte.'+mon+'-01&d=lte.'+mon+'-31&select=staff_id,staff_name,qty').then(function(r){return r.ok?r.json():[];}),
   (HM.listMembers?HM.listMembers():Promise.resolve([])).then(function(x){return x||[];}).catch(function(){return [];})
  ]).then(function(res){
   var today=res[0]||[],month=res[1]||[],mem=res[2]||[];
@@ -1106,8 +1106,8 @@ function renderBoard(){
   var agg={};
   today.forEach(function(e){var sid=e.staff_id;if(!agg[sid])agg[sid]={n:e.staff_name||nameOf[sid]||'?',s15:0,m:0,y:0,mon:0};
    var wired=(e.ty==='단품'||e.ty==='번들');if(wired)agg[sid].y+=(e.qty|0);else agg[sid].m+=(e.qty|0);if((e.hr|0)<15)agg[sid].s15+=(e.qty|0);});
-  var monMap={};month.forEach(function(e){monMap[e.staff_id]=(monMap[e.staff_id]||0)+(e.qty|0);});
-  Object.keys(monMap).forEach(function(sid){if(!agg[sid])agg[sid]={n:nameOf[sid]||'?',s15:0,m:0,y:0,mon:0};agg[sid].mon=monMap[sid];});
+  var monMap={},monName={};month.forEach(function(e){monMap[e.staff_id]=(monMap[e.staff_id]||0)+(e.qty|0);if(e.staff_name)monName[e.staff_id]=e.staff_name;});
+  Object.keys(monMap).forEach(function(sid){if(!agg[sid])agg[sid]={n:nameOf[sid]||monName[sid]||'?',s15:0,m:0,y:0,mon:0};if((agg[sid].n==='?'||!agg[sid].n)&&monName[sid])agg[sid].n=monName[sid];agg[sid].mon=monMap[sid];});
   var staff=[],mgr=[];
   Object.keys(agg).forEach(function(sid){if(isTestName(agg[sid].n))return;var rl=roleOf[sid];if(rl==='manager'||rl==='owner'||rl==='admin'||rl==='mcc')mgr.push(agg[sid]);else staff.push(agg[sid]);});
   rankReal(staff,'boardStaff',true);rankReal(mgr,'boardMgr',false);
@@ -1387,7 +1387,7 @@ $('portal').oninput=()=>renderReport();
 function fillWho(){if(!$('who'))return;const list=ROLE==='mgr'?MGR:STAFF;$('who').innerHTML='';list.forEach(w=>{const o=document.createElement('option');o.value=w.n;o.textContent=w.n;$('who').appendChild(o);});if(!list.some(w=>w.n===ME))ME=(ROLE==='ops'?STAFF[0].n:list[0].n);$('who').value=ME;$('who').classList.toggle('hide',ROLE==='ops');}
 if($('who'))$('who').onchange=()=>{ME=$('who').value;go(PAGE==='Home'?'Home':PAGE);renderHome();};
 document.querySelectorAll('#roleSeg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#roleSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');ROLE=b.dataset.r;fillWho();renderHome();go('Home');});
-$('nowTop').textContent=NOW+'시';
+$('nowTop').textContent=NOW+'시';(function(){var _w='일월화수목금토',_d=new Date();var _t=_d.getFullYear()+'-'+('0'+(_d.getMonth()+1)).slice(-2)+'-'+('0'+_d.getDate()).slice(-2)+'('+_w[_d.getDay()]+')';var _e=$('topDate');if(_e)_e.textContent=_t;})();
 (function(){var RL={staff:'상담사',mgr:'센터장·실장',ops:'운영총괄',admin:'어드민'};
  var box=document.createElement('div');
  box.style.cssText='position:fixed;top:8px;right:10px;z-index:60;display:flex;align-items:center;gap:7px;font-size:12px;color:#cbd5e1;background:#17305a;border:1px solid #2a3f66;border-radius:999px;padding:5px 6px 5px 12px;box-shadow:0 3px 12px rgba(0,0,0,.4)';

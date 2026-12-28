@@ -121,7 +121,7 @@
     if(fs&&r.status!==fs)return false; if(fn&&r.net!==fn)return false;
     if(q&&(r.name||'').indexOf(q)<0)return false; return true; });
   // 면접일정 그룹: 날짜 있는 건 날짜오름차순, 미정은 맨 뒤
-  arr.sort(function(a,b){ var ad=a.iDate||'9999',bd=b.iDate||'9999'; if(ad!==bd)return ad<bd?-1:1; return (a.iTime||'')<(b.iTime||'')?-1:1; });
+  arr.sort(function(a,b){ var ad=a.iDate||'0000',bd=b.iDate||'0000'; if(ad!==bd)return ad>bd?-1:1; return (a.iTime||'')<(b.iTime||'')?-1:1; });
   if(!arr.length){ $('board').innerHTML='<div class="empty">지원자가 없습니다. ＋ 새 지원자로 추가하세요.</div>'; return; }
   var h='', curG=null;
   arr.forEach(function(r){
