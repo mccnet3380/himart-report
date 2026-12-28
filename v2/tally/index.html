@@ -1,0 +1,281 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1420">
+<title>실적 입력 (신버전)</title>
+<style>
+ :root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--soft:#0b0f17;--grn:#2F6B4F;--amber:#C9962E}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:15px}
+ .wrap{max-width:720px;margin:0 auto;padding:14px 13px 160px}
+ h1{font-size:19px;margin:2px 0 2px}
+ .sub{color:var(--sub);font-size:12px;margin:0 0 12px}
+ section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+ h2{font-size:15px;margin:0 0 10px}
+ .daterow{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+ input[type=date],select{font:inherit;font-size:14px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px}
+ .closed{display:none;background:#241a10;border:1px solid #4a3a12;color:#fcd34d;border-radius:9px;padding:9px 12px;font-size:12.5px;font-weight:700;margin-bottom:10px}
+ .snaps{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
+ .snap{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 12px;text-align:center}
+ .snap.live{border-color:#2f6b4f55}
+ .snap .t{font-size:11px;color:var(--sub);font-weight:700}
+ .snap b{display:block;font-size:26px;font-weight:900;margin:3px 0 1px;color:#60a5fa}
+ .snap small{font-size:10.5px;color:var(--sub)}
+ .mystat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+ .msc{background:var(--soft);border:1px solid var(--line);border-radius:11px;padding:10px 6px;text-align:center}
+ .msc b{display:block;font-size:21px;font-weight:900;color:var(--ink)}
+ .msc small{font-size:10.5px;color:var(--sub)}
+ .gt{font-size:12.5px;color:var(--sub);font-weight:700;margin:12px 0 6px}
+ .hrrow{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+ .hrrow select{border:2px solid var(--grn);font-weight:800}
+ .nowbtn{font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--soft);color:#4ea37a;border-radius:8px;padding:8px 12px;cursor:pointer}
+ .netlab{font-size:13px;font-weight:800;margin:14px 0 4px;border-top:1px solid #1b2336;padding-top:10px}
+ .netlab.first{border-top:0;padding-top:0;margin-top:4px}
+ .chlab{font-size:11.5px;font-weight:800;margin:7px 0 4px}
+ .tapgrid{display:grid;gap:8px}
+ .tapbtn{position:relative;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:13px;padding:13px 6px 11px;text-align:center;cursor:pointer;font:inherit}
+ .tapbtn:active{background:#1b2740}
+ .tapbtn .bn{display:block;font-size:12.5px;font-weight:700}
+ .tapbtn .bc{display:block;font-size:24px;font-weight:900;color:#60a5fa;margin-top:3px}
+ .tapbtn .mn{position:absolute;top:5px;right:6px;width:26px;height:26px;line-height:24px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:#fca5a5;font-size:16px;font-weight:900}
+ .savebar{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.4);padding:10px 13px calc(env(safe-area-inset-bottom) + 10px)}
+ .savebar .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:9px}
+ .savebar button{font:inherit;font-weight:900;border:0;border-radius:11px;padding:12px 16px;cursor:pointer}
+ #saveBtn{background:var(--grn);color:#fff;font-size:15px;flex:0 0 auto}
+ #saveBtn:disabled{opacity:.45}
+ #undoBtn{background:#1b2336;border:1px solid var(--line);color:#cbd5e1;font-weight:700;font-size:13px}
+ .savebar .st{flex:1;font-size:12px;color:var(--sub)}
+ .hrmini{display:flex;gap:4px;align-items:flex-end;height:70px;padding:4px 2px}
+ .mb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
+ .mb b{font-size:10px;color:var(--sub);height:12px}
+ .mb i{display:block;width:100%;max-width:16px;background:#2b3a55;border-radius:3px 3px 0 0;min-height:2px}
+ .mb i.hpk{background:#4ea37a}
+ .mb u{font-size:9px;color:var(--sub);text-decoration:none}
+ table{width:100%;border-collapse:collapse;font-size:12.5px}
+ th,td{border:1px solid var(--line);padding:6px 5px;text-align:center}
+ th{background:var(--soft);color:var(--sub);font-weight:700;font-size:11px}
+ td.lab,th.lab{text-align:left}.sum{font-weight:900;color:#60a5fa}
+ .logList .li{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:7px 0;border-top:1px solid var(--line)}
+ .logList .tm{color:var(--sub);font-size:11px;width:34px}
+ .chip2{color:#fff;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px}
+ .logList .g{flex:1}.logList .x{background:none;border:0;color:#9aa6bc;font-size:14px;cursor:pointer}
+ .em{color:var(--sub);font-size:12.5px;padding:8px 0}
+ .note{font-size:11.5px;color:var(--sub);line-height:1.6;margin-top:12px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+ .top{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+ .top a{color:var(--sub);text-decoration:none;font-size:13px}
+ .badge{font-size:10px;font-weight:800;background:#17305a;color:#9ec1ff;padding:2px 8px;border-radius:999px}
+</style></head>
+<body>
+<div class="wrap" id="main" style="display:none">
+ <div class="top"><a href="../">← 허브</a><span class="badge">신버전</span></div>
+ <h1>✍️ 실적 입력</h1>
+ <p class="sub" id="meSub"></p>
+ <div class="daterow">날짜 <input type="date" id="date"></div>
+ <div class="closed" id="closedBanner"></div>
+
+ <section>
+  <div id="mgrHint" class="note" style="display:none;margin-top:0;color:#fcd34d;border-color:#4a3a12;background:#241a10">👑 관리자 개통분 — 상담사 순위와 별도 집계됩니다.</div>
+  <div class="snaps">
+   <div class="snap"><div class="t">🕒 15시 보고</div><b id="s15">0</b><small>09~14시 합</small></div>
+   <div class="snap live"><div class="t">📈 현재 누적</div><b id="scur">0</b><small>오늘 내 전체</small></div>
+  </div>
+  <div class="mystat" id="myStat"></div>
+
+  <div class="gt">⏰ 기록 시간대 <span style="font-weight:600">· 버튼 1번 = 1건 · 숫자는 그 시간대 입력분</span></div>
+  <div class="hrrow">
+   <select id="curHrSel"></select>
+   <button class="nowbtn" id="nowBtn">현재로</button>
+   <span style="font-size:11px;color:var(--sub)">지난 시간 건은 시간대만 바꿔 탭</span>
+  </div>
+
+  <div id="tapArea"></div>
+
+  <div class="gt">🕐 시간대별 (자동)</div>
+  <div class="hrmini" id="hrMini"></div>
+
+  <details style="margin-top:10px"><summary style="font-size:12px;color:var(--sub);font-weight:700;cursor:pointer">집계·로그 자세히 보기</summary>
+   <div class="gt">🟢 무선 — 통신사 × 유형</div>
+   <div style="overflow-x:auto"><table id="wmT"></table></div>
+   <div class="gt">🟣 유선 — 단품 / 번들</div>
+   <div style="overflow-x:auto"><table id="wyT"></table></div>
+   <div class="gt">📋 오늘 로그 <span style="font-weight:600">· 최근순 · ✕ 삭제</span></div>
+   <div class="logList" id="logList"></div>
+  </details>
+
+  <div class="note"><b>개통할 때마다 버튼 한 번</b> — 통신사·유형·시간이 함께 기록됩니다. 잘못 눌렀으면 버튼의 <b>−</b>로 그 시간대 1건 취소. 버튼 숫자 = <b>지금 그 시간대 입력분</b>(시간 바뀌면 0부터). 오늘 전체는 위 <b>현재 누적</b>에 표시. <b>저장(확정)</b>을 눌러야 보고·조회·추이에 반영됩니다.</div>
+ </section>
+</div>
+
+<div class="savebar" id="savebar" style="display:none"><div class="in">
+ <button id="saveBtn" disabled>💾 저장(확정)</button>
+ <button id="undoBtn">↩ 마지막 취소</button>
+ <span class="st" id="saveSt">탭하면 바로 집계 · 저장 누르면 반영</span>
+</div></div>
+
+<script src="../../auth.js?v=7"></script>
+<script>
+ var $=function(i){return document.getElementById(i);};
+ var CH=['SKT','KT','LGU+'], MT=['신규','번이','기변'], YT=['단품','번들'];
+ var CHC={'SKT':'#2563eb','KT':'#e2231a','LGU+':'#c0268a'};
+ var HRS=[9,10,11,12,13,14,15,16,17,18,19,20];
+ function liveHour(){return Math.min(20,Math.max(9,new Date().getHours()));}
+ function esc(s){return (window.HM&&HM.esc)?HM.esc(s):String(s==null?'':s);}
+ function nf(n){return (n||0).toLocaleString('ko-KR');}
+ function netOf(ty){return (ty==='단품'||ty==='번들')?'유선':'무선';}
+ function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+ function monthStart(dstr){return dstr.slice(0,7)+'-01';}
+
+ var M=null, D=today(), closed=false, curHour=liveHour(), hourAuto=true;
+ var pending={};    // key ch|ty|hr -> {ch,ty,hr,qty}
+ var serverRows={}; // key -> {id,qty}
+ var base={};       // snapshot of pending at last save (for dirty/undo)
+ var lastTap=null;  // {ch,ty,hr} for undo
+
+ if(!(window.HM&&HM.gate&&HM.gate())){ /* auth.js가 로그인으로 보냄 */ }
+ else { M=HM.me(); if(HM.bar)HM.bar(); start(); }
+
+ function key(ch,ty,hr){return ch+'|'+ty+'|'+hr;}
+ function getQ(ch,ty,hr){var p=pending[key(ch,ty,hr)];return p?p.qty:0;}
+ function setQ(ch,ty,hr,q){var k=key(ch,ty,hr);q=Math.max(0,q|0);
+   if(q===0)delete pending[k];else pending[k]={ch:ch,ty:ty,hr:hr,qty:q};}
+
+ function start(){
+   $('main').style.display='';$('savebar').style.display='block';
+   $('meSub').textContent=M.name+(M.channel?(' · 담당 '+M.channel):'');
+   $('mgrHint').style.display=(M.isHimartMgr||M.isMCC||M.role==='manager'||M.role==='admin'||M.isOwner)?'block':'none';
+   $('date').value=D;
+   $('date').onchange=function(){ if(dirty()&&!confirm('저장하지 않은 변경이 있습니다. 날짜를 바꿀까요?')){$('date').value=D;return;} D=this.value||today(); loadDay(); };
+   $('curHrSel').innerHTML=HRS.map(function(h){return '<option value="'+h+'"'+(h===liveHour()?' selected':'')+'>'+('0'+h).slice(-2)+'시</option>';}).join('');
+   $('curHrSel').onchange=function(){ curHour=+this.value; hourAuto=false; renderBody(); };
+   $('nowBtn').onclick=function(){ hourAuto=true; curHour=liveHour(); $('curHrSel').value=curHour; renderBody(); };
+   $('saveBtn').onclick=save;
+   $('undoBtn').onclick=undo;
+   loadDay();
+ }
+ function recHour(){ return hourAuto?liveHour():curHour; }
+ function dirty(){ return JSON.stringify(pending)!==JSON.stringify(base); }
+
+ function tap(ch,ty,d){
+   if(closed){alert('마감된 날짜입니다');return;}
+   var h=recHour();
+   setQ(ch,ty,h,getQ(ch,ty,h)+d);
+   if(d>0)lastTap={ch:ch,ty:ty,hr:h};
+   renderBody(); markDirty();
+ }
+ function undo(){ if(!lastTap){return;} var t=lastTap; setQ(t.ch,t.ty,t.hr,getQ(t.ch,t.ty,t.hr)-1); lastTap=null; renderBody(); markDirty(); }
+
+ function markDirty(){ var d=dirty(); $('saveBtn').disabled=!d||closed; $('saveSt').textContent=closed?'마감된 날짜입니다':(d?'● 미저장 — 저장을 누르세요':'✔ 저장됨'); $('saveSt').style.color=closed?'#fca5a5':(d?'#C9962E':'#4ea37a'); }
+ function markClean(){ base=JSON.parse(JSON.stringify(pending)); $('saveBtn').disabled=true; $('saveSt').textContent='✔ 저장됨 — 보고·조회·추이 반영'; $('saveSt').style.color='#4ea37a'; }
+
+ // ---- 렌더 ----
+ function renderBody(){
+   $('curHrSel').value=recHour();
+   renderTap(); renderHrMini(); renderTables(); renderLog(); renderSnaps(); renderMyStat();
+ }
+ function renderTap(){
+   var groups=[['무선','SKT',MT],['무선','KT',MT],['무선','LGU+',MT],['유선','SKT',YT],['유선','KT',YT],['유선','LGU+',YT]];
+   var h='',lastNet='';
+   groups.forEach(function(g){var net=g[0],ch=g[1],tys=g[2];
+     if(net!==lastNet){ h+='<div class="netlab'+(lastNet?'':' first')+'" style="color:'+(net==='유선'?'#a78bfa':'#e8edf5')+'">'+(net==='유선'?'🟣 유선 (통신사별)':'🟢 무선 (통신사별)')+'</div>'; lastNet=net; }
+     h+='<div class="chlab" style="color:'+CHC[ch]+'">'+ch+'</div><div class="tapgrid" style="grid-template-columns:repeat('+tys.length+',1fr)">';
+     tys.forEach(function(ty){var c=getQ(ch,ty,recHour());
+       h+='<button class="tapbtn" data-ch="'+ch+'" data-ty="'+ty+'">'+(c>0?'<span class="mn" data-ch="'+ch+'" data-ty="'+ty+'">−</span>':'')+'<span class="bn">'+ty+'</span><span class="bc">'+c+'</span></button>';});
+     h+='</div>';});
+   $('tapArea').innerHTML=h;
+   Array.prototype.forEach.call($('tapArea').querySelectorAll('.tapbtn'),function(b){ b.onclick=function(e){ if(e.target.classList.contains('mn'))return; tap(b.dataset.ch,b.dataset.ty,1); }; });
+   Array.prototype.forEach.call($('tapArea').querySelectorAll('.mn'),function(x){ x.onclick=function(e){ e.stopPropagation(); tap(x.dataset.ch,x.dataset.ty,-1); }; });
+ }
+ function hrAgg(){ var o={};HRS.forEach(function(h){o[h]=0;}); Object.keys(pending).forEach(function(k){var p=pending[k];o[p.hr]=(o[p.hr]||0)+p.qty;}); return o; }
+ function renderHrMini(){
+   var o=hrAgg(),vals=HRS.map(function(h){return o[h];}),mx=Math.max.apply(null,vals.concat([1])),pk=vals.indexOf(mx);
+   $('hrMini').innerHTML=HRS.map(function(h,i){return '<div class="mb"><b>'+(vals[i]||'')+'</b><i class="'+(i===pk&&vals[i]>0?'hpk':'')+'" style="height:'+(vals[i]/mx*52).toFixed(0)+'px"></i><u>'+('0'+h).slice(-2)+'</u></div>';}).join('');
+ }
+ function wAgg(){ var w={m:{SKT:[0,0,0],KT:[0,0,0],'LGU+':[0,0,0]},y:{SKT:[0,0],KT:[0,0],'LGU+':[0,0]}};
+   Object.keys(pending).forEach(function(k){var p=pending[k];if(!w.m[p.ch])return;
+     if(netOf(p.ty)==='유선'){w.y[p.ch][p.ty==='단품'?0:1]+=p.qty;}else{w.m[p.ch][MT.indexOf(p.ty)]+=p.qty;}}); return w; }
+ function renderTables(){
+   var w=wAgg();
+   var h='<thead><tr><th class="lab">통신사</th>'+MT.map(function(t){return '<th>'+t+'</th>';}).join('')+'<th>소계</th></tr></thead><tbody>';
+   CH.forEach(function(c){var a=w.m[c],s=a[0]+a[1]+a[2];h+='<tr><td class="lab" style="color:'+CHC[c]+'">'+c+'</td>'+a.map(function(v){return '<td>'+(v||'·')+'</td>';}).join('')+'<td class="sum">'+s+'</td></tr>';});
+   var cs=MT.map(function(_,i){return CH.reduce(function(a,c){return a+w.m[c][i];},0);}),tot=cs[0]+cs[1]+cs[2];
+   h+='<tr><td class="lab sum">합계</td>'+cs.map(function(v){return '<td class="sum">'+v+'</td>';}).join('')+'<td class="sum">'+tot+'</td></tr></tbody>';
+   $('wmT').innerHTML=h;
+   var h2='<thead><tr><th class="lab">유선</th><th>단품</th><th>번들</th><th>소계</th></tr></thead><tbody>';
+   CH.forEach(function(c){var yp=w.y[c];h2+='<tr><td class="lab" style="color:'+CHC[c]+'">'+c+'</td><td>'+(yp[0]||'·')+'</td><td>'+(yp[1]||'·')+'</td><td class="sum">'+(yp[0]+yp[1])+'</td></tr>';});
+   var dd=CH.reduce(function(x,c){return x+w.y[c][0];},0),bd=CH.reduce(function(x,c){return x+w.y[c][1];},0);
+   h2+='<tr><td class="lab sum">합계</td><td class="sum">'+dd+'</td><td class="sum">'+bd+'</td><td class="sum">'+(dd+bd)+'</td></tr></tbody>';
+   $('wyT').innerHTML=h2;
+ }
+ function renderLog(){
+   var arr=Object.keys(pending).map(function(k){return pending[k];}).filter(function(p){return p.qty>0;})
+     .sort(function(a,b){return b.hr-a.hr;});
+   if(!arr.length){$('logList').innerHTML='<div class="em">아직 입력이 없습니다. 위 버튼을 누르세요.</div>';return;}
+   $('logList').innerHTML=arr.map(function(p){return '<div class="li"><span class="tm">'+('0'+p.hr).slice(-2)+'시</span><span class="chip2" style="background:'+(netOf(p.ty)==='유선'?'#7c3aed':CHC[p.ch])+'">'+(netOf(p.ty)==='유선'?'유선·':'')+p.ch+'</span><span class="g">'+p.ty+' · <b>'+p.qty+'건</b></span><button class="x" data-k="'+esc(key(p.ch,p.ty,p.hr))+'">✕</button></div>';}).join('');
+   Array.prototype.forEach.call($('logList').querySelectorAll('.x'),function(b){ b.onclick=function(){ if(closed)return; delete pending[b.getAttribute('data-k')]; renderBody(); markDirty(); }; });
+ }
+ function totAll(){ var s=0;Object.keys(pending).forEach(function(k){s+=pending[k].qty;});return s; }
+ function totBefore(hr){ var s=0;Object.keys(pending).forEach(function(k){var p=pending[k];if(p.hr<hr)s+=p.qty;});return s; }
+ function renderSnaps(){ $('s15').textContent=nf(totBefore(15)); $('scur').textContent=nf(totAll()); }
+
+ // ---- myStat: 오늘 내 개통 / 이번달 누적(내) / 상담사 중 순위 ----
+ var monAcc=0, myRank='-';
+ function renderMyStat(){
+   $('myStat').innerHTML=
+     '<div class="msc"><b>'+nf(totAll())+'</b><small>오늘 내 개통</small></div>'+
+     '<div class="msc"><b style="color:#93c5fd">'+(myRank||'-')+(myRank&&myRank!=='-'?'위':'')+'</b><small>상담사 중 순위(오늘)</small></div>'+
+     '<div class="msc"><b>'+nf(monAcc)+'</b><small>이번달 누적(내)</small></div>';
+ }
+ function refreshStats(){
+   // 오늘 전체 상담사 순위
+   HM.afetch('/tally_entries?d=eq.'+D+'&select=staff_id,qty').then(function(r){return r.ok?r.json():[];}).then(function(rows){
+     var by={};(rows||[]).forEach(function(e){by[e.staff_id]=(by[e.staff_id]||0)+(e.qty|0);});
+     var arr=Object.keys(by).map(function(id){return {id:id,t:by[id]};}).sort(function(a,b){return b.t-a.t;});
+     var me=totAll(); var mine=(by[M.uid]||0); if(me>mine){ /* 미저장분 반영 */ arr=arr.filter(function(x){return x.id!==M.uid;}).concat([{id:M.uid,t:me}]).sort(function(a,b){return b.t-a.t;}); }
+     var idx=arr.findIndex(function(x){return x.id===M.uid;}); myRank=(me>0||mine>0)?(idx+1):'-';
+     renderMyStat();
+   }).catch(function(){});
+   // 이번달 내 누적
+   HM.afetch('/tally_entries?d=gte.'+monthStart(D)+'&d=lte.'+D+'&staff_id=eq.'+M.uid+'&select=qty').then(function(r){return r.ok?r.json():[];}).then(function(rows){
+     monAcc=(rows||[]).reduce(function(a,e){return a+(e.qty|0);},0); renderMyStat();
+   }).catch(function(){});
+ }
+
+ // ---- 로드/저장 ----
+ function loadDay(){
+   pending={};serverRows={};closed=true;lastTap=null;
+   $('saveSt').textContent='불러오는 중…';$('saveSt').style.color='';$('saveBtn').disabled=true;
+   var reqD=D;
+   Promise.all([
+     HM.afetch('/tally_entries?d=eq.'+D+'&staff_id=eq.'+M.uid+'&select=id,ch,ty,qty,hr').then(function(r){return r.ok?r.json():[];}),
+     HM.afetch('/tally_close?d=eq.'+D+'&select=d,closed_by').then(function(r){return r.ok?r.json():[];})
+   ]).then(function(res){
+     if(reqD!==D)return;
+     var rows=res[0]||[], cl=res[1]||[];
+     rows.forEach(function(r){ var hr=(r.hr==null?liveHour():r.hr); var k=key(r.ch,r.ty,hr); pending[k]={ch:r.ch,ty:r.ty,hr:hr,qty:r.qty}; serverRows[k]={id:r.id,qty:r.qty}; });
+     closed=!!cl.length; var b=$('closedBanner');
+     if(closed){ b.style.display='block'; b.textContent='🔒 '+D+' 마감 완료 ('+(cl[0].closed_by||'')+') — 수정은 관리자에게'; }
+     else b.style.display='none';
+     base=JSON.parse(JSON.stringify(pending));
+     renderBody(); markDirty(); refreshStats();
+   }).catch(function(){ $('saveSt').textContent='불러오기 실패 — 새로고침 해주세요'; $('saveSt').style.color='#fca5a5'; });
+ }
+ function save(){
+   if(closed){alert('마감된 날짜입니다');return;}
+   $('saveBtn').disabled=true;$('saveSt').textContent='저장 중…';$('saveSt').style.color='';
+   var ops=[];
+   Object.keys(pending).forEach(function(k){ var p=pending[k]; if(p.qty<=0)return; var sv=serverRows[k];
+     if(sv){ if(sv.qty!==p.qty){ ops.push(HM.afetch('/tally_entries?id=eq.'+sv.id,{method:'PATCH',prefer:'return=minimal',body:JSON.stringify({qty:p.qty,hr:p.hr,updated_at:new Date().toISOString()})})); } }
+     else { ops.push(HM.afetch('/tally_entries',{method:'POST',prefer:'return=minimal',body:JSON.stringify([{d:D,staff_id:M.uid,staff_name:M.name,home_ch:M.channel||null,ch:p.ch,ty:p.ty,qty:p.qty,support:false,hr:p.hr,note:''}])})); }
+   });
+   Object.keys(serverRows).forEach(function(k){ var p=pending[k]; if(!p||p.qty<=0){ ops.push(HM.afetch('/tally_entries?id=eq.'+serverRows[k].id,{method:'DELETE',prefer:'return=minimal'})); } });
+   if(!ops.length){ markClean(); return; }
+   Promise.all(ops).then(function(rs){ if(rs.some(function(r){return !r.ok;}))throw new Error('save'); reloadSilent(function(){markClean();}); })
+     .catch(function(){ reloadSilent(function(){ markDirty(); $('saveSt').textContent='저장 실패 — 다시 시도 (네트워크·권한 확인)'; $('saveSt').style.color='#fca5a5'; $('saveBtn').disabled=closed; }); });
+ }
+ function reloadSilent(cb){
+   HM.afetch('/tally_entries?d=eq.'+D+'&staff_id=eq.'+M.uid+'&select=id,ch,ty,qty,hr').then(function(r){return r.ok?r.json():[];}).then(function(rows){
+     serverRows={};pending={};(rows||[]).forEach(function(r){var hr=(r.hr==null?liveHour():r.hr);var k=key(r.ch,r.ty,hr);serverRows[k]={id:r.id,qty:r.qty};pending[k]={ch:r.ch,ty:r.ty,hr:hr,qty:r.qty};});
+     base=JSON.parse(JSON.stringify(pending)); renderBody(); refreshStats(); cb&&cb();
+   });
+ }
+</script>
+</body></html>
