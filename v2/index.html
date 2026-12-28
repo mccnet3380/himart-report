@@ -1094,9 +1094,31 @@ function rankReal(list,el,mon){
  var h='<thead><tr><th>순위</th><th class="lab">작업자</th><th class="ncol">'+_h15+'</th><th class="ncol">'+_hm+'</th><th class="y ncol">'+_hy+'</th><th class="ncol">기여도</th><th>합계</th>'+(mon?'<th>이번달</th>':'')+'</tr></thead><tbody>';
  if(!rows.length){h+='<tr><td colspan="'+(mon?8:7)+'" style="color:#8591a8;padding:10px">아직 입력 없음</td></tr></tbody>';$(el).innerHTML=h;return;}
  var s=0,m=0,y=0,c=0;rows.forEach(function(r,i){s+=r.s15;m+=r.m;y+=r.y;c+=(r.mon||0);var tot=r.m+r.y,pct=(tot/gt*100);
-  h+='<tr><td>'+(i+1)+'</td><td class="lab'+(r.n===ME?' me':'')+'">'+(window.HM&&HM.esc?HM.esc(r.n):r.n)+'</td><td class="ncol">'+nf(r.s15)+'</td><td class="ncol">'+nf(r.m)+'</td><td class="ncol" style="color:#a78bfa;font-weight:700">'+nf(r.y)+'</td><td class="ncol ctb">'+pct.toFixed(1)+'%</td><td class="sum">'+nf(tot)+'</td>'+(mon?'<td>'+nf(r.mon||0)+'</td>':'')+'</tr>';});
+  h+='<tr data-sid="'+(r.sid||'')+'" data-n="'+(window.HM&&HM.esc?HM.esc(r.n):r.n)+'" style="cursor:pointer"><td>'+(i+1)+'</td><td class="lab'+(r.n===ME?' me':'')+'">'+(window.HM&&HM.esc?HM.esc(r.n):r.n)+'</td><td class="ncol">'+nf(r.s15)+'</td><td class="ncol">'+nf(r.m)+'</td><td class="ncol" style="color:#a78bfa;font-weight:700">'+nf(r.y)+'</td><td class="ncol ctb">'+pct.toFixed(1)+'%</td><td class="sum">'+nf(tot)+'</td>'+(mon?'<td>'+nf(r.mon||0)+'</td>':'')+'</tr>';});
  h+='<tr><td></td><td class="lab sum">합계</td><td class="sum ncol">'+nf(s)+'</td><td class="sum ncol">'+nf(m)+'</td><td class="sum ncol" style="color:#a78bfa">'+nf(y)+'</td><td class="sum ncol">100%</td><td class="sum">'+nf(m+y)+'</td>'+(mon?'<td class="sum">'+nf(c)+'</td>':'')+'</tr></tbody>';
  $(el).innerHTML=h;
+ $(el).querySelectorAll('tbody tr[data-sid]').forEach(function(tr){tr.onclick=function(){if(tr.dataset.sid)v2BoardDetail(tr.dataset.sid,tr.dataset.n);};});
+}
+function v2BoardDetail(sid,name){
+ if(!(window.HM&&HM.afetch)){return;}
+ openModal('👤 '+((window.HM&&HM.esc)?HM.esc(name):name)+' — 세부 내역','<div style="color:#8591a8;padding:10px">불러오는 중…</div>');
+ var yr=v2Today().slice(0,4);
+ HM.afetch('/tally_entries?staff_id=eq.'+sid+'&d=gte.'+yr+'-01-01&d=lte.'+yr+'-12-31&select=d,ch,ty,qty').then(function(r){return r.ok?r.json():[];}).then(function(rows){
+  rows=rows||[];
+  var CH3=['SKT','KT','LGU+'],MW=['신규','번이','기변'],YW=['단품','번들'];
+  var M={SKT:[0,0,0],KT:[0,0,0],'LGU+':[0,0,0]},Y={SKT:[0,0],KT:[0,0],'LGU+':[0,0]},mon={};
+  rows.forEach(function(e){var q=e.qty|0;var mk=(e.d||'').slice(0,7);mon[mk]=(mon[mk]||0)+q;if(e.ty==='단품'||e.ty==='번들'){if(Y[e.ch])Y[e.ch][e.ty==='단품'?0:1]+=q;}else{var i=MW.indexOf(e.ty);if(i>=0&&M[e.ch])M[e.ch][i]+=q;}});
+  var wtot=0,ytot=0;CH3.forEach(function(c){wtot+=M[c][0]+M[c][1]+M[c][2];ytot+=Y[c][0]+Y[c][1];});
+  function tbl(title,cols,DT,keyf){var h='<div style="font-weight:800;color:#cdd6e5;margin:10px 0 4px;font-size:13px">'+title+'</div><table class="matbl" style="width:100%"><thead><tr><th>통신사</th>'+cols.map(function(c){return '<th>'+c+'</th>';}).join('')+'<th>소계</th></tr></thead><tbody>';
+   CH3.forEach(function(c){var a=DT[c],st=a.reduce(function(x,y){return x+y;},0);h+='<tr><td style="font-weight:700">'+c+'</td>'+a.map(function(v){return '<td>'+(v?nf(v):'·')+'</td>';}).join('')+'<td style="font-weight:700">'+nf(st)+'</td></tr>';});
+   h+='</tbody></table>';return h;}
+  var html='<div style="font-size:12px;color:#8591a8;margin-bottom:6px">'+yr+'년 누적 · 무선 '+nf(wtot)+' · 유선 '+nf(ytot)+' · 합계 '+nf(wtot+ytot)+'건</div>';
+  html+=tbl('📶 무선 — 통신사 × 유형',MW,M);
+  html+=tbl('🧵 유선 — 통신사 × 단품/번들',YW,Y);
+  var mks=Object.keys(mon).sort();
+  if(mks.length){html+='<div style="font-weight:800;color:#cdd6e5;margin:10px 0 4px;font-size:13px">📅 월별 합계</div><table class="matbl" style="width:100%"><thead><tr><th>월</th><th>개통</th></tr></thead><tbody>'+mks.map(function(m){return '<tr><td>'+(+m.slice(5))+'월</td><td>'+nf(mon[m])+'</td></tr>';}).join('')+'</tbody></table>';}
+  openModal('👤 '+((window.HM&&HM.esc)?HM.esc(name):name)+' — 세부 내역',html);
+ }).catch(function(){openModal('👤 '+((window.HM&&HM.esc)?HM.esc(name):name)+' — 세부 내역','<div style="color:#f87171;padding:10px">불러오기 실패</div>');});
 }
 function renderBoard(){
  if(!(window.HM&&HM.afetch&&HM.me)){rankT(STAFF,'boardStaff',true);rankT(MGR,'boardMgr',false);return;}
@@ -1117,7 +1139,7 @@ function renderBoard(){
   Object.keys(monMap).forEach(function(sid){if(!agg[sid])agg[sid]={n:nameOf[sid]||monName[sid]||'?',s15:0,m:0,y:0,mon:0};if((agg[sid].n==='?'||!agg[sid].n)&&monName[sid])agg[sid].n=monName[sid];agg[sid].mon=monMap[sid];if(!hasToday){agg[sid].m=monM[sid]||0;agg[sid].y=monY[sid]||0;}});
   window.BOARD_MONTHMODE=!hasToday;
   var staff=[],mgr=[];
-  Object.keys(agg).forEach(function(sid){if(isTestName(agg[sid].n))return;var rl=roleOf[sid];if(rl==='manager'||rl==='owner'||rl==='admin'||rl==='mcc')mgr.push(agg[sid]);else staff.push(agg[sid]);});
+  Object.keys(agg).forEach(function(sid){agg[sid].sid=sid;if(isTestName(agg[sid].n))return;var rl=roleOf[sid];if(rl==='manager'||rl==='owner'||rl==='admin'||rl==='mcc')mgr.push(agg[sid]);else staff.push(agg[sid]);});
   rankReal(staff,'boardStaff',true);rankReal(mgr,'boardMgr',false);
  }).catch(function(){$('boardStaff').innerHTML='<tbody><tr><td style="color:#f87171;padding:12px">불러오기 실패 — 새로고침</td></tr></tbody>';});
 }
