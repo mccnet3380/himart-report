@@ -1099,25 +1099,32 @@ function rankReal(list,el,mon){
  $(el).innerHTML=h;
  $(el).querySelectorAll('tbody tr[data-sid]').forEach(function(tr){tr.onclick=function(){if(tr.dataset.sid)v2BoardDetail(tr.dataset.sid,tr.dataset.n);};});
 }
+function v2DetailHTML(M,Yc,lbl){
+ var mTot=0,yTot=0;CH.forEach(function(c){mTot+=M[c].reduce(function(a,b){return a+b;},0);yTot+=Yc[c][0]+Yc[c][1];});
+ var h='<div style="font-size:12px;color:#8591a8;margin-bottom:8px">'+lbl+' · 통신사·개통유형·유선</div>';
+ h+='<div style="font-size:12px;font-weight:800;color:#2563eb;margin:2px 0 4px">📶 무선 (통신사 × 유형)</div>';
+ h+='<table class="drillT"><thead><tr><th class="lab">통신사</th><th>신규</th><th>번이</th><th>기변</th><th>소계</th></tr></thead><tbody>';
+ CH.forEach(function(c){var p=M[c],st=p.reduce(function(a,b){return a+b;},0);h+='<tr><td class="lab" style="color:'+CHC[c]+'">'+c+'</td>'+p.map(function(v){return '<td>'+(v||'·')+'</td>';}).join('')+'<td class="sum">'+st+'</td></tr>';});
+ h+='<tr><td class="lab sum">무선 계</td><td class="sum" colspan="3"> </td><td class="sum">'+nf(mTot)+'</td></tr></tbody></table>';
+ h+='<div style="font-size:12px;font-weight:800;color:#0ea5e9;margin:12px 0 4px">🔌 유선 (통신사 × 단품/번들)</div>';
+ h+='<table class="drillT"><thead><tr><th class="lab">통신사</th><th>단품</th><th>번들</th><th>소계</th></tr></thead><tbody>';
+ CH.forEach(function(c){var p=Yc[c],st=p[0]+p[1];h+='<tr><td class="lab" style="color:'+CHC[c]+'">'+c+'</td><td>'+(p[0]||'·')+'</td><td>'+(p[1]||'·')+'</td><td class="sum">'+st+'</td></tr>';});
+ h+='<tr><td class="lab sum">유선 계</td><td class="sum" colspan="2"> </td><td class="sum">'+nf(yTot)+'</td></tr></tbody></table>';
+ h+='<div class="repmon" style="margin-top:12px;font-size:15px">'+(lbl.indexOf('누적')>=0?'합계 ':'당일 합계 ')+nf(mTot+yTot)+'건</div>';
+ return h;
+}
 function v2BoardDetail(sid,name){
  if(!(window.HM&&HM.afetch)){return;}
  openModal('👤 '+((window.HM&&HM.esc)?HM.esc(name):name)+' — 세부 내역','<div style="color:#8591a8;padding:10px">불러오는 중…</div>');
- var yr=v2Today().slice(0,4);
- HM.afetch('/tally_entries?staff_id=eq.'+sid+'&d=gte.'+yr+'-01-01&d=lte.'+yr+'-12-31&select=d,ch,ty,qty').then(function(r){return r.ok?r.json():[];}).then(function(rows){
+ var d=v2Today(),monthMode=window.BOARD_MONTHMODE;
+ var q=monthMode?('d=gte.'+d.slice(0,7)+'-01&d=lte.'+d.slice(0,7)+'-31'):('d=eq.'+d);
+ HM.afetch('/tally_entries?staff_id=eq.'+sid+'&'+q+'&select=ch,ty,qty').then(function(r){return r.ok?r.json():[];}).then(function(rows){
   rows=rows||[];
-  var CH3=['SKT','KT','LGU+'],MW=['신규','번이','기변'],YW=['단품','번들'];
-  var M={SKT:[0,0,0],KT:[0,0,0],'LGU+':[0,0,0]},Y={SKT:[0,0],KT:[0,0],'LGU+':[0,0]},mon={};
-  rows.forEach(function(e){var q=e.qty|0;var mk=(e.d||'').slice(0,7);mon[mk]=(mon[mk]||0)+q;if(e.ty==='단품'||e.ty==='번들'){if(Y[e.ch])Y[e.ch][e.ty==='단품'?0:1]+=q;}else{var i=MW.indexOf(e.ty);if(i>=0&&M[e.ch])M[e.ch][i]+=q;}});
-  var wtot=0,ytot=0;CH3.forEach(function(c){wtot+=M[c][0]+M[c][1]+M[c][2];ytot+=Y[c][0]+Y[c][1];});
-  function tbl(title,cols,DT,keyf){var h='<div style="font-weight:800;color:#cdd6e5;margin:10px 0 4px;font-size:13px">'+title+'</div><table class="matbl" style="width:100%"><thead><tr><th>통신사</th>'+cols.map(function(c){return '<th>'+c+'</th>';}).join('')+'<th>소계</th></tr></thead><tbody>';
-   CH3.forEach(function(c){var a=DT[c],st=a.reduce(function(x,y){return x+y;},0);h+='<tr><td style="font-weight:700">'+c+'</td>'+a.map(function(v){return '<td>'+(v?nf(v):'·')+'</td>';}).join('')+'<td style="font-weight:700">'+nf(st)+'</td></tr>';});
-   h+='</tbody></table>';return h;}
-  var html='<div style="font-size:12px;color:#8591a8;margin-bottom:6px">'+yr+'년 누적 · 무선 '+nf(wtot)+' · 유선 '+nf(ytot)+' · 합계 '+nf(wtot+ytot)+'건</div>';
-  html+=tbl('📶 무선 — 통신사 × 유형',MW,M);
-  html+=tbl('🧵 유선 — 통신사 × 단품/번들',YW,Y);
-  var mks=Object.keys(mon).sort();
-  if(mks.length){html+='<div style="font-weight:800;color:#cdd6e5;margin:10px 0 4px;font-size:13px">📅 월별 합계</div><table class="matbl" style="width:100%"><thead><tr><th>월</th><th>개통</th></tr></thead><tbody>'+mks.map(function(m){return '<tr><td>'+(+m.slice(5))+'월</td><td>'+nf(mon[m])+'</td></tr>';}).join('')+'</tbody></table>';}
-  openModal('👤 '+((window.HM&&HM.esc)?HM.esc(name):name)+' — 세부 내역',html);
+  var M={},Yc={};CH.forEach(function(c){M[c]=[0,0,0];Yc[c]=[0,0];});
+  var MT=['신규','번이','기변'];
+  rows.forEach(function(e){var qv=e.qty|0;if(e.ty==='단품'||e.ty==='번들'){if(Yc[e.ch])Yc[e.ch][e.ty==='단품'?0:1]+=qv;}else{var i=MT.indexOf(e.ty);if(i>=0&&M[e.ch])M[e.ch][i]+=qv;}});
+  var p=d.split('-'),lbl=monthMode?((+p[1])+'월 누적'):((+p[1])+'/'+(+p[2])+' 당일');
+  openModal('👤 '+((window.HM&&HM.esc)?HM.esc(name):name)+' — 세부 내역',v2DetailHTML(M,Yc,lbl));
  }).catch(function(){openModal('👤 '+((window.HM&&HM.esc)?HM.esc(name):name)+' — 세부 내역','<div style="color:#f87171;padding:10px">불러오기 실패</div>');});
 }
 function renderBoard(){
