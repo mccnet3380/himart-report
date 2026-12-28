@@ -409,7 +409,7 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 <script>/* SheetJS 제외(컨펌 프로토타입 용량 최적화) — 근무표 엑셀 업로드는 실제 허브 이식 후 작동 */</script>
 <script src="../auth.js?v=7"></script>
 <script>
-if(window.HM&&HM.gate){ HM.gate(); if(HM.bar)HM.bar(); }
+if(window.HM&&HM.gate){ HM.gate(); }
 const HRS=[9,10,11,12,13,14,15,16,17,18,19,20];
 const NOW=Math.min(20,Math.max(9,new Date().getHours())); // 실제 현재 시각(운영 09~20 범위로 보정)
 const CH=['SKT','KT','LGU+'], MT=['신규','번이','기변'];
@@ -456,7 +456,9 @@ const LOGc={}; PEOPLE.forEach(p=>LOGc[p.n]=deep(LOG[p.n]));
 const Wc={}, HRc={}; PEOPLE.forEach(p=>{Wc[p.n]=logToW(LOGc[p.n]);HRc[p.n]=logToHr(LOGc[p.n]);});
 var _ME=(window.HM&&HM.me)?HM.me():{};
 let ROLE=(_ME.role==='admin')?'admin':((_ME.isOwner||_ME.role==='owner'||_ME.isMCC)?'ops':(_ME.isHimartMgr?'mgr':'staff'));
-let ME='김민지', PAGE='Home', dirty=false, repSlot='15';
+let ME=(_ME&&_ME.name)?_ME.name:'김민지', PAGE='Home', dirty=false, repSlot='15';
+if(!PEOPLE.some(function(p){return p.n===ME;})){var _np={n:ME,mon:0,day:0,dayY:0};STAFF.push(_np);PEOPLE.push(_np);}
+if(!LOG[ME]){LOG[ME]=[];LOGc[ME]=[];Wc[ME]=blankW();HRc[ME]=logToHr([]);}
 const REP_DATE='2026-12-24'; // 보고 기준일(근무표와 같은 달 → 인원현황 연동)
 let REP_SEL_DATE=REP_DATE; // 보고 선택 날짜(전일 누락분 작성용)
 
