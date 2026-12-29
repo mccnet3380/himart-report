@@ -233,6 +233,7 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 <!-- 실적 입력 -->
 <div id="pgInput" class="hide"><section>
 <h2>✍️ 실적 입력 <span style="font-weight:600;color:#8591a8;font-size:11px">개통 1건씩 추가 (시간·통신사·유형 한 번에)</span></h2>
+<div id="lockBanner" class="hide" style="margin:0 0 8px;border-radius:9px;padding:10px 12px;font-size:12.5px;font-weight:700"></div>
 <div id="mgrHint" class="note hide" style="margin-top:0">👑 관리자 개통분 — 상담사 랭킹과 별도로 "관리자 개통분"으로 집계됩니다.</div>
 <div class="snaps">
 <div class="snap"><div class="t">🕒 15시 보고</div><b id="s15">0</b><small>09~14시 합</small></div>
@@ -812,6 +813,7 @@ function v2Load(){
  }).catch(function(){var s=$('saveSt');if(s){s.textContent='불러오기 실패 — 새로고침';s.style.color='#f87171';}});
 }
 function v2Save(){
+ if(isMonLocked(v2Today())){var s=$('saveSt');if(s){s.textContent='🔒 확정(마감)된 달이라 저장할 수 없습니다.';s.style.color='#fbbf24';}return;}
  if(!(window.HM&&HM.afetch&&HM.me&&HM.me().uid)){LOGc[ME]=deep(LOG[ME]);markClean();return;}
  var d=v2Today(),uid=HM.me().uid,des={};
  LOG[ME].forEach(function(e){var k=v2key(e.ch,e.ty,e.h);des[k]=(des[k]||0)+e.q;});
@@ -835,6 +837,11 @@ function renderInput(){
  $('curHrSel').innerHTML=HRS.map(h=>`<option value="${h}"${h===liveHour()?' selected':''}>${('0'+h).slice(-2)}시</option>`).join('');
  hourMode='auto';curHour=liveHour();$('curHrLbl').textContent=liveHour()+'시(현재)';
  renderInputBody();markDirty();v2Load();
+ if(_locksLoaded)v2InputLockUI();else v2LocksLoad(function(){if(PAGE==='Input')v2InputLockUI();});
+}
+function v2InputLockUI(){
+ v2LockBanner();
+ if(isMonLocked(v2Today())){var sb=$('saveBtn');if(sb)sb.disabled=true;}
 }
 
 // ---- B 보고 ----
@@ -1021,6 +1028,35 @@ function v2PuReset(){
   _prodLoaded=false;PROD_DATA=null;v2ProdLoad();puMsg('↺ '+(mi+1)+'월 업로드분을 지웠습니다.',null);
  }).catch(function(){puMsg('⚠ 되돌리기 실패',false);});
 }
+// ---- ③ 확정/잠금 ----
+var LOCKS={},_locksLoaded=false;
+function v2LocksLoad(cb){
+ if(!(window.HM&&HM.afetch)){if(cb)cb();return;}
+ HM.afetch('/mindmap_docs?id=eq._locks&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){
+  LOCKS=(j&&j[0]&&j[0].data&&j[0].data.months)||{};_locksLoaded=true;if(cb)cb();
+ }).catch(function(){if(cb)cb();});
+}
+function isMonLocked(dstr){return !!LOCKS[(dstr||v2Today()).slice(0,7)];}
+function v2LockSave(){
+ var body=[{id:'_locks',data:{months:LOCKS},updated_at:new Date().toISOString()}];
+ return HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify(body)});
+}
+function v2LockToggle(mi){
+ var canUp=(ROLE==='ops'||ROLE==='mgr'||ROLE==='admin');if(!canUp)return;
+ var mk='2026-'+('0'+(mi+1)).slice(-2),now=!LOCKS[mk];
+ if(!confirm((mi+1)+'월을 '+(now?'확정(잠금)':'확정 해제')+'할까요?'+(now?' 확정하면 상담사 개인 입력이 수정 불가해집니다.':'')))return;
+ if(now)LOCKS[mk]=true;else delete LOCKS[mk];
+ v2LockSave().then(function(r){if(r&&!r.ok)throw 0;v2Recon(mi);if(PAGE==='Input')renderInput();}).catch(function(){if(now)delete LOCKS[mk];else LOCKS[mk]=true;alert('확정 저장 실패 — 권한/연결 확인');});
+}
+function v2LockBanner(){
+ var el=$('lockBanner');if(!el)return;
+ var locked=isMonLocked(v2Today());
+ if(!locked){el.classList.add('hide');return;}
+ el.classList.remove('hide');
+ var canUp=(ROLE==='ops'||ROLE==='mgr'||ROLE==='admin');
+ if(canUp){el.style.background='#14331f';el.style.border='1px solid #166534';el.style.color='#bbf7d0';el.innerHTML='🔒 이 달은 <b>확정(마감)</b> 상태입니다. 상담사는 수정 불가 · 관리자는 생산성 화면에서 엑셀 재업로드로 수정하세요.';}
+ else{el.style.background='#3a2e14';el.style.border='1px solid #a16207';el.style.color='#fde68a';el.innerHTML='🔒 이 달은 <b>확정(마감)</b>되어 수정할 수 없습니다. 정정이 필요하면 관리자에게 요청하세요.';}
+}
 // ---- ② 월 대사 (전산 피벗 vs 개인 실시간 입력) ----
 var RECON_MI=null;
 function v2Recon(mi){
@@ -1028,8 +1064,10 @@ function v2Recon(mi){
  var canUp=(ROLE==='ops'||ROLE==='mgr'||ROLE==='admin');if(!canUp){box.style.display='none';return;}
  if(mi==null)mi=(RECON_MI!=null?RECON_MI:(new Date()).getMonth());RECON_MI=mi;
  var d='2026-'+('0'+(mi+1)).slice(-2);
- var sel='<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b style="font-size:13px;color:#cdd6e5">🧮 월 대사 — 전산 피벗 vs 개인 입력</b><select id="reconMon" style="background:#141b2b;color:#e8edf5;border:1px solid #2a3447;border-radius:7px;padding:4px 8px;font-size:12px">'+Array.from({length:12},function(_,i){return '<option value="'+i+'"'+(i===mi?' selected':'')+'>'+(i+1)+'월</option>';}).join('')+'</select></div>';
- function wire(){var s=$('reconMon');if(s)s.onchange=function(){v2Recon(+this.value);};}
+ var lk=!!LOCKS['2026-'+('0'+(mi+1)).slice(-2)];
+ var lbtn='<button id="lockBtn" style="border:1px solid '+(lk?'#166534':'#4b5563')+';background:'+(lk?'#14331f':'transparent')+';color:'+(lk?'#bbf7d0':'#cbd5e1')+';font-weight:700;font-size:12px;padding:4px 10px;border-radius:7px;cursor:pointer">'+(lk?'🔒 확정됨 — 해제':'🔓 이 달 확정(잠금)')+'</button>';
+ var sel='<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap"><b style="font-size:13px;color:#cdd6e5">🧮 월 대사 — 전산 피벗 vs 개인 입력</b><select id="reconMon" style="background:#141b2b;color:#e8edf5;border:1px solid #2a3447;border-radius:7px;padding:4px 8px;font-size:12px">'+Array.from({length:12},function(_,i){return '<option value="'+i+'"'+(i===mi?' selected':'')+'>'+(i+1)+'월</option>';}).join('')+'</select>'+lbtn+'</div>';
+ function wire(){var s=$('reconMon');if(s)s.onchange=function(){v2Recon(+this.value);};var b=$('lockBtn');if(b)b.onclick=function(){v2LockToggle(RECON_MI);};}
  box.innerHTML=sel+'<div style="font-size:12px;color:#8591a8">불러오는 중…</div>';wire();
  HM.afetch('/tally_entries?d=gte.'+d+'-01&d=lte.'+d+'-28&select=staff_name,qty,note').then(function(r){return r.ok?r.json():[];}).then(function(rows){
   var piv={},per={};(rows||[]).forEach(function(e){var n=e.staff_name||'?',q=e.qty|0;if(e.note==='hist'||e.note==='histY')piv[n]=(piv[n]||0)+q;else per[n]=(per[n]||0)+q;});
@@ -1154,7 +1192,7 @@ function v2SyncStaff(){
  if(!LOG[ME]){LOG[ME]=[];LOGc[ME]=[];Wc[ME]=blankW();HRc[ME]=logToHr([]);}
 }
 function renderProd(){
- v2ProdLoad();v2ProdUpWire();v2Recon();
+ v2ProdLoad();v2ProdUpWire();if(_locksLoaded)v2Recon();else v2LocksLoad(function(){if(PAGE==='Prod')v2Recon();});
  if(window.HM&&HM.afetch&&!SCH_DATA_REAL){HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){if(j&&j[0]&&j[0].data&&j[0].data.people){SCH_DATA=j[0].data;SCH_DATA_REAL=true;v2SyncStaff();if(PAGE==='Prod')renderProd();}}).catch(function(){});}
  v2SyncStaff();
  const act=STAFF; // 현재 상담사
