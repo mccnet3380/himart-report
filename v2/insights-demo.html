@@ -169,7 +169,7 @@ function sg(v){return (v>=0?'+':'')+nf(v);}
   h+='<ul>';
   h+='<li>무선 '+nf(WL[i])+'건 ('+sg(dWL)+'), 유선 '+nf(WR[i])+'건 ('+sg(dWR)+')</li>';
   h+='<li><b>측정 가능 요인</b> — 인원 '+sg(eHead)+'건('+HC[i-1]+'→'+HC[i]+'명), 영업일 '+sg(eDay)+'건('+BD[i-1]+'→'+BD[i]+'일)</li>';
-  h+='<li><b style="color:#fca5a5">잔차 '+sg(eRest)+'건</b> — 데이터로 분리 불가: 실수요·프로모션·단가·통신사 정책·요일 구성 등</li>';
+  h+='<li><b style="color:#fca5a5">그 외 요인 '+sg(eRest)+'건</b> — 데이터로 분리 불가: 실수요·프로모션·단가·통신사 정책·요일 구성 등</li>';
   var big=Math.abs(eRest)>=Math.abs(eHead)+Math.abs(eDay);
   h+='<li>→ '+(big?'<b>대부분 데이터 밖 요인</b> — 아래 "확인 필요" 점검':'<b>인원·영업일로 대체로 설명</b>')+'</li></ul>';
   box.innerHTML=h;
@@ -197,7 +197,7 @@ function sg(v){return (v>=0?'+':'')+nf(v);}
  }).join('');
  var dT=end-start,ppd=WL[10]/(HC[10]*BD[10]);
  var bHead=Math.round((HC[11]-HC[10])*BD[10]*ppd),bDay=Math.round(HC[11]*(BD[11]-BD[10])*ppd),bRest=dT-bHead-bDay;
- var rows=[{k:'인원 효과',sub:HC[10]+'→'+HC[11]+'명',v:bHead,m:1},{k:'영업일 효과',sub:BD[10]+'→'+BD[11]+'일',v:bDay,m:1},{k:'잔차 (데이터 밖)',sub:'실수요·프로모·단가·정책 등',v:bRest,m:0}];
+ var rows=[{k:'인원 효과',sub:HC[10]+'→'+HC[11]+'명',v:bHead,m:1},{k:'영업일 효과',sub:BD[10]+'→'+BD[11]+'일',v:bDay,m:1},{k:'그 외 요인',sub:'실수요·프로모·단가·정책 등 — 분리 불가',v:bRest,m:0}];
  var mx=Math.max.apply(null,rows.map(function(r){return Math.abs(r.v);}))||1;
  document.getElementById('bridge').innerHTML=rows.map(function(r){var up=r.v>=0,w=Math.abs(r.v)/mx*100,col=r.m?(up?'#ef4444':'#3b82f6'):'#a16207';
   return '<div class="brk"><div class="bk"><b>'+r.k+'</b><span>'+r.sub+'</span></div><div class="bt"><div class="bf" style="width:'+w+'%;background:'+col+'"></div></div><div class="bv" style="color:'+(up?'#fca5a5':'#93c5fd')+'">'+sg(r.v)+'</div></div>';}).join('');
@@ -260,7 +260,7 @@ function render4(role){
  var items=[
   {c:'bad',ic:'⛔',roles:['op'],t:'<b>목표 미달</b> — 12월 무선 '+nf(WL[11])+'건, 목표 '+nf(GOAL)+' 대비 '+Math.round(WL[11]/GOAL*100)+'%'},
   {c:'warn',ic:'📉',roles:['mg','op'],t:'<b>전일 대비 하락</b> — 어제 대비 무선 −18%. KT 기변이 평소 절반'},
-  {c:'ok',ic:'✅',roles:['mg','op'],t:'<b>마감 정상</b> — 전산 대사 일치(피벗 = 개인 입력), 확정 가능'}
+  {c:'ok',ic:'✅',roles:['mg','op'],t:'<b>마감 정상</b> — 전산 대사 일치, 월 마감 확정(잠금) 가능'}
  ].filter(function(a){return a.roles.indexOf(role)>=0;});
  who.className='who '+(role==='op'?'op':'mg');who.textContent=role==='op'?'운영총괄':'관리자';
  document.getElementById('alerts').innerHTML=items.map(function(a){return '<div class="alert '+a.c+'"><span class="ic">'+a.ic+'</span><div>'+a.t+'</div></div>';}).join('')
