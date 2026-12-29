@@ -1757,33 +1757,46 @@ function insAlertHTML(isOp,isMg,mi,GOAL){
  var note='<div class="insnote">※ "미입력 상담사"는 여기 안 뜨고, 해당 상담사 본인 홈 코치로 리마인드가 갑니다.</div>';
  return insSec('🔔 ④ 운영 알림',isOp?'op':'mg',(items.length?items.map(function(a){return '<div class="insalert '+a.c+'"><span>'+a.ic+'</span><div>'+a.t+'</div></div>';}).join(''):'<div style="color:#8591a8;font-size:12.5px">표시할 알림이 없습니다.</div>')+note);
 }
-// ⑤ 플래그십 사전예약/개통 정리 (운영총괄) — 제조사·모델 자유 추가, 사전예약·실개통 통신사×유형
+// ⑤ 플래그십 사전예약/개통 정리 (운영총괄) — 제조사·모델 자유, 등급 탭, 사전예약·실개통 통신사×유형
 var PO_TYPES=['기변','번이','신규'],PO_MAKERS=['삼성','애플','기타'];
-function poArr(c,kind,ch){return (c[kind]&&c[kind][ch])||[0,0,0];}
-function poSum(c,kind){var t=0;CH.forEach(function(ch){var r=poArr(c,kind,ch);t+=(r[0]|0)+(r[1]|0)+(r[2]|0);});return t;}
-function poGrid(cur,kind,title,accent){
- var h='<div class="inslbl" style="margin-top:10px">'+title+'</div><table class="insdt"><tr><th>통신사</th>'+PO_TYPES.map(function(g){return '<th>'+g+'</th>';}).join('')+'<th>계</th></tr>';
- CH.forEach(function(c){var r=poArr(cur,kind,c),s=(r[0]|0)+(r[1]|0)+(r[2]|0);
-  h+='<tr><td>'+c+'</td>'+PO_TYPES.map(function(g,gi){return '<td><input type="number" class="poin" data-kind="'+kind+'" data-ch="'+c+'" data-g="'+gi+'" value="'+(r[gi]|0)+'" style="width:58px;text-align:right"></td>';}).join('')+'<td class="posub" data-kind="'+kind+'" data-ch="'+c+'"><b>'+nf(s)+'</b></td></tr>';});
- h+='<tr><td><b>합계</b></td>'+PO_TYPES.map(function(g,gi){return '<td class="pogsum" data-kind="'+kind+'" data-g="'+gi+'"><b>0</b></td>';}).join('')+'<td class="potot" data-kind="'+kind+'"><b>0</b></td></tr></table>';
+function poArr(g,kind,ch){return (g&&g[kind]&&g[kind][ch])||[0,0,0];}
+function poSumG(g,kind){var t=0;CH.forEach(function(ch){var r=poArr(g,kind,ch);t+=(r[0]|0)+(r[1]|0)+(r[2]|0);});return t;}
+function poSumC(c,kind){var t=0;(c.grades||[]).forEach(function(g){t+=poSumG(g,kind);});return t;}
+function insPoGuessMaker(nm){return /아이폰|iphone|애플|apple/i.test(nm||'')?'애플':'삼성';}
+function insPoDefGrades(maker){var ns=maker==='애플'?['기본','Plus','Pro','Pro Max']:(maker==='삼성'?['기본','플러스','울트라']:['기본']);return ns.map(function(n){return {name:n,book:{},act:{}};});}
+function insPoEnsure(c){if(!c.grades){c.grades=[{name:'전체',book:c.book||{},act:c.act||{}}];}if(!c.grades.length)c.grades=[{name:'기본',book:{},act:{}}];if(c.gsel==null||c.gsel>=c.grades.length)c.gsel=0;}
+function poGrid(g,kind,title){
+ var h='<div class="inslbl" style="margin-top:10px">'+title+'</div><table class="insdt"><tr><th>통신사</th>'+PO_TYPES.map(function(t){return '<th>'+t+'</th>';}).join('')+'<th>계</th></tr>';
+ CH.forEach(function(c){var r=poArr(g,kind,c),s=(r[0]|0)+(r[1]|0)+(r[2]|0);
+  h+='<tr><td>'+c+'</td>'+PO_TYPES.map(function(t,gi){return '<td><input type="number" class="poin" data-kind="'+kind+'" data-ch="'+c+'" data-g="'+gi+'" value="'+(r[gi]|0)+'" style="width:58px;text-align:right"></td>';}).join('')+'<td class="posub" data-kind="'+kind+'" data-ch="'+c+'"><b>'+nf(s)+'</b></td></tr>';});
+ h+='<tr><td><b>합계</b></td>'+PO_TYPES.map(function(t,gi){return '<td class="pogsum" data-kind="'+kind+'" data-g="'+gi+'"><b>0</b></td>';}).join('')+'<td class="potot" data-kind="'+kind+'"><b>0</b></td></tr></table>';
  return h;
 }
 function insPreorderHTML(){
  var cps=INS_PO||[],sel=INS_PO_SEL||0;if(sel>=cps.length)sel=cps.length-1;if(sel<0)sel=0;INS_PO_SEL=sel;
  var cur=cps[sel],E=(window.HM&&HM.esc)?HM.esc:function(x){return x==null?'':''+x;};
- var h='<div class="insnote" style="border-top:0;margin-top:0;padding-top:0">모델은 자유롭게 추가하세요(갤럭시 S·폴더블, 아이폰 등 반기마다 다름). 모델별로 <b>사전예약</b>·<b>실개통</b>을 통신사×유형으로 적고 메모하면, 전환율까지 자동 계산됩니다.</div>';
- h+='<div class="insedit" style="margin:6px 0 8px"><select id="poSel">'+(cps.length?cps.map(function(c,i){return '<option value="'+i+'"'+(i===sel?' selected':'')+'>'+E((c.maker?'['+c.maker+'] ':'')+(c.label||c.model||('모델'+(i+1))))+'</option>';}).join(''):'<option>— 없음 —</option>')+'</select><button id="poNew">+ 새 모델</button>'+(cur?'<button id="poDel" style="background:#4a1f1f;border-color:#7f1d1d;color:#fecaca">삭제</button>':'')+'</div>';
+ var h='<div class="insnote" style="border-top:0;margin-top:0;padding-top:0">모델을 자유롭게 추가하고(갤럭시·폴더블·아이폰 등), 모델 안에서 <b>등급 탭</b>으로 S/S+/울트라를 나눠 <b>사전예약·실개통</b>(통신사×유형)을 적으세요. 전환율은 자동 계산됩니다.</div>';
+ h+='<div class="insedit" style="margin:6px 0 8px"><select id="poSel">'+(cps.length?cps.map(function(c,i){return '<option value="'+i+'"'+(i===sel?' selected':'')+'>'+E((c.maker?'['+c.maker+'] ':'')+(c.label||c.model||('모델'+(i+1))))+'</option>';}).join(''):'<option>— 없음 —</option>')+'</select><button id="poNew">+ 새 모델</button>'+(cur?'<button id="poDel" style="background:#4a1f1f;border-color:#7f1d1d;color:#fecaca">모델 삭제</button>':'')+'</div>';
  if(!cur){h+='<div style="color:#8591a8;font-size:12.5px">아직 등록된 모델이 없습니다. <b>+ 새 모델</b>로 추가하세요 (예: 갤럭시 S26, 아이폰 17 Pro).</div>';return insSec('📱 ⑤ 플래그십 사전예약·개통 정리','op',h);}
- h+='<div class="insedit" style="margin-bottom:4px">제조사 <select id="poMaker">'+PO_MAKERS.map(function(m){return '<option'+((cur.maker||'삼성')===m?' selected':'')+'>'+m+'</option>';}).join('')+'</select> 모델명 <input id="poLabel" value="'+E(cur.label||'')+'" style="width:200px" placeholder="예: 갤럭시 S26 / 아이폰 17 Pro"></div>';
- h+=poGrid(cur,'book','🎫 사전예약 (통신사×유형)');
- h+=poGrid(cur,'act','📶 실개통 (통신사×유형)');
+ insPoEnsure(cur);var gi=cur.gsel||0,g=cur.grades[gi];
+ h+='<div class="insedit" style="margin-bottom:6px">제조사 <select id="poMaker">'+PO_MAKERS.map(function(m){return '<option'+((cur.maker||'삼성')===m?' selected':'')+'>'+m+'</option>';}).join('')+'</select> 모델명 <input id="poLabel" value="'+E(cur.label||'')+'" style="width:200px" placeholder="예: 갤럭시 S26 / 아이폰 17 Pro"></div>';
+ // 등급 탭
+ h+='<div class="inslbl">등급 (세부 모델)</div><div class="insedit" style="margin-bottom:2px">'+cur.grades.map(function(gr,ix){return '<button class="potab" data-gi="'+ix+'" style="'+(ix===gi?'background:#17305a;border-color:#3b6bd6;color:#dbe7ff':'')+'">'+E(gr.name)+'</button>';}).join('')+'<button id="poGAdd">+ 등급</button></div>';
+ h+='<div class="insedit" style="margin:0 0 4px"><button id="poGRen" style="padding:4px 9px">등급명 변경</button>'+(cur.grades.length>1?'<button id="poGDel" style="padding:4px 9px;background:#4a1f1f;border-color:#7f1d1d;color:#fecaca">등급 삭제</button>':'')+'<span style="color:#8591a8">현재 등급: <b style="color:#dbe7ff">'+E(g.name)+'</b></span></div>';
+ h+=poGrid(g,'book','🎫 사전예약 ('+E(g.name)+' · 통신사×유형)');
+ h+=poGrid(g,'act','📶 실개통 ('+E(g.name)+' · 통신사×유형)');
  h+='<div class="insedit" style="margin-top:6px"><span id="poConv" style="font-weight:800;color:#9ec1ff">전환율 —</span></div>';
  h+='<div class="insedit"><input id="poNote" placeholder="메모(예약 기간·사은품·비고 등)" value="'+E(cur.note||'')+'" style="width:280px"> <button id="poSave">💾 저장</button> <span id="poMsg"></span></div>';
- if(cps.length){
-  h+='<div class="inslbl" style="margin-top:14px">전체 모델 요약</div><table class="insdt"><tr><th>모델</th><th>사전예약</th><th>실개통</th><th>전환율</th></tr>';
-  cps.forEach(function(c){var bk=poSum(c,'book'),ac=poSum(c,'act'),cv=bk?Math.round(ac/bk*1000)/10:null;h+='<tr><td>'+E((c.maker?'['+c.maker+'] ':'')+(c.label||c.model))+'</td><td>'+nf(bk)+'</td><td>'+nf(ac)+'</td><td style="color:#9ec1ff">'+(cv==null?'-':cv+'%')+'</td></tr>';});
-  h+='</table>';
+ // 모델 내 등급별 요약
+ if(cur.grades.length>1){
+  h+='<div class="inslbl" style="margin-top:12px">'+E(cur.label||'이 모델')+' 등급별</div><table class="insdt"><tr><th>등급</th><th>사전예약</th><th>실개통</th><th>전환율</th></tr>';
+  cur.grades.forEach(function(gr){var b=poSumG(gr,'book'),a=poSumG(gr,'act'),cv=b?Math.round(a/b*1000)/10:null;h+='<tr><td>'+E(gr.name)+'</td><td>'+nf(b)+'</td><td>'+nf(a)+'</td><td style="color:#9ec1ff">'+(cv==null?'-':cv+'%')+'</td></tr>';});
+  var tb=poSumC(cur,'book'),ta=poSumC(cur,'act');h+='<tr><td><b>모델 합계</b></td><td><b>'+nf(tb)+'</b></td><td><b>'+nf(ta)+'</b></td><td style="color:#9ec1ff"><b>'+(tb?Math.round(ta/tb*1000)/10+'%':'-')+'</b></td></tr></table>';
  }
+ // 전체 모델 요약
+ h+='<div class="inslbl" style="margin-top:14px">전체 모델 요약</div><table class="insdt"><tr><th>모델</th><th>사전예약</th><th>실개통</th><th>전환율</th></tr>';
+ cps.forEach(function(c){insPoEnsure(c);var b=poSumC(c,'book'),a=poSumC(c,'act'),cv=b?Math.round(a/b*1000)/10:null;h+='<tr><td>'+E((c.maker?'['+c.maker+'] ':'')+(c.label||c.model))+'</td><td>'+nf(b)+'</td><td>'+nf(a)+'</td><td style="color:#9ec1ff">'+(cv==null?'-':cv+'%')+'</td></tr>';});
+ h+='</table>';
  return insSec('📱 ⑤ 플래그십 사전예약·개통 정리','op',h);
 }
 function insPoRecalc(){
@@ -1794,14 +1807,20 @@ function insPoRecalc(){
  var cv=document.getElementById('poConv');if(cv){var bk=window._po_book||0,ac=window._po_act||0;cv.textContent=bk?('전환율 '+Math.round(ac/bk*1000)/10+'%  ('+nf(ac)+' / '+nf(bk)+')'):'전환율 — (사전예약 입력 후 계산)';}
 }
 function insPoPersist(cb){HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_preorders',data:{campaigns:INS_PO}}])}).then(function(){cb&&cb(true);}).catch(function(){cb&&cb(false);});}
-function insPoSave(){var c=INS_PO[INS_PO_SEL];if(!c)return;c.book={};c.act={};CH.forEach(function(ch){c.book[ch]=[0,0,0];c.act[ch]=[0,0,0];});
- document.querySelectorAll('.poin').forEach(function(inp){var k=inp.dataset.kind;c[k][inp.dataset.ch][+inp.dataset.g]=+inp.value||0;});
- var mk=document.getElementById('poMaker');if(mk)c.maker=mk.value;var lb=document.getElementById('poLabel');if(lb)c.label=lb.value||c.label;var nt=document.getElementById('poNote');if(nt)c.note=nt.value||'';
- var m=document.getElementById('poMsg');if(m){m.textContent='저장 중…';m.style.color='#8591a8';}
- insPoPersist(function(ok){if(m){m.textContent=ok?'✔ 저장됨':'저장 실패';m.style.color=ok?'#86efac':'#f87171';}if(ok)insDraw();});}
-function insPoWire(){var s=document.getElementById('poSel');if(s)s.onchange=function(){INS_PO_SEL=+this.value;insDraw();};
- var n=document.getElementById('poNew');if(n)n.onclick=function(){var nm=prompt('모델명 (예: 갤럭시 S26 / 아이폰 17 Pro)');if(nm){INS_PO.push({id:'po'+Date.now(),maker:'삼성',label:nm,model:nm,note:'',book:{},act:{}});INS_PO_SEL=INS_PO.length-1;insPoPersist();insDraw();}};
+// 현재 등급의 입력값 + 모델 공통필드를 메모리에 수집(저장 전/탭 전환 전 호출)
+function insPoCollect(){var c=INS_PO[INS_PO_SEL];if(!c)return;insPoEnsure(c);var g=c.grades[c.gsel||0];if(!g)return;g.book={};g.act={};CH.forEach(function(ch){g.book[ch]=[0,0,0];g.act[ch]=[0,0,0];});
+ document.querySelectorAll('.poin').forEach(function(inp){g[inp.dataset.kind][inp.dataset.ch][+inp.dataset.g]=+inp.value||0;});
+ var mk=document.getElementById('poMaker');if(mk)c.maker=mk.value;var lb=document.getElementById('poLabel');if(lb)c.label=lb.value||c.label;var nt=document.getElementById('poNote');if(nt)c.note=nt.value||'';}
+function insPoSave(){var m=document.getElementById('poMsg');insPoCollect();if(m){m.textContent='저장 중…';m.style.color='#8591a8';}insPoPersist(function(ok){if(m){m.textContent=ok?'✔ 저장됨':'저장 실패';m.style.color=ok?'#86efac':'#f87171';}if(ok)insDraw();});}
+function insPoWire(){
+ var s=document.getElementById('poSel');if(s)s.onchange=function(){insPoCollect();insPoPersist();INS_PO_SEL=+this.value;insDraw();};
+ var n=document.getElementById('poNew');if(n)n.onclick=function(){var nm=prompt('모델명 (예: 갤럭시 S26 / 아이폰 17 Pro)');if(nm){if(INS_PO.length)insPoCollect();var mk=insPoGuessMaker(nm);INS_PO.push({id:'po'+Date.now(),maker:mk,label:nm,model:nm,note:'',grades:insPoDefGrades(mk),gsel:0});INS_PO_SEL=INS_PO.length-1;insPoPersist();insDraw();}};
  var d=document.getElementById('poDel');if(d)d.onclick=function(){if(confirm('이 모델을 삭제할까요?')){INS_PO.splice(INS_PO_SEL,1);INS_PO_SEL=0;insPoPersist();insDraw();}};
+ var mk=document.getElementById('poMaker');if(mk)mk.onchange=function(){var c=INS_PO[INS_PO_SEL];if(c){c.maker=this.value;insPoPersist();insDraw();}};
+ document.querySelectorAll('.potab').forEach(function(b){b.onclick=function(){insPoCollect();var c=INS_PO[INS_PO_SEL];c.gsel=+this.dataset.gi;insPoPersist();insDraw();};});
+ var ga=document.getElementById('poGAdd');if(ga)ga.onclick=function(){var nm=prompt('등급명 (예: 기본 / S+ / 울트라 / Pro Max)');if(nm){insPoCollect();var c=INS_PO[INS_PO_SEL];c.grades.push({name:nm,book:{},act:{}});c.gsel=c.grades.length-1;insPoPersist();insDraw();}};
+ var gr=document.getElementById('poGRen');if(gr)gr.onclick=function(){var c=INS_PO[INS_PO_SEL],g=c.grades[c.gsel||0];var nm=prompt('등급명 변경',g.name);if(nm){insPoCollect();g.name=nm;insPoPersist();insDraw();}};
+ var gd=document.getElementById('poGDel');if(gd)gd.onclick=function(){var c=INS_PO[INS_PO_SEL];if(c.grades.length>1&&confirm('현재 등급을 삭제할까요?')){c.grades.splice(c.gsel||0,1);c.gsel=0;insPoPersist();insDraw();}};
  var sv=document.getElementById('poSave');if(sv)sv.onclick=insPoSave;
  document.querySelectorAll('.poin').forEach(function(inp){inp.oninput=insPoRecalc;});insPoRecalc();}
 function insDraw(){
