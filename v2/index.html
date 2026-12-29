@@ -373,6 +373,16 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 <h2>📊 개통 생산성 상세 <span class="badge" style="background:#9C3B2E">운영(전체) 전용</span></h2>
 <div style="font-size:11.5px;color:#8591a8;margin-bottom:8px">근무자별·월별 장기 생산성 + 일자/시간대 생산량(12월~, 근무표 기준). 무선+유선 합산.</div>
 
+<div id="puBox" style="background:#141b2b;border:1px solid #2a3447;border-radius:10px;padding:10px;margin-bottom:10px">
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  <button id="puBtn" style="border:0;background:#2563eb;color:#fff;font-weight:800;font-size:13px;padding:9px 14px;border-radius:9px;cursor:pointer">⬆ 개통 엑셀 업로드</button>
+  <button id="puReset" style="border:1px solid #4b5563;background:transparent;color:#cbd5e1;font-weight:700;font-size:12px;padding:8px 12px;border-radius:9px;cursor:pointer">↺ 이 달 되돌리기</button>
+  <span style="font-size:11px;color:#8591a8">관리자(운영/센터장) 전용 · 월 피벗/상세 자동 인식 · 해당 월 통째 교체</span>
+  <input id="puFile" type="file" accept=".xlsx,.xls" style="display:none">
+ </div>
+ <div id="puInfo" style="font-size:11.5px;color:#8591a8;margin-top:8px">개통 엑셀(작업자×통신사×유형 상세, 또는 작업자별 월 합계표)을 올리면 해당 월이 실제 값으로 교체됩니다.</div>
+</div>
+
 <div class="pbh">🏢 ① 팀 전체 요약</div>
 <div class="cards">
 <div class="c"><b id="pk1">-</b><small>2026 총 개통 <span style="color:#9C3B2E;font-weight:700">(퇴사자 포함)</span></small></div>
@@ -408,7 +418,7 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 </section></div>
 
 </div>
-<script>/* SheetJS 제외(컨펌 프로토타입 용량 최적화) — 근무표 엑셀 업로드는 실제 허브 이식 후 작동 */</script>
+<script src="../xlsx.full.min.js?v=1"></script>
 <script src="../auth.js?v=7"></script>
 <script>
 if(window.HM&&HM.gate){ HM.gate(); }
@@ -918,6 +928,97 @@ function renderActual(){
   $('actualCard').innerHTML=repCardHTML('fin',false).h;
  }).catch(function(){$('actualCard').innerHTML=repCardHTML('fin',false).h;});
 }
+// ---- 관리자 개통 엑셀 업로드 (월 통째 교체) ----
+var PU_SKIP={'합계':1,'소계':1,'총계':1,'총합계':1,'전체합계':1,'계':1};
+function puMonthFromSheet(nm){var m=String(nm).replace(/\s/g,'').match(/(\d{1,2})월/);return m?(+m[1]-1):-1;}
+function puNorm(s){return String(s==null?'':s).replace(/\s/g,'');}
+function puChMap(h){h=puNorm(h);if(/^SKT|^SK/.test(h))return 'SKT';if(/^KT/.test(h))return 'KT';if(/^LG/.test(h))return 'LGU+';return null;}
+function puTyMap(h){h=puNorm(h);if(h==='기변')return '기변';if(h==='MNP'||h==='번이')return '번이';if(h==='신규')return '신규';if(h==='단품')return '단품';if(h==='번들')return '번들';return null;}
+// 상세 시트 파싱: 작업자 | (SKT/KT/LG 각 기변·MNP·신규 또는 단품·번들) | 합계
+function puParseDetail(rows){
+ var hr=-1,cn=-1,colMap=[]; // colMap[c]={ch,ty}
+ for(var r=0;r<Math.min(rows.length,6);r++){var row=rows[r]||[];for(var c=0;c<row.length;c++){if(puNorm(row[c])==='작업자'||puNorm(row[c])==='성명'){hr=r;cn=c;break;}}if(hr>=0)break;}
+ if(hr<0)return null;
+ var chRow=rows[hr]||[],tyRow=rows[hr+1]||[],curCh=null;
+ for(var c=cn+1;c<Math.max(chRow.length,tyRow.length);c++){
+  var chh=puChMap(chRow[c]);if(chh)curCh=chh;
+  var ty=puTyMap(tyRow[c])||puTyMap(chRow[c]);
+  if(curCh&&ty)colMap[c]={ch:curCh,ty:ty};
+ }
+ if(!colMap.filter(Boolean).length)return null;
+ var out=[];
+ for(var r2=hr+2;r2<rows.length;r2++){var row=rows[r2]||[];var nm=String(row[cn]==null?'':row[cn]).trim();if(!nm||PU_SKIP[puNorm(nm)])continue;
+  colMap.forEach(function(m,c){if(!m)return;var v=+row[c]||0;if(v>0)out.push({n:nm,ch:m.ch,ty:m.ty,q:v});});}
+ return out.length?out:null;
+}
+// 간단 집계: 작업자 | 1~12월 | 합계
+function puParseAgg(rows){
+ for(var r=0;r<Math.min(rows.length,12);r++){var row=rows[r]||[],cn=-1,mc={};
+  for(var c=0;c<row.length;c++){var h=puNorm(row[c]);if(cn<0&&(h==='작업자'||h==='성명'))cn=c;var mm=h.match(/^(\d{1,2})월?$/);if(mm&&+mm[1]>=1&&+mm[1]<=12&&mc[+mm[1]-1]==null)mc[+mm[1]-1]=c;}
+  if(cn>=0&&Object.keys(mc).length>=3){var mis=Object.keys(mc).map(Number),out=[];
+   for(var r2=r+1;r2<rows.length;r2++){var row2=rows[r2]||[];var nm=String(row2[cn]==null?'':row2[cn]).trim();if(!nm||PU_SKIP[puNorm(nm)])continue;
+    mis.forEach(function(mi){var v=+row2[mc[mi]]||0;if(v>0)out.push({n:nm,mi:mi,q:v});});}
+   return out.length?{rows:out,months:mis}:null;}}
+ return null;
+}
+function v2ProdUpWire(){
+ var fi=$('puFile');if(!fi||fi._w)return;fi._w=1;
+ var canUp=(ROLE==='ops'||ROLE==='mgr'||ROLE==='admin');
+ if(!canUp){var b=$('puBox');if(b)b.style.display='none';return;}
+ $('puBtn').onclick=function(){fi.click();};
+ $('puReset').onclick=function(){v2PuReset();};
+ fi.onchange=function(ev){var f=ev.target.files[0];ev.target.value='';if(!f)return;
+  if(typeof XLSX==='undefined'){puMsg('엑셀 모듈 로드 실패 — 새로고침 후 다시 시도하세요.',false);return;}
+  puMsg('읽는 중…',null);
+  var rd=new FileReader();
+  rd.onload=function(){try{
+   var wb=XLSX.read(new Uint8Array(rd.result),{type:'array',cellDates:true});
+   var detail=[],aggByMonth={},monthsSet={};
+   wb.SheetNames.forEach(function(sn){
+    var rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true});
+    var mi=puMonthFromSheet(sn);
+    if(mi>=0){var d=puParseDetail(rows);if(d){d.forEach(function(x){detail.push({mi:mi,n:x.n,ch:x.ch,ty:x.ty,q:x.q});monthsSet[mi]=1;});return;}}
+    var ag=puParseAgg(rows);if(ag){ag.rows.forEach(function(x){(aggByMonth[x.mi]||(aggByMonth[x.mi]=[])).push(x);monthsSet[x.mi]=1;});}
+   });
+   var months=Object.keys(monthsSet).map(Number).sort(function(a,b){return a-b;});
+   if(!months.length){puMsg('⚠ 반영할 데이터를 못 찾았습니다. 월 시트(통신사×유형) 또는 작업자별 월 합계표가 있는지 확인하세요.',false);return;}
+   // 상세가 있는 달은 상세 우선, 없으면 집계
+   var detMonths={};detail.forEach(function(x){detMonths[x.mi]=1;});
+   v2PuApply(months,detail,aggByMonth,detMonths);
+  }catch(err){puMsg('⚠ 읽기 실패: '+err.message,false);}};
+  rd.readAsArrayBuffer(f);};
+}
+function puMsg(t,ok){var el=$('puInfo');if(!el)return;el.style.color=(ok===true?'#bfe6cf':(ok===false?'#f2b8b8':'#8591a8'));el.innerHTML=t;}
+function puD(mi){return '2026-'+('0'+(mi+1)).slice(-2)+'-01';}
+function v2PuApply(months,detail,aggByMonth,detMonths){
+ puMsg('반영 중… ('+months.map(function(m){return (m+1)+'월';}).join(', ')+')',null);
+ var ops=[];
+ months.forEach(function(mi){
+  var d=puD(mi),lo=d,hi='2026-'+('0'+(mi+1)).slice(-2)+'-28';
+  // 월 통째 교체: 기존 피벗(hist·histY) 삭제 후 재삽입 (개인 실시간 입력 note='' 은 보존)
+  var payload=[];
+  if(detMonths[mi]){detail.filter(function(x){return x.mi===mi;}).forEach(function(x){var wired=(x.ty==='단품'||x.ty==='번들');payload.push({d:d,staff_id:null,staff_name:x.n,home_ch:null,ch:x.ch,ty:x.ty,qty:x.q,support:false,hr:null,note:wired?'histY':'hist'});});}
+  else{(aggByMonth[mi]||[]).forEach(function(x){payload.push({d:d,staff_id:null,staff_name:x.n,home_ch:null,ch:null,ty:'수량만',qty:x.q,support:false,hr:null,note:'hist'});});}
+  if(!payload.length)return;
+  var noteSet={};payload.forEach(function(p){noteSet[p.note]=1;});var notes=Object.keys(noteSet); // 업로드에 포함된 종류만 교체(미포함 종류는 보존)
+  var del=HM.afetch('/tally_entries?note=in.('+notes.join(',')+')&d=gte.'+d+'&d=lte.'+hi,{method:'DELETE',prefer:'return=minimal'})
+   .then(function(){return HM.afetch('/tally_entries',{method:'POST',prefer:'return=minimal',body:JSON.stringify(payload)});});
+  ops.push(del);
+ });
+ Promise.all(ops).then(function(){
+  _prodLoaded=false;PROD_DATA=null;v2ProdLoad();
+  puMsg('✅ 반영 완료 — '+months.map(function(m){return (m+1)+'월';}).join(', ')+' 이 전산값으로 교체됐습니다. (전체실적·월간집계·생산성 갱신)',true);
+ }).catch(function(e){puMsg('⚠ 저장 실패: '+(e&&e.message||'네트워크')+' — 권한/연결 확인',false);});
+}
+function v2PuReset(){
+ if(typeof XLSX==='undefined'){}
+ var mi=(new Date()).getMonth();if(!confirm((mi+1)+'월 업로드분(피벗)을 지우고 되돌릴까요? 개인 실시간 입력은 유지됩니다.'))return;
+ var d=puD(mi),hi='2026-'+('0'+(mi+1)).slice(-2)+'-28';
+ puMsg('되돌리는 중…',null);
+ HM.afetch('/tally_entries?note=in.(hist,histY)&d=gte.'+d+'&d=lte.'+hi,{method:'DELETE',prefer:'return=minimal'}).then(function(){
+  _prodLoaded=false;PROD_DATA=null;v2ProdLoad();puMsg('↺ '+(mi+1)+'월 업로드분을 지웠습니다.',null);
+ }).catch(function(){puMsg('⚠ 되돌리기 실패',false);});
+}
 // ---- 개통 생산성 상세 ----
 var PROD_DATA=null,_prodLoaded=false;
 function v2ProdLoad(){
@@ -1025,7 +1126,7 @@ function v2SyncStaff(){
  if(!LOG[ME]){LOG[ME]=[];LOGc[ME]=[];Wc[ME]=blankW();HRc[ME]=logToHr([]);}
 }
 function renderProd(){
- v2ProdLoad();
+ v2ProdLoad();v2ProdUpWire();
  if(window.HM&&HM.afetch&&!SCH_DATA_REAL){HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){if(j&&j[0]&&j[0].data&&j[0].data.people){SCH_DATA=j[0].data;SCH_DATA_REAL=true;v2SyncStaff();if(PAGE==='Prod')renderProd();}}).catch(function(){});}
  v2SyncStaff();
  const act=STAFF; // 현재 상담사
