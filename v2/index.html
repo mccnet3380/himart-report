@@ -1650,19 +1650,30 @@ function insSec(title,who,inner){return '<div class="inssec"><div class="insh">'
 function insSg(v){return (v>=0?'+':'')+nf(v);}
 function insHC(mi){return (typeof HC_MON!=='undefined'&&HC_MON[mi])?HC_MON[mi]:(STAFF?STAFF.length:12);}
 function insBD(mi){return (typeof WD_MON!=='undefined'&&WD_MON[mi])?WD_MON[mi]:22;}
+// 개인별 실측 분해: 이탈 / 신규 / 유지 인원 증감 (+ 집계·미지정 잔차). 합 = 전체 개통 증감
+function insStaffSplit(){
+ var D=INS_DATA,mi=D.lastMi,leave=0,leaveN=0,join=0,joinN=0,keep=0,keepN=0;
+ (D.staff||[]).forEach(function(p){var a=p.q_prev|0,b=p.q_cur|0;
+  if(a>0&&b===0){leave-=a;leaveN++;}
+  else if(a===0&&b>0){join+=b;joinN++;}
+  else if(a>0&&b>0){keep+=(b-a);keepN++;}});
+ var dTot=(D.WL[mi]+D.WR[mi])-(D.WL[mi-1]+D.WR[mi-1]);
+ return {leave:leave,leaveN:leaveN,join:join,joinN:joinN,keep:keep,keepN:keepN,misc:dTot-(leave+join+keep),dTot:dTot};
+}
 function insBriefHTML(mi){
  var D=INS_DATA,lbl=(mi+1)+'월';
  if(mi<=0||(!D.WL[mi-1]&&!D.WR[mi-1]))return insSec('🧠 ① AI 실적 브리핑','op','<div class="insbr">'+lbl+' — 비교할 전월 데이터가 아직 없습니다.</div>');
  var cur=D.WL[mi]+D.WR[mi],prev=D.WL[mi-1]+D.WR[mi-1],dTot=cur-prev,dWL=D.WL[mi]-D.WL[mi-1],dWR=D.WR[mi]-D.WR[mi-1];
- var hcP=insHC(mi-1),hc=insHC(mi),bdP=insBD(mi-1),bd=insBD(mi),ppd=prev/(hcP*bdP);
- var eHead=Math.round((hc-hcP)*bdP*ppd),eDay=Math.round(hc*(bd-bdP)*ppd),eRest=dTot-eHead-eDay;
- var col=dTot>=0?'#fca5a5':'#93c5fd',word=dTot>=0?'증가':'감소',big=Math.abs(eRest)>=Math.abs(eHead)+Math.abs(eDay);
+ var sp=insStaffSplit();
+ var col=dTot>=0?'#fca5a5':'#93c5fd',word=dTot>=0?'증가':'감소';
  var b='<div class="insbr"><div class="h">'+lbl+' 실적 브리핑 <span class="t">전월 대비</span></div>';
  b+='총 개통 <b style="color:'+col+'">'+nf(cur)+'건</b> ('+insSg(dTot)+', '+(prev?Math.round(dTot/prev*1000)/10:0)+'%) — 전월 대비 <b style="color:'+col+'">'+word+'</b>.';
  b+='<ul><li>무선 '+nf(D.WL[mi])+'건 ('+insSg(dWL)+'), 유선 '+nf(D.WR[mi])+'건 ('+insSg(dWR)+')</li>';
- b+='<li><b>측정 가능 요인</b> — 인원 '+insSg(eHead)+'건('+hcP+'→'+hc+'명), 영업일 '+insSg(eDay)+'건('+bdP+'→'+bd+'일)</li>';
- b+='<li><b style="color:#fca5a5">그 외 요인 '+insSg(eRest)+'건</b> — 데이터로 분리 불가: 실수요·프로모션·단가·통신사 정책 등</li>';
- b+='<li>→ '+(big?'<b>대부분 데이터 밖 요인</b> — 아래 "확인 필요" 점검':'<b>인원·영업일로 대체로 설명</b>')+'</li></ul></div>';
+ b+='<li><b>인원 구성(개인별 실측)</b> — 이탈·제외 '+insSg(sp.leave)+'건('+sp.leaveN+'명), 신규·복귀 '+insSg(sp.join)+'건('+sp.joinN+'명)</li>';
+ b+='<li><b style="color:#fca5a5">유지 인원 실적 증감 '+insSg(sp.keep)+'건</b>('+sp.keepN+'명) — 남은 인원의 실제 증감. 단가·수요·프로모·개인 역량이 섞여 데이터로는 더 못 가름</li>';
+ if(sp.misc)b+='<li style="color:#8591a8">집계·미지정 '+insSg(sp.misc)+'건 (유선 집계행 등)</li>';
+ b+='<li>→ 실적 '+word+'의 대부분은 <b>인원 이탈('+insSg(sp.leave)+'건)</b>이고, 남은 인원 실적은 <b style="color:'+(sp.keep>=0?'#fca5a5':'#93c5fd')+'">'+(sp.keep>=0?'오히려 증가':'감소')+'('+insSg(sp.keep)+')</b>. 인원 탓이 아닌 실적 쟁점은 "유지 인원 증감"이니 단가·프로모를 확인하세요.</li>';
+ b+='</ul></div>';
  return insSec('🧠 ① AI 실적 브리핑','op',b);
 }
 function insDecompHTML(mi){
@@ -1678,11 +1689,11 @@ function insDecompHTML(mi){
   var up=s.v>=0,top=Math.max(s.from,s.to),bot=Math.min(s.from,s.to),h=(top-bot)/max*H,yy=(max-top)/max*H;
   return '<div class="c"><div style="height:'+yy+'px"></div><div class="b" style="height:'+Math.max(h,2)+'px;background:'+(up?'#ef4444':'#3b82f6')+'"><span class="v" style="color:'+(up?'#fca5a5':'#93c5fd')+'">'+(up?'+':'')+s.v+'</span></div><div class="cap">'+s.k+'</div></div>';
  }).join('')+'</div><div class="inslg"><span><i style="background:#ef4444"></i>증가</span><span><i style="background:#3b82f6"></i>감소</span><span><i style="background:#64748b"></i>월합</span></div>';
- var dT=end-start,hcP=insHC(mi-1),hc=insHC(mi),bdP=insBD(mi-1),bd=insBD(mi),ppd=start/(hcP*bdP);
- var bHead=Math.round((hc-hcP)*bdP*ppd),bDay=Math.round(hc*(bd-bdP)*ppd),bRest=dT-bHead-bDay;
- var rows=[{k:'인원 효과',s:hcP+'→'+hc+'명',v:bHead,m:1},{k:'영업일 효과',s:bdP+'→'+bd+'일',v:bDay,m:1},{k:'그 외 요인',s:'실수요·프로모·단가·정책 등 — 분리 불가',v:bRest,m:0}];
+ var dT=end-start,sp=insStaffSplit();
+ var rows=[{k:'이탈·제외 인원',s:sp.leaveN+'명 (전월 有→당월 0)',v:sp.leave,m:1},{k:'신규·복귀 인원',s:sp.joinN+'명',v:sp.join,m:1},{k:'유지 인원 실적 증감',s:sp.keepN+'명 · 단가·수요·프로모 섞임',v:sp.keep,m:1}];
+ if(sp.misc)rows.push({k:'집계·미지정',s:'유선 집계행/미지정',v:sp.misc,m:0});
  var mx=Math.max.apply(null,rows.map(function(r){return Math.abs(r.v);}))||1;
- var brg='<div class="inslbl">B. 물량 브리지 ('+insSg(dT)+'건 요인별)</div>'+rows.map(function(r){var up=r.v>=0,w=Math.abs(r.v)/mx*100,c=r.m?(up?'#ef4444':'#3b82f6'):'#a16207';return '<div class="insbrk"><div class="k"><b>'+r.k+'</b><span>'+r.s+'</span></div><div class="bt"><div class="bf" style="width:'+w+'%;background:'+c+'"></div></div><div class="bv" style="color:'+(up?'#fca5a5':'#93c5fd')+'">'+insSg(r.v)+'</div></div>';}).join('');
+ var brg='<div class="inslbl">B. 인원 구성 변화 ('+insSg(sp.dTot)+'건 · 전체 개통, 개인별 실측)</div>'+rows.map(function(r){var up=r.v>=0,w=Math.abs(r.v)/mx*100,c=r.m?(up?'#ef4444':'#3b82f6'):'#a16207';return '<div class="insbrk"><div class="k"><b>'+r.k+'</b><span>'+r.s+'</span></div><div class="bt"><div class="bf" style="width:'+w+'%;background:'+c+'"></div></div><div class="bv" style="color:'+(up?'#fca5a5':'#93c5fd')+'">'+insSg(r.v)+'</div></div>';}).join('');
  // C. 상담사별 증감 (인원 조정·이탈 점검) — 실데이터
  var st=(D.staff||[]).map(function(p){return {n:p.name,a:p.q_prev|0,b:p.q_cur|0,d:(p.q_cur|0)-(p.q_prev|0)};}).filter(function(p){return p.a>0||p.b>0;});
  var drops=st.filter(function(p){return p.d<0;}).sort(function(x,y){return x.d-y.d;}).slice(0,10);
@@ -1695,7 +1706,7 @@ function insDecompHTML(mi){
   if(zeroN)stf+='<div class="insflag" style="margin-top:8px"><span>🧮</span><div><b>'+(mi+1)+'월 개통 0건 '+zeroN+'명</b> (빨강) — '+mi+'월 합계 '+nf(zeroSum)+'건이 빠졌습니다. 근무표 인원 조정·이탈로 보이면 정상 감소입니다.</div></div>';
  } else { stf+='<div style="font-size:12.5px;color:#8591a8">전월 대비 하락한 상담사가 없습니다.</div>'; }
  var note='<div class="insflag" style="margin-top:8px"><span>🏷️</span><div><b>단가·세일·프로모</b>는 건수 데이터로는 못 봅니다 → 영업/프로모 일정과 대조해 "그 외 요인"을 해석하세요.</div>';
- var itp='<div class="insbr" style="margin-top:10px"><div class="h">해석</div>'+(mi+1)+'월 무선 <b style="color:#93c5fd">'+insSg(dT)+'건</b> 중 인원·영업일로 설명되는 건 <b>'+insSg(bHead+bDay)+'건</b>, 나머지 <b style="color:#fca5a5">'+insSg(bRest)+'건은 데이터 밖 요인</b>입니다. 단가·세일·정책은 건수만으론 못 가르니 위 상담사 증감과 영업 일정을 함께 보세요.</div>';
+ var itp='<div class="insbr" style="margin-top:10px"><div class="h">해석</div>'+(mi+1)+'월 전체 <b style="color:#93c5fd">'+insSg(sp.dTot)+'건</b> 중 <b>이탈·제외 인원이 '+insSg(sp.leave)+'건</b>으로 대부분을 설명합니다. <b>유지 인원 실적은 '+insSg(sp.keep)+'건</b>('+sp.keepN+'명) — 인원이 아닌 이 부분이 단가·수요·프로모가 섞인 실제 쟁점이니 영업 일정과 함께 보세요. <span style="color:#8591a8">(A는 무선 채널·유형, B·C는 전체 개통 기준)</span></div>';
  return insSec('🔍 ② 증감 원인 분해','op',wf+'<div style="height:10px"></div>'+brg+'<div style="height:12px"></div>'+stf+note+itp);
 }
 function insTrendHTML(isOp,GOAL){
