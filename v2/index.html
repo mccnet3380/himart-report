@@ -265,7 +265,7 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 <div id="pgReport" class="hide"><section>
 <h2>🧾 실적 보고 <span class="badge" style="background:#93c5fd">센터장·실장</span></h2>
 <div class="seg" id="repSeg" style="display:inline-flex;background:#1b2336;border-radius:9px;padding:3px;margin-bottom:10px"><button data-s="15" class="on" style="border:0;background:#2F6B4F;color:#fff;font-weight:700;font-size:12.5px;padding:7px 13px;border-radius:7px;cursor:pointer">🕒 15시</button><button data-s="fin" style="border:0;background:transparent;color:#cbd5e1;font-weight:700;font-size:12.5px;padding:7px 13px;border-radius:7px;cursor:pointer">🔒 마감</button></div>
-<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span style="font-size:12px;color:#8591a8;font-weight:700">📅 보고 날짜</span><input type="date" id="repDate" max="2026-12-24" style="font-size:13px;padding:7px 9px;border:2px solid #2F6B4F;border-radius:9px;font-weight:700;color:#e8edf5"><button id="repTodayBtn" style="font-size:12px;font-weight:700;border:1px solid #2a3447;background:#171d2b;color:#2F6B4F;border-radius:8px;padding:8px 12px;cursor:pointer">오늘</button><span style="font-size:11px;color:#8591a8">전일 누락분은 날짜를 바꿔 작성</span></div><div id="repPastBanner" style="display:none;background:#241a10;border:1px solid #4a3a12;color:#fcd34d;border-radius:8px;padding:8px 11px;font-size:12px;font-weight:700;margin-bottom:10px">⚠️ 과거 날짜 보고 작성 중 — 전일 누락분. 그 날짜의 인원현황·실적 기준으로 생성됩니다.</div><div class="recon"><span style="font-size:12px;color:#8591a8;font-weight:700">전산 총수량</span><input id="portal" type="number" placeholder="전산"><span id="reconSt" style="font-size:12.5px"></span></div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span style="font-size:12px;color:#8591a8;font-weight:700">📅 보고 날짜</span><input type="date" id="repDate" style="font-size:13px;padding:7px 9px;border:2px solid #2F6B4F;border-radius:9px;font-weight:700;color:#e8edf5"><button id="repTodayBtn" style="font-size:12px;font-weight:700;border:1px solid #2a3447;background:#171d2b;color:#2F6B4F;border-radius:8px;padding:8px 12px;cursor:pointer">오늘</button><span style="font-size:11px;color:#8591a8">전일 누락분은 날짜를 바꿔 작성</span></div><div id="repPastBanner" style="display:none;background:#241a10;border:1px solid #4a3a12;color:#fcd34d;border-radius:8px;padding:8px 11px;font-size:12px;font-weight:700;margin-bottom:10px">⚠️ 과거 날짜 보고 작성 중 — 전일 누락분. 그 날짜의 인원현황·실적 기준으로 생성됩니다.</div><div class="recon"><span style="font-size:12px;color:#8591a8;font-weight:700">전산 총수량</span><input id="portal" type="number" placeholder="전산"><span id="reconSt" style="font-size:12.5px"></span></div>
 <div class="rep" id="repCard"></div>
 <div style="display:flex;gap:8px;margin:9px 0 2px"><button id="repSaveJpg" class="repbtn">📷 이미지 저장(JPG)</button><button id="repCopyImg" class="repbtn">📋 이미지 복사</button></div>
 <div class="note">📷 이 화면이 그대로 이미지(JPG)로 저장·전송됩니다 — 기존 보고 양식 유지. ① 인원현황(근무표) · ② 통신사별 신규/번이/기변·유선 수량 · ③ 데일리 브리핑.</div>
@@ -376,6 +376,7 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 
 <div id="puBox" style="background:#141b2b;border:1px solid #2a3447;border-radius:10px;padding:10px;margin-bottom:10px">
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  <select id="puYear" style="background:#141b2b;color:#e8edf5;border:1px solid #2a3447;border-radius:9px;padding:9px 10px;font-size:13px;font-weight:700"></select>
   <button id="puBtn" style="border:0;background:#2563eb;color:#fff;font-weight:800;font-size:13px;padding:9px 14px;border-radius:9px;cursor:pointer">⬆ 개통 엑셀 업로드</button>
   <button id="puReset" style="border:1px solid #4b5563;background:transparent;color:#cbd5e1;font-weight:700;font-size:12px;padding:8px 12px;border-radius:9px;cursor:pointer">↺ 이 달 되돌리기</button>
   <span style="font-size:11px;color:#8591a8">관리자(운영/센터장) 전용 · 월 피벗/상세 자동 인식 · 해당 월 통째 교체</span>
@@ -409,7 +410,7 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 </div>
 
 <div class="pst">📅 날짜별 생산량 <small>12월~ · 근무표 기준 · 시간대 막대 클릭 → 팀 전체 상세</small></div>
-<div class="selbar" style="margin-bottom:6px"><input type="date" id="prodDate" min="2026-12-01" max="2026-12-24" value="2026-12-24" style="font-size:14px;padding:8px 11px;border:2px solid #9C3B2E;border-radius:9px;font-weight:800;color:#e8edf5"> <span id="prodDateLbl" style="font-size:11.5px;color:#8591a8"></span></div>
+<div class="selbar" style="margin-bottom:6px"><input type="date" id="prodDate" style="font-size:14px;padding:8px 11px;border:2px solid #9C3B2E;border-radius:9px;font-weight:800;color:#e8edf5"> <span id="prodDateLbl" style="font-size:11.5px;color:#8591a8"></span></div>
 <div id="prodDay"></div>
 
 <div class="pst">📊 월별 개통 (올해) <small>막대 클릭 → 그 달 통신사·유형 팝업</small></div>
@@ -474,7 +475,7 @@ let ROLE=(_ME.role==='admin')?'admin':((_ME.isOwner||_ME.role==='owner'||_ME.isM
 let ME=(_ME&&_ME.name)?_ME.name:'김민지', PAGE='Home', dirty=false, repSlot='15';
 if(!PEOPLE.some(function(p){return p.n===ME;})){var _np={n:ME,mon:0,day:0,dayY:0};STAFF.push(_np);PEOPLE.push(_np);}
 if(!LOG[ME]){LOG[ME]=[];LOGc[ME]=[];Wc[ME]=blankW();HRc[ME]=logToHr([]);}
-const REP_DATE='2026-12-24'; // 보고 기준일(근무표와 같은 달 → 인원현황 연동)
+const REP_DATE=v2Today(); // 보고 기준일(오늘 동적)
 let REP_SEL_DATE=((typeof v2Today==='function')?v2Today():REP_DATE); // 보고 선택 날짜(기본 오늘)
 
 // ---- 공통 집계 ----
@@ -515,9 +516,9 @@ function saveCfg(){try{localStorage.setItem('hm_admin_cfg',JSON.stringify(ADMIN_
 function badgeHidden(){return !!ADMIN_CFG.__nobadge;}
 function effMenu(){return MENU_BASE.map((m,i)=>{var c=ADMIN_CFG[m.k]||{};return Object.assign({},m,{roles:(c.roles||m.roles),hidden:!!c.hidden,order:(c.order!=null?c.order:i)});}).sort(function(a,b){return a.order-b.order;});}
 
-var MA_SEL='2026-12';
+var MA_SEL=(function(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);})();
 function allocWhole(V,fac){var S=fac.reduce(function(a,b){return a+b;},0)||1;var out=[],acc=0,cum=0;for(var i=0;i<fac.length;i++){cum+=fac[i];var ideal=Math.round(V*cum/S);out.push(ideal-acc);acc=ideal;}return out;}
-function maDates(mon){if(mon==='2026-12'&&typeof SCH_DATA!=='undefined'&&SCH_DATA.dates&&SCH_DATA.dates.length)return SCH_DATA.dates.slice();var y=2026,m=+mon.split('-')[1],dim=new Date(y,m,0).getDate(),out=[];for(var d=1;d<=dim;d++){var wd=new Date(y,m-1,d).getDay();if(wd!==0)out.push(y+'-'+('0'+m).slice(-2)+'-'+('0'+d).slice(-2));}return out;}
+function maDates(mon){if(typeof SCH_DATA!=='undefined'&&SCH_DATA.month===mon&&SCH_DATA.dates&&SCH_DATA.dates.length)return SCH_DATA.dates.slice();var y=+mon.split('-')[0],m=+mon.split('-')[1],dim=new Date(y,m,0).getDate(),out=[];for(var d=1;d<=dim;d++){var wd=new Date(y,m-1,d).getDay();if(wd!==0)out.push(y+'-'+('0'+m).slice(-2)+'-'+('0'+d).slice(-2));}return out;}
 function maDailyDetail(mon){if(MA_DATA&&MA_DATA.mon===mon)return maDailyDetailReal(MA_DATA.rows);var d=monthData(mon),dates=maDates(mon),fac=dates.map(function(ds){return dateFactor(ds);});var dM={},dY={};CH.forEach(function(c){dM[c]=[allocWhole(d.m[c][0],fac),allocWhole(d.m[c][1],fac),allocWhole(d.m[c][2],fac)];dY[c]=[allocWhole(d.y[c][0],fac),allocWhole(d.y[c][1],fac)];});var WD='일월화수목금토',rows=[];dates.forEach(function(ds,i){var p=ds.split('-'),dt=new Date(+p[0],+p[1]-1,+p[2]),wl=WD[dt.getDay()];CH.forEach(function(c){var nw=dM[c][0][i],bn=dM[c][1][i],gb=dM[c][2][i],sp=dY[c][0][i],bd=dY[c][1][i];rows.push([ds,wl,c,nw,bn,gb,sp,bd,nw+bn+gb+sp+bd]);});});return rows;}
 
 function monthAggLive(){var M={SKT:[0,0,0],KT:[0,0,0],'LGU+':[0,0,0]},Yc={SKT:[0,0],KT:[0,0],'LGU+':[0,0]};
@@ -546,7 +547,8 @@ function renderMonthAgg(){
 }
 function renderMonthAggNow(){
  var d=monthData(MA_SEL),t=maTot(d);
- var months=['2026-12','2026-11','2026-10'];
+ var months=(function(){var a=[],d=new Date();for(var i=0;i<3;i++){var y=d.getFullYear(),m=d.getMonth()+1-i;while(m<=0){m+=12;y--;}a.push(y+'-'+('0'+m).slice(-2));}return a;})();
+ if(months.indexOf(MA_SEL)<0)months.unshift(MA_SEL);
  var tabs=months.map(function(m){var on=m===MA_SEL;return '<button class="matab'+(on?' on':'')+'" data-m="'+m+'">'+(+m.split('-')[1])+'월</button>';}).join('');
  var avg=Math.round(t.all/24);
  var kpi='<div class="makpi"><div class="k"><b>'+nf(t.all)+'</b><small>월 총 개통</small></div><div class="k"><b style="color:#5fd38a">'+nf(t.wire)+'</b><small>무선</small></div><div class="k"><b style="color:#38bdf8">'+nf(t.wired)+'</b><small>유선</small></div><div class="k"><b style="color:#cbd5e1">'+nf(avg)+'</b><small>일평균</small></div></div>';
@@ -974,6 +976,7 @@ function v2ProdUpWire(){
  var fi=$('puFile');if(!fi||fi._w)return;fi._w=1;
  var canUp=(ROLE==='ops'||ROLE==='mgr'||ROLE==='admin');
  if(!canUp){var b=$('puBox');if(b)b.style.display='none';return;}
+ var ys=$('puYear');if(ys&&!ys.options.length){var cy=(new Date()).getFullYear();ys.innerHTML=[cy,cy-1].map(function(y){return '<option value="'+y+'"'+(y===cy?' selected':'')+'>'+y+'년</option>';}).join('');}
  $('puBtn').onclick=function(){fi.click();};
  $('puReset').onclick=function(){v2PuReset();};
  fi.onchange=function(ev){var f=ev.target.files[0];ev.target.value='';if(!f)return;
@@ -998,12 +1001,15 @@ function v2ProdUpWire(){
   rd.readAsArrayBuffer(f);};
 }
 function puMsg(t,ok){var el=$('puInfo');if(!el)return;el.style.color=(ok===true?'#bfe6cf':(ok===false?'#f2b8b8':'#8591a8'));el.innerHTML=t;}
-function puD(mi){return '2026-'+('0'+(mi+1)).slice(-2)+'-01';}
+var PU_YEAR=(new Date()).getFullYear();
+function puYear(){var s=$('puYear');return s?(+s.value||PU_YEAR):PU_YEAR;}
+function puD(mi){return puYear()+'-'+('0'+(mi+1)).slice(-2)+'-01';}
 function v2PuApply(months,detail,aggByMonth,detMonths){
- puMsg('반영 중… ('+months.map(function(m){return (m+1)+'월';}).join(', ')+')',null);
+ var yr=puYear();
+ puMsg('반영 중… ('+yr+'년 '+months.map(function(m){return (m+1)+'월';}).join(', ')+')',null);
  var ops=[];
  months.forEach(function(mi){
-  var d=puD(mi),lo=d,hi='2026-'+('0'+(mi+1)).slice(-2)+'-28';
+  var d=puD(mi),lo=d,hi=yr+'-'+('0'+(mi+1)).slice(-2)+'-28';
   // 월 통째 교체: 기존 피벗(hist·histY) 삭제 후 재삽입 (개인 실시간 입력 note='' 은 보존)
   var payload=[];
   if(detMonths[mi]){detail.filter(function(x){return x.mi===mi;}).forEach(function(x){var wired=(x.ty==='단품'||x.ty==='번들');payload.push({d:d,staff_id:null,staff_name:x.n,home_ch:null,ch:x.ch,ty:x.ty,qty:x.q,support:false,hr:null,note:wired?'histY':'hist'});});}
@@ -1016,16 +1022,16 @@ function v2PuApply(months,detail,aggByMonth,detMonths){
  });
  Promise.all(ops).then(function(){
   _prodLoaded=false;PROD_DATA=null;v2ProdLoad();v2Recon();
-  puMsg('✅ 반영 완료 — '+months.map(function(m){return (m+1)+'월';}).join(', ')+' 이 전산값으로 교체됐습니다. (전체실적·월간집계·생산성 갱신)',true);
+  puMsg('✅ 반영 완료 — '+yr+'년 '+months.map(function(m){return (m+1)+'월';}).join(', ')+' 이 전산값으로 교체됐습니다. (전체실적·월간집계·생산성 갱신)',true);
  }).catch(function(e){puMsg('⚠ 저장 실패: '+(e&&e.message||'네트워크')+' — 권한/연결 확인',false);});
 }
 function v2PuReset(){
- if(typeof XLSX==='undefined'){}
- var mi=(new Date()).getMonth();if(!confirm((mi+1)+'월 업로드분(피벗)을 지우고 되돌릴까요? 개인 실시간 입력은 유지됩니다.'))return;
- var d=puD(mi),hi='2026-'+('0'+(mi+1)).slice(-2)+'-28';
+ var ym=RECON_YM||(new Date()).getFullYear()+'-'+('0'+((new Date()).getMonth()+1)).slice(-2);
+ if(!confirm(ym+' 업로드분(피벗)을 지우고 되돌릴까요? 개인 실시간 입력은 유지됩니다.'))return;
+ var d=ym+'-01',hi=ym+'-28';
  puMsg('되돌리는 중…',null);
  HM.afetch('/tally_entries?note=in.(hist,histY)&d=gte.'+d+'&d=lte.'+hi,{method:'DELETE',prefer:'return=minimal'}).then(function(){
-  _prodLoaded=false;PROD_DATA=null;v2ProdLoad();puMsg('↺ '+(mi+1)+'월 업로드분을 지웠습니다.',null);
+  _prodLoaded=false;PROD_DATA=null;v2ProdLoad();v2Recon();puMsg('↺ '+ym+' 업로드분을 지웠습니다.',null);
  }).catch(function(){puMsg('⚠ 되돌리기 실패',false);});
 }
 // ---- ③ 확정/잠금 ----
@@ -1041,12 +1047,12 @@ function v2LockSave(){
  var body=[{id:'_locks',data:{months:LOCKS},updated_at:new Date().toISOString()}];
  return HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify(body)});
 }
-function v2LockToggle(mi){
+function v2LockToggle(ym){
  var canUp=(ROLE==='ops'||ROLE==='mgr'||ROLE==='admin');if(!canUp)return;
- var mk='2026-'+('0'+(mi+1)).slice(-2),now=!LOCKS[mk];
- if(!confirm((mi+1)+'월을 '+(now?'확정(잠금)':'확정 해제')+'할까요?'+(now?' 확정하면 상담사 개인 입력이 수정 불가해집니다.':'')))return;
+ var mk=ym,now=!LOCKS[mk];
+ if(!confirm(ym+'을 '+(now?'확정(잠금)':'확정 해제')+'할까요?'+(now?' 확정하면 상담사 개인 입력이 수정 불가해집니다.':'')))return;
  if(now)LOCKS[mk]=true;else delete LOCKS[mk];
- v2LockSave().then(function(r){if(r&&!r.ok)throw 0;v2Recon(mi);if(PAGE==='Input')renderInput();}).catch(function(){if(now)delete LOCKS[mk];else LOCKS[mk]=true;alert('확정 저장 실패 — 권한/연결 확인');});
+ v2LockSave().then(function(r){if(r&&!r.ok)throw 0;v2Recon(ym);if(PAGE==='Input')renderInput();}).catch(function(){if(now)delete LOCKS[mk];else LOCKS[mk]=true;alert('확정 저장 실패 — 권한/연결 확인');});
 }
 function v2LockBanner(){
  var el=$('lockBanner');if(!el)return;
@@ -1058,16 +1064,17 @@ function v2LockBanner(){
  else{el.style.background='#3a2e14';el.style.border='1px solid #a16207';el.style.color='#fde68a';el.innerHTML='🔒 이 달은 <b>확정(마감)</b>되어 수정할 수 없습니다. 정정이 필요하면 관리자에게 요청하세요.';}
 }
 // ---- ② 월 대사 (전산 피벗 vs 개인 실시간 입력) ----
-var RECON_MI=null;
-function v2Recon(mi){
+var RECON_YM=null;
+function reconMonthOpts(sel){var a=[],d=new Date();for(var i=0;i<14;i++){var y=d.getFullYear(),m=d.getMonth()+1-i;while(m<=0){m+=12;y--;}var ym=y+'-'+('0'+m).slice(-2);a.push('<option value="'+ym+'"'+(ym===sel?' selected':'')+'>'+y+'.'+('0'+m).slice(-2)+'</option>');}return a.join('');}
+function v2Recon(ym){
  var box=$('puRecon');if(!box)return;
  var canUp=(ROLE==='ops'||ROLE==='mgr'||ROLE==='admin');if(!canUp){box.style.display='none';return;}
- if(mi==null)mi=(RECON_MI!=null?RECON_MI:(new Date()).getMonth());RECON_MI=mi;
- var d='2026-'+('0'+(mi+1)).slice(-2);
- var lk=!!LOCKS['2026-'+('0'+(mi+1)).slice(-2)];
+ if(ym==null)ym=(RECON_YM||(new Date()).getFullYear()+'-'+('0'+((new Date()).getMonth()+1)).slice(-2));RECON_YM=ym;
+ var d=ym;
+ var lk=!!LOCKS[ym];
  var lbtn='<button id="lockBtn" style="border:1px solid '+(lk?'#166534':'#4b5563')+';background:'+(lk?'#14331f':'transparent')+';color:'+(lk?'#bbf7d0':'#cbd5e1')+';font-weight:700;font-size:12px;padding:4px 10px;border-radius:7px;cursor:pointer">'+(lk?'🔒 확정됨 — 해제':'🔓 이 달 확정(잠금)')+'</button>';
- var sel='<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap"><b style="font-size:13px;color:#cdd6e5">🧮 월 대사 — 전산 피벗 vs 개인 입력</b><select id="reconMon" style="background:#141b2b;color:#e8edf5;border:1px solid #2a3447;border-radius:7px;padding:4px 8px;font-size:12px">'+Array.from({length:12},function(_,i){return '<option value="'+i+'"'+(i===mi?' selected':'')+'>'+(i+1)+'월</option>';}).join('')+'</select>'+lbtn+'</div>';
- function wire(){var s=$('reconMon');if(s)s.onchange=function(){v2Recon(+this.value);};var b=$('lockBtn');if(b)b.onclick=function(){v2LockToggle(RECON_MI);};}
+ var sel='<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap"><b style="font-size:13px;color:#cdd6e5">🧮 월 대사 — 전산 피벗 vs 개인 입력</b><select id="reconMon" style="background:#141b2b;color:#e8edf5;border:1px solid #2a3447;border-radius:7px;padding:4px 8px;font-size:12px">'+reconMonthOpts(ym)+'</select>'+lbtn+'</div>';
+ function wire(){var s=$('reconMon');if(s)s.onchange=function(){v2Recon(this.value);};var b=$('lockBtn');if(b)b.onclick=function(){v2LockToggle(RECON_YM);};}
  box.innerHTML=sel+'<div style="font-size:12px;color:#8591a8">불러오는 중…</div>';wire();
  HM.afetch('/tally_entries?d=gte.'+d+'-01&d=lte.'+d+'-28&select=staff_name,qty,note').then(function(r){return r.ok?r.json():[];}).then(function(rows){
   var piv={},per={};(rows||[]).forEach(function(e){var n=e.staff_name||'?',q=e.qty|0;if(e.note==='hist'||e.note==='histY')piv[n]=(piv[n]||0)+q;else per[n]=(per[n]||0)+q;});
@@ -1163,7 +1170,7 @@ function showMoDrill(name,mi){
 }
 function renderProdDay(name){
  const w=STAFF.find(x=>x.n===name);if(!w)return;
- const d=$('prodDate').value||'2026-12-24', wd=wkday(d);
+ const d=$('prodDate').value||v2Today(), wd=wkday(d);
  $('prodDateLbl').textContent=d+' ('+DOW[wd]+')';
  if(isOff(w,d)){$('prodDay').innerHTML=`<div class="offday"><b>🏖 휴무일</b><span>${d} (${DOW[wd]}) · ${name} 근무표상 휴무${wd===0?' · 일요일 전원 휴무':''}</span></div>`;return;}
  const dp=dayProd(w,d), hrs=dayHours(w,d), sh=startHr(d);
@@ -1193,6 +1200,7 @@ function v2SyncStaff(){
 }
 function renderProd(){
  v2ProdLoad();v2ProdUpWire();if(_locksLoaded)v2Recon();else v2LocksLoad(function(){if(PAGE==='Prod')v2Recon();});
+ var _pd=$('prodDate');if(_pd){_pd.max=v2Today();if(!_pd.value)_pd.value=v2Today();}
  if(window.HM&&HM.afetch&&!SCH_DATA_REAL){HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){if(j&&j[0]&&j[0].data&&j[0].data.people){SCH_DATA=j[0].data;SCH_DATA_REAL=true;v2SyncStaff();if(PAGE==='Prod')renderProd();}}).catch(function(){});}
  v2SyncStaff();
  const act=STAFF; // 현재 상담사
