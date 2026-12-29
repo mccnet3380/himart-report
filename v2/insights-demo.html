@@ -5,134 +5,153 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>개통센터 인사이트 데모</title>
 <style>
-:root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--up:#ef4444;--dn:#3b82f6;--gd:#2F6B4F}
+:root{--bg:#0f1420;--panel:#171d2b;--line:#2a3447;--ink:#e8edf5;--sub:#8591a8;--up:#ef4444;--dn:#3b82f6}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:15px}
 .wrap{max-width:860px;margin:0 auto;padding:16px 14px 60px}
 h1{font-size:19px;margin:6px 0 2px}
-.sub{color:var(--sub);font-size:12.5px;margin:0 0 16px}
+.sub{color:var(--sub);font-size:12.5px;margin:0 0 14px}
 .demo{display:inline-block;background:#17305a;color:#9ec1ff;font-size:11px;font-weight:800;border-radius:6px;padding:2px 8px;margin-left:6px}
+/* 역할 토글 */
+.rolebar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 12px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.rolebar .lbl{font-size:11.5px;color:var(--sub);margin-bottom:6px}
+.rbtns{display:flex;gap:8px}
+.rbtn{flex:1;background:#0f1626;border:1px solid var(--line);color:var(--sub);border-radius:10px;padding:10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.rbtn.on{background:#17305a;border-color:#3b6bd6;color:#dbe7ff}
+.rbtn small{display:block;font-weight:400;font-size:10.5px;opacity:.8;margin-top:2px}
 .sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
-.sh{font-size:15px;font-weight:800;margin:0 0 4px;display:flex;align-items:center;gap:7px}
+.sec.hide{display:none}
+.sh{font-size:15px;font-weight:800;margin:0 0 4px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.who{font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 7px}
+.who.op{background:#3a1d3a;color:#f0abfc}.who.mg{background:#13324d;color:#7dd3fc}.who.st{background:#14331f;color:#86efac}
 .sd{color:var(--sub);font-size:12px;margin:0 0 12px}
-select{background:#0f1626;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;font-size:12.5px}
-/* 브리핑 */
+select,input[type=number]{background:#0f1626;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;font-size:12.5px}
 .brief{background:#0f1626;border:1px solid #223049;border-radius:10px;padding:13px 14px;line-height:1.7;font-size:13.5px}
 .brief b.up{color:#fca5a5}.brief b.dn{color:#93c5fd}
 .brief .hd{font-size:15px;font-weight:800;margin-bottom:8px}
 .brief ul{margin:8px 0 0;padding-left:18px}.brief li{margin:3px 0}
 .tag{font-size:11px;color:var(--sub);background:#141b2b;border:1px solid var(--line);border-radius:6px;padding:1px 7px;margin-left:4px}
-/* 워터폴 */
-.wf{position:relative;height:260px;border-bottom:1px solid var(--line);margin:8px 0 4px;display:flex;align-items:flex-end;gap:3px;padding-top:10px}
-.wf .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}
+.wf{position:relative;height:250px;border-bottom:1px solid var(--line);margin:8px 0 4px;display:flex;align-items:flex-end;gap:3px;padding-top:10px}
+.wf .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
 .wf .bar{width:78%;border-radius:3px 3px 0 0;position:relative}
 .wf .cap{font-size:9.5px;color:var(--sub);margin-top:4px;text-align:center;line-height:1.2;white-space:nowrap}
 .wf .val{position:absolute;top:-15px;font-size:9.5px;font-weight:700}
-.lgnd{font-size:11.5px;color:var(--sub);display:flex;gap:14px;margin-top:8px}
+.lgnd{font-size:11.5px;color:var(--sub);display:flex;gap:14px;margin-top:8px;flex-wrap:wrap}
 .lgnd i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
-/* 브리지 */
 .brk{display:flex;align-items:center;gap:10px;margin:6px 0}
 .brk .bk{width:38%;font-size:12px;line-height:1.3}.brk .bk b{display:block}.brk .bk span{color:var(--sub);font-size:10.5px}
 .brk .bt{flex:1;background:#0f1626;border-radius:5px;height:18px;overflow:hidden}
 .brk .bf{height:100%;border-radius:5px}
 .brk .bv{width:60px;text-align:right;font-size:12px;font-weight:700}
-/* 플래그 */
 .flag{display:flex;gap:9px;align-items:flex-start;background:#0f1626;border:1px solid #223049;border-radius:9px;padding:9px 11px;margin-bottom:7px;font-size:12.5px;line-height:1.5}
 .flag .ic{font-size:15px;line-height:1.2}.flag u{text-decoration-color:var(--sub)}
-/* 추이 오버레이 */
 .ov{position:relative;height:230px;margin:8px 0}
 svg{width:100%;height:100%;overflow:visible}
 .axl{font-size:10px;fill:var(--sub)}
-/* 알림 */
 .alert{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:11px 13px;margin-bottom:8px;font-size:13px}
 .alert.warn{background:#3a2e14;border:1px solid #a16207;color:#fde68a}
 .alert.bad{background:#3a1d1d;border:1px solid #7f1d1d;color:#fecaca}
 .alert.ok{background:#14331f;border:1px solid #166534;color:#bbf7d0}
-.alert b{font-weight:800}
-.alert .ic{font-size:18px;line-height:1}
-/* 코치 */
+.alert b{font-weight:800}.alert .ic{font-size:18px;line-height:1}
 .coach{background:linear-gradient(135deg,#132544,#1b1430);border:1px solid #2a3a6b;border-radius:12px;padding:14px 16px}
 .coach .big{font-size:15px;font-weight:800;margin-bottom:6px}
 .coach .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .coach .chip{background:#0f1626;border:1px solid #2a3447;border-radius:8px;padding:7px 11px;font-size:12px}
 .coach .chip b{font-size:15px;display:block}
+.remind{background:#3a2e14;border:1px solid #a16207;color:#fde68a;border-radius:9px;padding:9px 12px;font-size:12.5px;margin-bottom:10px}
 .note{font-size:11px;color:var(--sub);margin-top:10px;line-height:1.5;border-top:1px dashed var(--line);padding-top:8px}
+.pbar{background:#0f1626;border-radius:8px;height:26px;overflow:hidden;margin:8px 0}
+.pbar>div{height:100%;background:linear-gradient(90deg,#2563eb,#60a5fa);display:flex;align-items:center;justify-content:flex-end;padding-right:10px;font-size:12px;font-weight:800;color:#fff}
+.dt{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+.dt th,.dt td{border:1px solid var(--line);padding:5px 7px;text-align:right}
+.dt th{background:#0f1626;color:var(--sub);font-weight:700}.dt td:first-child,.dt th:first-child{text-align:left}
+.edit{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12px;color:var(--sub)}
+.edit button{background:#17305a;border:1px solid #3b6bd6;color:#dbe7ff;border-radius:8px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer}
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1>📊 개통센터 인사이트 데모 <span class="demo">샘플 데이터 · 이식 전 확인용</span></h1>
-<p class="sub">유튜브 DART 대시보드 영상에서 가져온 4가지 아이디어를 실제 2026년 월별 수치로 미리 구현했습니다. 좋은 것만 골라 v2 허브에 이식합니다.</p>
+<h1>📊 개통센터 인사이트 데모 <span class="demo">샘플 데이터 · 역할별 화면 확인용</span></h1>
+<p class="sub">아래 역할을 눌러 각 권한이 무엇을 보는지 확인하세요. 모든 수치는 실제 2026년 월별 집계로 구성한 데모입니다.</p>
 
-<!-- 1. AI 실적 브리핑 -->
-<div class="sec">
- <div class="sh">🧠 ① AI 실적 브리핑 <span class="tag">운영/관리자</span></div>
- <div class="sd">월을 고르면 전월 대비 "왜 늘고 줄었는지"를 내부 수치 근거로 자동 요약합니다. (이식 시 클로드가 생성 — 데모는 규칙기반)</div>
+<div class="rolebar">
+ <div class="lbl">역할 전환 (권한 미리보기)</div>
+ <div class="rbtns">
+  <button class="rbtn" data-r="st" onclick="setRole('st')">상담사<small>내 실적 + 코치</small></button>
+  <button class="rbtn" data-r="mg" onclick="setRole('mg')">관리자<small>추이 + 일부 알림</small></button>
+  <button class="rbtn on" data-r="op" onclick="setRole('op')">운영총괄<small>전체</small></button>
+ </div>
+</div>
+
+<!-- ① AI 브리핑 : 운영총괄 -->
+<div class="sec" id="s1">
+ <div class="sh">🧠 ① AI 실적 브리핑 <span class="who op">운영총괄</span></div>
+ <div class="sd">월 선택 시 전월 대비 증감을 측정 가능한 요인 + 잔차로 자동 요약. (이식 시 클로드 생성)</div>
  <div style="margin-bottom:10px"><select id="briefMon"></select></div>
  <div class="brief" id="briefBox"></div>
 </div>
 
-<!-- 2. 증감 원인 분해 -->
-<div class="sec">
- <div class="sh">🔍 ② 증감 원인 분해</div>
- <div class="sd">정직하게 — <b>측정 가능한 것만</b> 수치로 쪼개고, 단가·세일·프로모처럼 건수 데이터로 못 보는 건 "잔차"로 묶어 명시합니다.</div>
-
- <div style="font-size:12px;color:var(--sub);margin:4px 0 4px;font-weight:700">A. 채널·유형 믹스 (측정 가능 · 11→12월 무선)</div>
+<!-- ② 증감 원인 분해 : 운영총괄 -->
+<div class="sec" id="s2">
+ <div class="sh">🔍 ② 증감 원인 분해 <span class="who op">운영총괄</span></div>
+ <div class="sd">측정 가능한 것만 수치로, 단가·세일·프로모처럼 건수로 못 보는 건 "잔차"로 명시.</div>
+ <div style="font-size:12px;color:var(--sub);margin:4px 0;font-weight:700">A. 채널·유형 믹스 (11→12월 무선)</div>
  <div class="wf" id="wf"></div>
- <div class="lgnd"><span><i style="background:#ef4444"></i>증가 기여</span><span><i style="background:#3b82f6"></i>감소 기여</span><span><i style="background:#64748b"></i>시작/끝 월합</span></div>
-
- <div style="font-size:12px;color:var(--sub);margin:16px 0 6px;font-weight:700">B. 물량 브리지 (증감 −743건을 요인별로)</div>
+ <div class="lgnd"><span><i style="background:#ef4444"></i>증가</span><span><i style="background:#3b82f6"></i>감소</span><span><i style="background:#64748b"></i>월합</span></div>
+ <div style="font-size:12px;color:var(--sub);margin:16px 0 6px;font-weight:700">B. 물량 브리지 (−743건 요인별)</div>
  <div id="bridge"></div>
-
- <div style="font-size:12px;color:var(--sub);margin:16px 0 6px;font-weight:700">C. 확인 필요 <span style="font-weight:400">(데이터 밖 원인 후보 — 사람이 점검)</span></div>
+ <div style="font-size:12px;color:var(--sub);margin:16px 0 6px;font-weight:700">C. 확인 필요 <span style="font-weight:400">(데이터 밖 원인 후보)</span></div>
  <div id="flags"></div>
-
  <div class="brief" id="decompBox" style="margin-top:12px"></div>
 </div>
 
-<!-- 3. 목표·작년동월 오버레이 -->
-<div class="sec">
- <div class="sh">📈 ③ 추이 + 목표선 · (작년 동월)</div>
- <div class="sd">월 추이에 목표선과 작년 동월을 겹쳐서 비교. (주가 오버레이 대신 목표/작년)</div>
- <div class="ov"><svg id="trend" viewBox="0 0 820 220" preserveAspectRatio="none"></svg></div>
- <div class="lgnd"><span><i style="background:#5fd38a"></i>무선</span><span><i style="background:#38bdf8"></i>유선</span><span><i style="background:#fbbf24"></i>월 목표(7,500)</span></div>
+<!-- ③ 추이 : 역할별 범위 -->
+<div class="sec" id="s3">
+ <div class="sh">📈 ③ 추이 · 목표 <span class="who" id="s3who"></span></div>
+ <div class="sd" id="s3desc"></div>
+ <div id="s3body"></div>
 </div>
 
-<!-- 4. 알림 -->
-<div class="sec">
- <div class="sh">🔔 ④ 운영 알림 (마감·미입력·목표)</div>
- <div class="sd">그날 마감 시 자동 점검. (이식 시 스케줄/푸시 — 데모는 예시 카드)</div>
+<!-- ④ 알림 : 관리자/운영총괄 -->
+<div class="sec" id="s4">
+ <div class="sh">🔔 ④ 운영 알림 <span class="who" id="s4who"></span></div>
+ <div class="sd">마감 시 자동 점검. 수신 대상이 역할마다 다름.</div>
  <div id="alerts"></div>
 </div>
 
-<!-- 5. 상담사 코치 -->
-<div class="sec">
- <div class="sh">🙋 ⑤ 상담사 전용 — 내 AI 코치</div>
- <div class="sd">상담사 홈 상단 한 줄. 오늘/이번달 내 실적을 코칭 톤으로.</div>
+<!-- ⑤ 코치 : 상담사 -->
+<div class="sec" id="s5">
+ <div class="sh">🙋 ⑤ 내 AI 코치 <span class="who st">상담사</span></div>
+ <div class="sd">상담사 홈 상단. 내 실적 + 미입력 리마인드.</div>
+ <div id="remindBox"></div>
  <div class="coach">
-  <div class="big" id="coachLine"></div>
+  <div class="big">오늘 <b style="color:#5fd38a">37건</b> — 어제보다 번이가 늘었어요. 이번달 목표의 <b style="color:#fbbf24">82%</b>, 마감까지 8건이면 달성! 👏</div>
   <div class="row">
    <div class="chip"><b style="color:#5fd38a">37건</b><span style="color:var(--sub)">오늘 개통</span></div>
-   <div class="chip"><b style="color:#fbbf24">82%</b><span style="color:var(--sub)">일 목표(45) 대비</span></div>
+   <div class="chip"><b style="color:#fbbf24">82%</b><span style="color:var(--sub)">일 목표(45)</span></div>
    <div class="chip"><b style="color:#93c5fd">3위</b><span style="color:var(--sub)">상담사 중</span></div>
    <div class="chip"><b>587</b><span style="color:var(--sub)">이번달 누적</span></div>
   </div>
  </div>
- <div class="note">※ 모든 수치는 실제 2026년 월별 집계(무선/유선)로 구성한 데모입니다. 이식하면 Supabase 실데이터 + 클로드 브리핑으로 자동화됩니다.</div>
+ <div class="note">※ 코치는 본인 수치만. 다른 상담사 실적·센터 인원 구성은 안 보입니다.</div>
 </div>
 
 </div>
 <script>
 var MON=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
-var WL=[8292,6800,9170,6670,7767,9282,7828,8291,6972,6028,6677,5934]; // 무선
-var WR=[3029,2006,1991,1874,1782,2343,2071,1822,1971,2148,2045,1370]; // 유선
+var WL=[8292,6800,9170,6670,7767,9282,7828,8291,6972,6028,6677,5934];
+var WR=[3029,2006,1991,1874,1782,2343,2071,1822,1971,2148,2045,1370];
+var WLly=[7600,6200,8300,6100,7000,8400,7100,7500,6300,5500,6100,5400]; // 작년 무선(샘플)
+var WRly=[2700,1800,1900,1700,1650,2100,1950,1700,1800,1950,1850,1300]; // 작년 유선(샘플)
 var TOT=WL.map(function(v,i){return v+WR[i];});
-var HC=[14,14,15,15,15,16,16,16,15,15,15,15]; // 월 평균 근무인원(데모 가정)
-var BD=[26,23,25,26,25,25,27,25,25,24,25,26]; // 월 영업일(데모 가정)
-var nf=function(n){return (n||0).toLocaleString();};
+var HC=[14,14,15,15,15,16,16,16,15,15,15,15];
+var BD=[26,23,25,26,25,25,27,25,25,24,25,26];
+var GOAL=7500; // 무선 월 목표
+var nf=function(n){return Math.round(n||0).toLocaleString();};
 function pct(a,b){return b?Math.round((a-b)/b*1000)/10:0;}
+function sg(v){return (v>=0?'+':'')+nf(v);}
 
-// ── ① 브리핑 (규칙기반 자동 생성) ──
+// ① 브리핑
 (function(){
  var sel=document.getElementById('briefMon');
  sel.innerHTML=MON.map(function(m,i){return '<option value="'+i+'"'+(i===11?' selected':'')+'>'+m+'</option>';}).join('');
@@ -140,113 +159,126 @@ function pct(a,b){return b?Math.round((a-b)/b*1000)/10:0;}
   var box=document.getElementById('briefBox');
   if(i===0){box.innerHTML='<div class="hd">1월</div>기준월(전월 데이터 없음) — 비교 대상이 없습니다.';return;}
   var dTot=TOT[i]-TOT[i-1], dWL=WL[i]-WL[i-1], dWR=WR[i]-WR[i-1];
-  // ── 측정 가능한 요인만 수치로, 나머지는 '잔차(데이터 밖)'로 명시 ──
-  var ppd=TOT[i-1]/(HC[i-1]*BD[i-1]);                 // 전월 인당·일 생산(건/인·일)
-  var eHead=Math.round((HC[i]-HC[i-1])*BD[i-1]*ppd);  // 인원 효과
-  var eDay =Math.round(HC[i]*(BD[i]-BD[i-1])*ppd);    // 영업일 효과
-  var eRest=dTot-eHead-eDay;                          // 잔차 = 그 외 전부(분리 불가)
+  var ppd=TOT[i-1]/(HC[i-1]*BD[i-1]);
+  var eHead=Math.round((HC[i]-HC[i-1])*BD[i-1]*ppd);
+  var eDay =Math.round(HC[i]*(BD[i]-BD[i-1])*ppd);
+  var eRest=dTot-eHead-eDay;
   var dir=dTot>=0?'up':'dn', word=dTot>=0?'증가':'감소';
-  function sg(v){return (v>=0?'+':'')+nf(v);}
   var h='<div class="hd">'+MON[i]+' 실적 브리핑 <span class="tag">전월 대비</span></div>';
   h+='총 개통 <b class="'+dir+'">'+nf(TOT[i])+'건</b> ('+sg(dTot)+', '+pct(TOT[i],TOT[i-1])+'%) — 전월 대비 <b class="'+dir+'">'+word+'</b>.';
   h+='<ul>';
   h+='<li>무선 '+nf(WL[i])+'건 ('+sg(dWL)+'), 유선 '+nf(WR[i])+'건 ('+sg(dWR)+')</li>';
-  h+='<li><b>측정 가능 요인</b> — 인원 효과 '+sg(eHead)+'건(근무 '+HC[i-1]+'→'+HC[i]+'명), 영업일 효과 '+sg(eDay)+'건(영업일 '+BD[i-1]+'→'+BD[i]+'일)</li>';
-  h+='<li><b style="color:#fca5a5">잔차 '+sg(eRest)+'건</b> — 데이터로 분리 불가: 실수요·프로모션·단가·통신사 정책·요일 구성·개인 역량 등</li>';
+  h+='<li><b>측정 가능 요인</b> — 인원 '+sg(eHead)+'건('+HC[i-1]+'→'+HC[i]+'명), 영업일 '+sg(eDay)+'건('+BD[i-1]+'→'+BD[i]+'일)</li>';
+  h+='<li><b style="color:#fca5a5">잔차 '+sg(eRest)+'건</b> — 데이터로 분리 불가: 실수요·프로모션·단가·통신사 정책·요일 구성 등</li>';
   var big=Math.abs(eRest)>=Math.abs(eHead)+Math.abs(eDay);
-  h+='<li>→ 이번 변동은 '+(big?'<b>대부분 데이터 밖 요인</b>에서 왔습니다 — 수치로는 못 가르니 아래 "확인 필요"를 점검하세요.':'<b>인원·영업일 등 측정 가능한 요인</b>으로 대체로 설명됩니다.')+'</li>';
-  h+='</ul>';
+  h+='<li>→ '+(big?'<b>대부분 데이터 밖 요인</b> — 아래 "확인 필요" 점검':'<b>인원·영업일로 대체로 설명</b>')+'</li></ul>';
   box.innerHTML=h;
  }
  sel.onchange=function(){brief(+this.value);};
  brief(11);
 })();
 
-// ── ② 증감 원인 분해 (워터폴) : 11월→12월 무선, 채널·유형별(데모 구성, 합=실제 증감) ──
+// ② 분해
 (function(){
- var start=WL[10], end=WL[11]; // 6677 → 5934, 차이 -743
- // 데모 기여도(합 -743)
- var parts=[
-  {k:'SKT 기변',v:-210},{k:'SKT 번이',v:-60},{k:'SKT 신규',v:+40},
+ var start=WL[10], end=WL[11];
+ var parts=[{k:'SKT 기변',v:-210},{k:'SKT 번이',v:-60},{k:'SKT 신규',v:+40},
   {k:'KT 기변',v:-180},{k:'KT 번이',v:-95},{k:'KT 신규',v:+30},
-  {k:'LGU+ 기변',v:-160},{k:'LGU+ 번이',v:-128},{k:'LGU+ 신규',v:+20}
- ];
- var sum=parts.reduce(function(a,p){return a+p.v;},0); parts[parts.length-1].v += (end-start-sum); // 합 보정
- var wf=document.getElementById('wf');
- var seq=[{k:'11월',abs:start,type:'base'}];
- var run=start;
+  {k:'LGU+ 기변',v:-160},{k:'LGU+ 번이',v:-128},{k:'LGU+ 신규',v:+20}];
+ var sum=parts.reduce(function(a,p){return a+p.v;},0); parts[parts.length-1].v+=(end-start-sum);
+ var seq=[{k:'11월',abs:start,type:'base'}],run=start;
  parts.forEach(function(p){seq.push({k:p.k,v:p.v,from:run,to:run+p.v,type:'delta'});run+=p.v;});
  seq.push({k:'12월',abs:end,type:'base'});
- var max=Math.max(start,end)*1.08,H=230;
- wf.innerHTML=seq.map(function(s){
+ var max=Math.max(start,end)*1.08,H=220;
+ document.getElementById('wf').innerHTML=seq.map(function(s){
   if(s.type==='base'){var h=s.abs/max*H;return '<div class="col"><div class="bar" style="height:'+h+'px;background:#64748b"><span class="val" style="color:#cbd5e1">'+nf(s.abs)+'</span></div><div class="cap"><b>'+s.k+'</b></div></div>';}
   var up=s.v>=0,top=Math.max(s.from,s.to),bot=Math.min(s.from,s.to);
-  var h=(top-bot)/max*H, y=(max-top)/max*H;
+  var h=(top-bot)/max*H,y=(max-top)/max*H;
   return '<div class="col"><div style="height:'+y+'px"></div><div class="bar" style="height:'+Math.max(h,2)+'px;background:'+(up?'#ef4444':'#3b82f6')+'"><span class="val" style="color:'+(up?'#fca5a5':'#93c5fd')+'">'+(up?'+':'')+s.v+'</span></div><div class="cap">'+s.k+'</div></div>';
  }).join('');
- // ── B. 물량 브리지 (측정 가능 요인 + 잔차) ──
- var dT=end-start; // -743
- var ppd=WL[10]/(HC[10]*BD[10]);
- var bHead=Math.round((HC[11]-HC[10])*BD[10]*ppd);
- var bDay =Math.round(HC[11]*(BD[11]-BD[10])*ppd);
- var bRest=dT-bHead-bDay;
- var rows=[
-  {k:'인원 효과',sub:HC[10]+'→'+HC[11]+'명',v:bHead,meas:1},
-  {k:'영업일 효과',sub:BD[10]+'→'+BD[11]+'일',v:bDay,meas:1},
-  {k:'잔차 (데이터 밖)',sub:'실수요·프로모·단가·정책 등 — 분리 불가',v:bRest,meas:0}
- ];
+ var dT=end-start,ppd=WL[10]/(HC[10]*BD[10]);
+ var bHead=Math.round((HC[11]-HC[10])*BD[10]*ppd),bDay=Math.round(HC[11]*(BD[11]-BD[10])*ppd),bRest=dT-bHead-bDay;
+ var rows=[{k:'인원 효과',sub:HC[10]+'→'+HC[11]+'명',v:bHead,m:1},{k:'영업일 효과',sub:BD[10]+'→'+BD[11]+'일',v:bDay,m:1},{k:'잔차 (데이터 밖)',sub:'실수요·프로모·단가·정책 등',v:bRest,m:0}];
  var mx=Math.max.apply(null,rows.map(function(r){return Math.abs(r.v);}))||1;
- document.getElementById('bridge').innerHTML=rows.map(function(r){
-  var up=r.v>=0,w=Math.abs(r.v)/mx*100;
-  var col=r.meas?(up?'#ef4444':'#3b82f6'):'#a16207';
-  return '<div class="brk"><div class="bk"><b>'+r.k+'</b><span>'+r.sub+'</span></div>'
-   +'<div class="bt"><div class="bf" style="width:'+w+'%;background:'+col+'"></div></div>'
-   +'<div class="bv" style="color:'+(up?'#fca5a5':'#93c5fd')+'">'+(up?'+':'')+nf(r.v)+'</div></div>';
- }).join('');
- // ── C. 확인 필요 (워터폴 큰 감소 묶어서 가설 플래그) ──
+ document.getElementById('bridge').innerHTML=rows.map(function(r){var up=r.v>=0,w=Math.abs(r.v)/mx*100,col=r.m?(up?'#ef4444':'#3b82f6'):'#a16207';
+  return '<div class="brk"><div class="bk"><b>'+r.k+'</b><span>'+r.sub+'</span></div><div class="bt"><div class="bf" style="width:'+w+'%;background:'+col+'"></div></div><div class="bv" style="color:'+(up?'#fca5a5':'#93c5fd')+'">'+sg(r.v)+'</div></div>';}).join('');
  document.getElementById('flags').innerHTML=[
-  {ic:'📉',t:'<b>전 통신사 기변 동반 급감</b> (SKT·KT·LGU+ 합 −550) → 통신사 기변 지원금/정책 축소 가능성. <u>프로모 캘린더·정책 공지 확인</u>'},
-  {ic:'🏷️',t:'<b>특정 주 실적 변동</b> → 매장 세일·단가 변경이 겹쳤는지 <u>영업/매장 일정 확인</u> (건수만으론 분리 불가)'},
-  {ic:'🙋',t:'<b>특정 상담사 급락</b>이면 → 결근·전환배치·시스템 이슈인지 <u>근무표·장애 이력 대조</u>'}
+  {ic:'📉',t:'<b>전 통신사 기변 동반 급감</b> → 통신사 지원금/정책 축소 가능성. <u>프로모 캘린더·정책 공지 확인</u>'},
+  {ic:'🏷️',t:'<b>특정 주 변동</b> → 매장 세일·단가 변경 겹쳤는지 <u>영업/매장 일정 확인</u>'},
+  {ic:'🙋',t:'<b>특정 상담사 급락</b> → 결근·전환배치·시스템 이슈인지 <u>근무표·장애 이력 대조</u>'}
  ].map(function(f){return '<div class="flag"><span class="ic">'+f.ic+'</span><div>'+f.t+'</div></div>';}).join('');
- document.getElementById('decompBox').innerHTML='<div class="hd">해석</div>12월 무선 <b class="dn">'+nf(dT)+'건</b> 중 인원·영업일로 설명되는 건 <b>'+nf(bHead+bDay)+'건뿐</b>, 나머지 <b style="color:#fca5a5">'+nf(bRest)+'건은 데이터 밖 요인</b>입니다(영업일은 오히려 하루 늘어 +기여했는데도 총량이 빠짐). 단가·세일·정책은 건수만으론 못 가르니, 실제 원인은 "확인 필요" 항목을 사람이 점검해야 합니다. <span style="color:var(--sub)">※ 프로모·단가를 자동 분해하려면 입력에 프로모 태그/단가 열이 필요합니다.</span>';
+ document.getElementById('decompBox').innerHTML='<div class="hd">해석</div>12월 무선 <b class="dn">'+nf(dT)+'건</b> 중 인원·영업일로 설명되는 건 <b>'+nf(bHead+bDay)+'건뿐</b>, 나머지 <b style="color:#fca5a5">'+nf(bRest)+'건은 데이터 밖 요인</b>. 단가·세일·정책은 건수만으론 못 가르니 "확인 필요"를 사람이 점검. <span style="color:var(--sub)">※ 자동 분해하려면 입력에 프로모 태그/단가 열 필요.</span>';
 })();
 
-// ── ③ 추이 + 목표선 ──
-(function(){
- var svg=document.getElementById('trend'),W=820,H=220,pad=24;
- var max=Math.max.apply(null,TOT)*1.1,goal=7500;
- function X(i){return pad+ i*(W-2*pad)/11;}
- function Y(v){return H-pad - v/max*(H-2*pad);}
- function path(arr){return arr.map(function(v,i){return (i?'L':'M')+X(i)+' '+Y(v);}).join(' ');}
+// ③ 추이 — 역할별 렌더
+function renderTrend(opts){
+ var W=820,H=220,pad=24,goal=opts.goal,showLy=opts.showLy;
+ var max=Math.max(Math.max.apply(null,TOT),goal)*1.1;
+ function X(i){return pad+i*(W-2*pad)/11;}function Y(v){return H-pad-v/max*(H-2*pad);}
+ function path(a){return a.map(function(v,i){return (i?'L':'M')+X(i)+' '+Y(v);}).join(' ');}
  var g='';
- // 목표선
  g+='<line x1="'+pad+'" y1="'+Y(goal)+'" x2="'+(W-pad)+'" y2="'+Y(goal)+'" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5 4"/>';
  g+='<text x="'+(W-pad)+'" y="'+(Y(goal)-5)+'" class="axl" text-anchor="end" fill="#fbbf24">목표 '+nf(goal)+'</text>';
- // 무선/유선 라인
+ if(showLy){g+='<path d="'+path(WLly)+'" fill="none" stroke="#5fd38a" stroke-width="1.5" stroke-dasharray="4 3" opacity=".55"/>';}
  g+='<path d="'+path(WL)+'" fill="none" stroke="#5fd38a" stroke-width="2.5"/>';
  g+='<path d="'+path(WR)+'" fill="none" stroke="#38bdf8" stroke-width="2.5"/>';
  WL.forEach(function(v,i){g+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="3" fill="#5fd38a"/>';});
  WR.forEach(function(v,i){g+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="3" fill="#38bdf8"/>';});
  MON.forEach(function(m,i){g+='<text x="'+X(i)+'" y="'+(H-6)+'" class="axl" text-anchor="middle">'+(i+1)+'</text>';});
- svg.innerHTML=g;
-})();
+ return '<div class="ov"><svg viewBox="0 0 820 220" preserveAspectRatio="none">'+g+'</svg></div>';
+}
+function render3(role){
+ var who=document.getElementById('s3who'),desc=document.getElementById('s3desc'),body=document.getElementById('s3body');
+ if(role==='st'){
+  who.className='who st';who.textContent='상담사';
+  desc.textContent='센터 이번달 목표 달성률만. (전체 수치·순위·분해 없음)';
+  var rate=Math.round(WL[11]/GOAL*100);
+  body.innerHTML='<div style="font-size:13px;color:var(--sub);margin-bottom:4px">12월 센터 무선 목표 달성률</div><div class="pbar"><div style="width:'+Math.min(rate,100)+'%">'+rate+'%</div></div><div style="font-size:12px;color:var(--sub)">누적 '+nf(WL[11])+' / 목표 '+nf(GOAL)+'건 — 함께 채워요!</div>';
+  return;
+ }
+ var lg='<div class="lgnd"><span><i style="background:#5fd38a"></i>무선</span><span><i style="background:#38bdf8"></i>유선</span><span><i style="background:#fbbf24"></i>목표</span>'+(role==='op'?'<span><i style="background:#5fd38a;opacity:.55"></i>작년 무선</span>':'')+'</div>';
+ if(role==='mg'){
+  who.className='who mg';who.textContent='관리자';
+  desc.textContent='전체 월추이 + 목표선 + 무선/유선 분해.';
+  body.innerHTML=renderTrend({goal:GOAL,showLy:false})+lg;
+  return;
+ }
+ // op = 운영총괄
+ who.className='who op';who.textContent='운영총괄';
+ desc.textContent='전체 추이 + 작년 동월 오버레이 + 채널 드릴다운 + 목표선 수정.';
+ var ch=[['SKT',320,680,1200],['KT',300,620,1080],['LGU+',260,540,934]];
+ var tbl='<table class="dt"><tr><th>통신사</th><th>신규</th><th>번이</th><th>기변</th><th>계</th></tr>'+
+  ch.map(function(r){var s=r[1]+r[2]+r[3];return '<tr><td>'+r[0]+'</td><td>'+nf(r[1])+'</td><td>'+nf(r[2])+'</td><td>'+nf(r[3])+'</td><td><b>'+nf(s)+'</b></td></tr>';}).join('')+'</table>';
+ body.innerHTML=renderTrend({goal:GOAL,showLy:true})+lg
+  +'<div style="font-size:12px;color:var(--sub);margin:14px 0 2px;font-weight:700">채널 드릴다운 (12월 무선)</div>'+tbl
+  +'<div class="edit">목표선 <input type="number" id="goalIn" value="'+GOAL+'" style="width:90px"> <button onclick="applyGoal()">적용</button> <span>운영총괄만 수정 가능</span></div>';
+}
+function applyGoal(){var v=parseInt(document.getElementById('goalIn').value,10);if(v>0){GOAL=v;render3('op');var st=document.querySelector('.rbtn[data-r=st]');}}
 
-// ── ④ 알림 ──
-(function(){
- var box=document.getElementById('alerts');
- box.innerHTML=[
-  {c:'bad',ic:'⛔',t:'<b>목표 미달</b> — 12월 무선 5,934건, 월 목표 7,500 대비 79% (−1,566)'},
-  {c:'warn',ic:'📝',t:'<b>미입력 상담사 3명</b> — 오늘 15시까지 개통 입력 없음: 김상형, 이초희, 박서원'},
-  {c:'warn',ic:'📉',t:'<b>전일 대비 하락</b> — 어제 대비 무선 −18%. KT 기변이 평소의 절반'},
-  {c:'ok',ic:'✅',t:'<b>마감 정상</b> — 전산 대사 일치(피벗 = 개인 입력), 확정 가능'}
- ].map(function(a){return '<div class="alert '+a.c+'"><span class="ic">'+a.ic+'</span><div>'+a.t+'</div></div>';}).join('');
-})();
+// ④ 알림 — 역할별
+function render4(role){
+ var who=document.getElementById('s4who');
+ var items=[
+  {c:'bad',ic:'⛔',roles:['op'],t:'<b>목표 미달</b> — 12월 무선 '+nf(WL[11])+'건, 목표 '+nf(GOAL)+' 대비 '+Math.round(WL[11]/GOAL*100)+'%'},
+  {c:'warn',ic:'📉',roles:['mg','op'],t:'<b>전일 대비 하락</b> — 어제 대비 무선 −18%. KT 기변이 평소 절반'},
+  {c:'ok',ic:'✅',roles:['mg','op'],t:'<b>마감 정상</b> — 전산 대사 일치(피벗 = 개인 입력), 확정 가능'}
+ ].filter(function(a){return a.roles.indexOf(role)>=0;});
+ who.className='who '+(role==='op'?'op':'mg');who.textContent=role==='op'?'운영총괄':'관리자';
+ document.getElementById('alerts').innerHTML=items.map(function(a){return '<div class="alert '+a.c+'"><span class="ic">'+a.ic+'</span><div>'+a.t+'</div></div>';}).join('')
+  +'<div class="note">※ "미입력 상담사"는 여기 안 뜨고, 해당 상담사 본인 ⑤ 코치로 리마인드가 갑니다.</div>';
+}
 
-// ── ⑤ 코치 ──
-(function(){
- document.getElementById('coachLine').innerHTML='오늘 <b style="color:#5fd38a">37건</b> — 어제보다 번이가 늘었어요. 이번달 목표의 <b style="color:#fbbf24">82%</b>, 마감까지 8건이면 달성! 👏';
-})();
+// ⑤ 미입력 리마인드(상담사 본인)
+document.getElementById('remindBox').innerHTML='<div class="remind">📝 오늘 아직 <b>개통 미입력</b>이에요. 마감(18:00) 전 등록해 주세요. <span style="color:#fcd34d">본인에게만 표시</span></div>';
+
+// 역할 전환
+function setRole(r){
+ document.querySelectorAll('.rbtn').forEach(function(b){b.classList.toggle('on',b.dataset.r===r);});
+ var vis={s1:['op'],s2:['op'],s3:['st','mg','op'],s4:['mg','op'],s5:['st']};
+ Object.keys(vis).forEach(function(id){document.getElementById(id).classList.toggle('hide',vis[id].indexOf(r)<0);});
+ if(r!=='st'){render3(r);} else {render3('st');}
+ if(r!=='st')render4(r);
+}
+setRole('op');
 </script>
 </body>
 </html>
