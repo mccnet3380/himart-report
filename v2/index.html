@@ -1615,7 +1615,7 @@ function renderTrendNow(){
 // ---- 내비 ----
 const TITLES={Input:'실적 입력',Report:'실적 보고',Board:'전체 실적',Trend:'시간대별 개통 추이',Prod:'개통 생산성 상세',Actual:'개통실적',Recruit:'채용 보드',Interview:'면담 기록지',Schedule:'근무표',Eval:'면접평가서',IntRec:'면접 기록',Review:'면담 집계·관리',Mind:'마인드맵'};
 // ====== 🧠 실적 인사이트 (운영총괄/관리자) ======
-var INS_DATA=null, INS_GOAL=null;
+var INS_DATA=null, INS_GOAL=null, INS_PO=null, INS_PO_SEL=0;
 function insNet(ty){return (ty==='단품'||ty==='번들')?'유선':'무선';}
 function insDefaultGoal(){if(INS_DATA&&INS_DATA.WL){var a=[],i;for(i=0;i<INS_DATA.lastMi;i++){if(INS_DATA.WL[i])a.push(INS_DATA.WL[i]);}if(a.length){var s=a.reduce(function(x,y){return x+y;},0);return Math.max(100,Math.round(s/a.length/100)*100);}}return 7500;}
 function insGoalSave(v){INS_GOAL=v;if(!(window.HM&&HM.afetch))return;HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_insight',data:{goalWL:v}}])}).catch(function(){});}
@@ -1627,9 +1627,11 @@ function renderInsight(){
  box.innerHTML='<div style="color:#8591a8;padding:16px">불러오는 중…</div>';
  Promise.all([
   HM.afetch('/rpc/ins_dashboard',{method:'POST',body:JSON.stringify({yr:y})}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}),
-  (INS_GOAL!=null)?Promise.resolve(null):HM.afetch('/mindmap_docs?id=eq._insight&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];})
+  (INS_GOAL!=null)?Promise.resolve(null):HM.afetch('/mindmap_docs?id=eq._insight&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];}),
+  HM.afetch('/mindmap_docs?id=eq._preorders&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];})
  ]).then(function(res){
-  var J=res[0],gj=res[1];
+  var J=res[0],gj=res[1],pj=res[2];
+  if(INS_PO==null){INS_PO=(pj&&pj[0]&&pj[0].data&&pj[0].data.campaigns)||[];}
   if(!J){box.innerHTML='<div style="color:#f87171;padding:16px">불러오기 실패 — 새로고침</div>';return;}
   var WL=[],WR=[],WLly=[],WRly=[],i;for(i=0;i<12;i++){WL[i]=0;WR[i]=0;WLly[i]=0;WRly[i]=0;}
   (J.months||[]).forEach(function(x){var mi=(x.m|0)-1;if(mi>=0&&mi<12){WL[mi]=x.wl|0;WR[mi]=x.wr|0;}});
@@ -1729,6 +1731,16 @@ function insTrendHTML(isOp,GOAL){
   var tbl='<div class="inslbl" style="margin-top:14px">채널 드릴다운 ('+(mi+1)+'월 무선)</div><table class="insdt"><tr><th>통신사</th><th>신규</th><th>번이</th><th>기변</th><th>계</th></tr>'+
    CH.map(function(c){var a=mix[c],s=a[0]+a[1]+a[2];return '<tr><td>'+c+'</td><td>'+nf(a[0])+'</td><td>'+nf(a[1])+'</td><td>'+nf(a[2])+'</td><td><b>'+nf(s)+'</b></td></tr>';}).join('')+'</table>';
   inner+=tbl+'<div class="insedit">목표(무선/월) <input type="number" id="insGoalIn" value="'+GOAL+'"> <button id="insGoalBtn">적용</button> <span>운영총괄만 수정</span></div>';
+  // 전년 대비 (운영총괄)
+  var yo='<div class="inslbl" style="margin-top:14px">전년 대비 (올해 vs 작년)</div>';
+  if(D.hasLy){
+   yo+='<table class="insdt"><tr><th>월</th><th>올해 무선</th><th>작년 무선</th><th>증감률</th><th>올해 유선</th><th>작년 유선</th></tr>';
+   for(i=0;i<12;i++){if(!(D.WL[i]||D.WLly[i]||D.WR[i]||D.WRly[i]))continue;var rr=D.WLly[i]?Math.round((D.WL[i]-D.WLly[i])/D.WLly[i]*1000)/10:null;yo+='<tr><td>'+(i+1)+'월</td><td>'+nf(D.WL[i])+'</td><td>'+nf(D.WLly[i])+'</td><td style="color:'+(rr==null?'#8591a8':(rr>=0?'#fca5a5':'#93c5fd'))+'">'+(rr==null?'-':(rr>=0?'+':'')+rr+'%')+'</td><td>'+nf(D.WR[i])+'</td><td>'+nf(D.WRly[i])+'</td></tr>';}
+   yo+='</table>';
+  } else {
+   yo+='<div class="insflag"><span>📅</span><div><b>전년 대비 추이는 작년 데이터가 쌓이면 자동 표시</b>됩니다. 2026년 1월부터 데이터가 있으니 <b>2027년 1월부터</b> 2026년을 전년으로 비교(그래프의 점선 + 이 표)가 활성화됩니다.</div></div>';
+  }
+  inner+=yo;
  }
  return insSec('📈 ③ 추이 · 목표',isOp?'op':'mg',inner);
 }
@@ -1749,14 +1761,41 @@ function insAlertHTML(isOp,isMg,mi,GOAL){
  var note='<div class="insnote">※ "미입력 상담사"는 여기 안 뜨고, 해당 상담사 본인 홈 코치로 리마인드가 갑니다.</div>';
  return insSec('🔔 ④ 운영 알림',isOp?'op':'mg',(items.length?items.map(function(a){return '<div class="insalert '+a.c+'"><span>'+a.ic+'</span><div>'+a.t+'</div></div>';}).join(''):'<div style="color:#8591a8;font-size:12.5px">표시할 알림이 없습니다.</div>')+note);
 }
+// ⑥ 플래그십 사전예약 정리 (운영총괄) — 모델별 통신사×등급 수량 기록
+var PO_GRADES=['기본','플러스','울트라'];
+function insPreorderHTML(){
+ var cps=INS_PO||[],sel=INS_PO_SEL||0;if(sel>=cps.length)sel=cps.length-1;if(sel<0)sel=0;INS_PO_SEL=sel;
+ var cur=cps[sel],E=(window.HM&&HM.esc)?HM.esc:function(x){return x==null?'':''+x;};
+ var h='<div class="insnote" style="border-top:0;margin-top:0;padding-top:0">사전예약은 개통 전 수량이라 실적(tally)과 별개로 여기 기록해 참고합니다. 모델별로 통신사×등급 수량을 넣으세요.</div>';
+ h+='<div class="insedit" style="margin:6px 0 8px"><select id="poSel">'+(cps.length?cps.map(function(c,i){return '<option value="'+i+'"'+(i===sel?' selected':'')+'>'+E(c.label||c.model||('캠페인'+(i+1)))+'</option>';}).join(''):'<option>— 없음 —</option>')+'</select><button id="poNew">+ 새 모델</button>'+(cur?'<button id="poDel" style="background:#4a1f1f;border-color:#7f1d1d;color:#fecaca">삭제</button>':'')+'</div>';
+ if(!cur){h+='<div style="color:#8591a8;font-size:12.5px">아직 등록된 사전예약이 없습니다. <b>+ 새 모델</b>로 추가하세요 (예: 갤럭시 S26 사전예약).</div>';return insSec('📱 ⑤ 플래그십 사전예약 정리','op',h);}
+ h+='<div class="insedit" style="margin-bottom:6px">모델/라벨 <input id="poLabel" value="'+E(cur.label||'')+'" style="width:220px"></div>';
+ h+='<table class="insdt"><tr><th>통신사</th>'+PO_GRADES.map(function(g){return '<th>'+g+'</th>';}).join('')+'<th>계</th></tr>';
+ CH.forEach(function(c){var r=(cur.rows&&cur.rows[c])||[0,0,0];var s=(r[0]|0)+(r[1]|0)+(r[2]|0);
+  h+='<tr><td>'+c+'</td>'+PO_GRADES.map(function(g,gi){return '<td><input type="number" class="poin" data-ch="'+c+'" data-g="'+gi+'" value="'+(r[gi]|0)+'" style="width:60px;text-align:right"></td>';}).join('')+'<td class="posub" data-ch="'+c+'"><b>'+nf(s)+'</b></td></tr>';});
+ h+='<tr><td><b>합계</b></td>'+PO_GRADES.map(function(g,gi){return '<td class="pogsum" data-g="'+gi+'"><b>0</b></td>';}).join('')+'<td class="potot"><b>0</b></td></tr></table>';
+ h+='<div class="insedit"><input id="poNote" placeholder="메모(예약 기간 등)" value="'+E(cur.note||'')+'" style="width:240px"> <button id="poSave">💾 저장</button> <span id="poMsg"></span></div>';
+ if(cps.length){
+  h+='<div class="inslbl" style="margin-top:12px">전체 모델 요약</div><table class="insdt"><tr><th>모델</th><th>SKT</th><th>KT</th><th>LGU+</th><th>계</th></tr>';
+  cps.forEach(function(c){function cs(ch){var r=(c.rows&&c.rows[ch])||[0,0,0];return (r[0]|0)+(r[1]|0)+(r[2]|0);}var t=cs('SKT')+cs('KT')+cs('LGU+');h+='<tr><td>'+E(c.label||c.model)+'</td><td>'+nf(cs('SKT'))+'</td><td>'+nf(cs('KT'))+'</td><td>'+nf(cs('LGU+'))+'</td><td><b>'+nf(t)+'</b></td></tr>';});
+  h+='</table>';
+ }
+ return insSec('📱 ⑤ 플래그십 사전예약 정리','op',h);
+}
+function insPoRecalc(){var gs=[0,0,0],tot=0;CH.forEach(function(c){var s=0;document.querySelectorAll('.poin[data-ch="'+c+'"]').forEach(function(inp){var v=+inp.value||0;s+=v;gs[+inp.dataset.g]+=v;});var sc=document.querySelector('.posub[data-ch="'+c+'"] b');if(sc)sc.textContent=nf(s);tot+=s;});document.querySelectorAll('.pogsum').forEach(function(td){td.querySelector('b').textContent=nf(gs[+td.dataset.g]);});var tt=document.querySelector('.potot b');if(tt)tt.textContent=nf(tot);}
+function insPoPersist(cb){HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_preorders',data:{campaigns:INS_PO}}])}).then(function(){cb&&cb(true);}).catch(function(){cb&&cb(false);});}
+function insPoSave(){var c=INS_PO[INS_PO_SEL];if(!c)return;c.rows=c.rows||{};CH.forEach(function(ch){c.rows[ch]=[0,0,0];});document.querySelectorAll('.poin').forEach(function(inp){c.rows[inp.dataset.ch][+inp.dataset.g]=+inp.value||0;});var lb=document.getElementById('poLabel');if(lb)c.label=lb.value||c.label;var nt=document.getElementById('poNote');if(nt)c.note=nt.value||'';var m=document.getElementById('poMsg');if(m){m.textContent='저장 중…';m.style.color='#8591a8';}insPoPersist(function(ok){if(m){m.textContent=ok?'✔ 저장됨':'저장 실패';m.style.color=ok?'#86efac':'#f87171';}if(ok)insDraw();});}
+function insPoWire(){var s=document.getElementById('poSel');if(s)s.onchange=function(){INS_PO_SEL=+this.value;insDraw();};var n=document.getElementById('poNew');if(n)n.onclick=function(){var nm=prompt('모델/라벨 (예: 갤럭시 S26 사전예약)');if(nm){INS_PO.push({id:'po'+Date.now(),label:nm,model:nm,note:'',rows:{}});INS_PO_SEL=INS_PO.length-1;insPoPersist();insDraw();}};var d=document.getElementById('poDel');if(d)d.onclick=function(){if(confirm('이 모델 사전예약을 삭제할까요?')){INS_PO.splice(INS_PO_SEL,1);INS_PO_SEL=0;insPoPersist();insDraw();}};var sv=document.getElementById('poSave');if(sv)sv.onclick=insPoSave;document.querySelectorAll('.poin').forEach(function(inp){inp.oninput=insPoRecalc;});insPoRecalc();}
 function insDraw(){
  var box=document.getElementById('insBody');if(!box||!INS_DATA)return;
  var isOp=(ROLE==='ops'||ROLE==='admin'),isMg=(ROLE==='mgr'),mi=INS_DATA.lastMi,GOAL=INS_GOAL||7500,h='';
  if(isOp){h+=insBriefHTML(mi)+insDecompHTML(mi);}
  h+=insTrendHTML(isOp,GOAL);
  h+=insAlertHTML(isOp,isMg,mi,GOAL);
+ if(isOp){h+=insPreorderHTML();}
  box.innerHTML=h;
  var gb=document.getElementById('insGoalBtn');if(gb)gb.onclick=function(){var v=parseInt(document.getElementById('insGoalIn').value,10);if(v>0){insGoalSave(v);insDraw();}};
+ if(isOp)insPoWire();
 }
 // 상담사 홈 — 미입력 리마인드
 function coachRemindHTML(){
