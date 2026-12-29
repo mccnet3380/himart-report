@@ -324,7 +324,7 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 <div id="maBody"></div>
 </section></div>
 <div id="pgInsight" class="hide"><section>
-<h2>🧠 실적 인사이트 <span class="badge" style="background:#2F6B4F">운영/관리자</span></h2>
+<h2>💡 실적 인사이트 <span class="badge" style="background:#2F6B4F">운영/관리자</span></h2>
 <div style="font-size:11.5px;color:#8591a8;margin-bottom:8px">전월 대비 증감을 측정 가능한 요인 + 그 외 요인으로 분해. 단가·세일·프로모처럼 건수로 못 보는 건 "확인 필요"로 표시합니다.</div>
 <style>
 #insBody .inssec{background:#141b2b;border:1px solid #27324a;border-radius:12px;padding:14px;margin-bottom:14px}
@@ -534,7 +534,7 @@ const MENU_BASE=[
  {k:'Board',id:'Board',ic:'👥',t:'전체 실적',d:'상담사 전원 당일·누적',roles:['staff','mgr','ops'],grp:'내 업무'},
  {k:'Join',id:'Join',ic:'📇',t:'가입기준 조회',d:'출생연도 → 가입 가능 판정',roles:['staff','mgr','ops'],grp:'내 업무'},
  {k:'MonthAgg',id:'MonthAgg',ic:'📊',t:'월간 채널별 집계',d:'통신사·유형·유선 월 합계',roles:['ops'],grp:'운영 전용'},
- {k:'Insight',id:'Insight',ic:'🧠',t:'실적 인사이트',d:'AI 브리핑·증감 원인·추이',roles:['mgr','ops'],grp:'운영 전용'},
+ {k:'Insight',id:'Insight',ic:'💡',t:'실적 인사이트',d:'AI 브리핑·증감 원인·추이',roles:['mgr','ops'],grp:'운영 전용'},
  {k:'Schedule',id:'Schedule',ic:'📅',t:'근무표',d:'주간 근무·휴무 · 전체 공개',roles:['staff','mgr','ops'],grp:'내 업무'},
  {k:'Report',id:'Report',ic:'🧾',t:'개통실적 · 보고',d:'15시/마감·전산대조·브리핑',roles:['mgr','ops'],grp:'관리자'},
  {k:'Prod',id:'Prod',ic:'📊',t:'개통 생산성 상세',d:'무선·유선·합산·드릴다운',roles:['ops'],grp:'운영 전용'},
@@ -1626,23 +1626,21 @@ function renderInsight(){
  if(INS_DATA&&INS_DATA.year===y&&INS_GOAL!=null){insDraw();return;}
  box.innerHTML='<div style="color:#8591a8;padding:16px">불러오는 중…</div>';
  Promise.all([
-  HM.afetch('/tally_entries?d=gte.'+y+'-01-01&d=lte.'+y+'-12-31&select=d,ch,ty,qty,note').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];}),
-  HM.afetch('/tally_entries?d=gte.'+(y-1)+'-01-01&d=lte.'+(y-1)+'-12-31&select=d,ty,qty').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];}),
+  HM.afetch('/rpc/ins_dashboard',{method:'POST',body:JSON.stringify({yr:y})}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}),
   (INS_GOAL!=null)?Promise.resolve(null):HM.afetch('/mindmap_docs?id=eq._insight&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];})
  ]).then(function(res){
-  var rows=res[0]||[], ly=res[1]||[], gj=res[2];
+  var J=res[0],gj=res[1];
+  if(!J){box.innerHTML='<div style="color:#f87171;padding:16px">불러오기 실패 — 새로고침</div>';return;}
   var WL=[],WR=[],WLly=[],WRly=[],i;for(i=0;i<12;i++){WL[i]=0;WR[i]=0;WLly[i]=0;WRly[i]=0;}
-  var daily={};
-  rows.forEach(function(x){var mi=(+(''+x.d).slice(5,7))-1;if(mi<0||mi>11)return;var q=x.qty|0;if(insNet(x.ty)==='유선')WR[mi]+=q;else{WL[mi]+=q;daily[x.d]=(daily[x.d]||0)+q;}});
-  ly.forEach(function(x){var mi=(+(''+x.d).slice(5,7))-1;if(mi<0||mi>11)return;var q=x.qty|0;if(insNet(x.ty)==='유선')WRly[mi]+=q;else WLly[mi]+=q;});
-  var lastMi=-1,m;for(m=0;m<12;m++){if(WL[m]||WR[m])lastMi=m;}if(lastMi<0)lastMi=(new Date()).getMonth();
-  function cmix(mi){var o={SKT:[0,0,0],KT:[0,0,0],'LGU+':[0,0,0]};rows.forEach(function(x){if(((+(''+x.d).slice(5,7))-1)!==mi)return;if(insNet(x.ty)!=='무선')return;var ci=MT.indexOf(x.ty);if(ci<0||!o[x.ch])return;o[x.ch][ci]+=(x.qty|0);});return o;}
-  // 대사(직전 완료월): 피벗(hist/histY) vs 개인입력(note 빈값)
-  function recon(mi){var piv=0,per=0;rows.forEach(function(x){if(((+(''+x.d).slice(5,7))-1)!==mi)return;var n=x.note||'';if(n==='hist'||n==='histY')piv+=(x.qty|0);else per+=(x.qty|0);});return {piv:piv,per:per};}
+  (J.months||[]).forEach(function(x){var mi=(x.m|0)-1;if(mi>=0&&mi<12){WL[mi]=x.wl|0;WR[mi]=x.wr|0;}});
+  (J.ly_months||[]).forEach(function(x){var mi=(x.m|0)-1;if(mi>=0&&mi<12){WLly[mi]=x.wl|0;WRly[mi]=x.wr|0;}});
+  function mixObj(arr){var o={SKT:[0,0,0],KT:[0,0,0],'LGU+':[0,0,0]};(arr||[]).forEach(function(r){var ci=MT.indexOf(r.ty);if(o[r.ch]&&ci>=0)o[r.ch][ci]=r.q|0;});return o;}
+  var daily={};(J.daily_cur||[]).forEach(function(r){daily[r.d]=r.q|0;});
+  var lastMi=(J.last_m|0)-1;if(lastMi<0||lastMi>11)lastMi=(new Date()).getMonth();
   INS_DATA={year:y,WL:WL,WR:WR,WLly:WLly,WRly:WRly,daily:daily,lastMi:lastMi,
-   curMix:cmix(lastMi),prevMix:(lastMi>0?cmix(lastMi-1):null),
+   curMix:mixObj(J.mix_cur),prevMix:((J.mix_prev&&J.mix_prev.length)?mixObj(J.mix_prev):null),
    hasLy:(WLly.reduce(function(a,b){return a+b;},0)>0),
-   recon:(lastMi>0?recon(lastMi-1):null),reconMi:lastMi-1};
+   staff:(J.staff||[]),recon:(J.recon_cur||null),reconMi:lastMi};
   if(INS_GOAL==null){INS_GOAL=(gj&&gj[0]&&gj[0].data&&gj[0].data.goalWL)||insDefaultGoal();}
   insDraw();
  }).catch(function(){box.innerHTML='<div style="color:#f87171;padding:16px">불러오기 실패 — 새로고침</div>';});
@@ -1685,13 +1683,20 @@ function insDecompHTML(mi){
  var rows=[{k:'인원 효과',s:hcP+'→'+hc+'명',v:bHead,m:1},{k:'영업일 효과',s:bdP+'→'+bd+'일',v:bDay,m:1},{k:'그 외 요인',s:'실수요·프로모·단가·정책 등 — 분리 불가',v:bRest,m:0}];
  var mx=Math.max.apply(null,rows.map(function(r){return Math.abs(r.v);}))||1;
  var brg='<div class="inslbl">B. 물량 브리지 ('+insSg(dT)+'건 요인별)</div>'+rows.map(function(r){var up=r.v>=0,w=Math.abs(r.v)/mx*100,c=r.m?(up?'#ef4444':'#3b82f6'):'#a16207';return '<div class="insbrk"><div class="k"><b>'+r.k+'</b><span>'+r.s+'</span></div><div class="bt"><div class="bf" style="width:'+w+'%;background:'+c+'"></div></div><div class="bv" style="color:'+(up?'#fca5a5':'#93c5fd')+'">'+insSg(r.v)+'</div></div>';}).join('');
- var flags='<div class="inslbl">C. 확인 필요 <span style="font-weight:400">(데이터 밖 원인 후보)</span></div>'+[
-  ['📉','<b>특정 통신사·유형 급감</b> → 통신사 지원금/정책 변동 가능성. <u>프로모 캘린더·정책 공지 확인</u>'],
-  ['🏷️','<b>특정 주 변동</b> → 매장 세일·단가 변경 겹쳤는지 <u>영업/매장 일정 확인</u>'],
-  ['🙋','<b>특정 상담사 급락</b> → 결근·전환배치·시스템 이슈인지 <u>근무표·장애 이력 대조</u>']
- ].map(function(f){return '<div class="insflag"><span>'+f[0]+'</span><div>'+f[1]+'</div></div>';}).join('');
- var itp='<div class="insbr" style="margin-top:10px"><div class="h">해석</div>'+(mi+1)+'월 무선 <b style="color:#93c5fd">'+insSg(dT)+'건</b> 중 인원·영업일로 설명되는 건 <b>'+insSg(bHead+bDay)+'건</b>, 나머지 <b style="color:#fca5a5">'+insSg(bRest)+'건은 데이터 밖 요인</b>입니다. 단가·세일·정책은 건수만으론 못 가르니 "확인 필요"를 사람이 점검하세요.</div>';
- return insSec('🔍 ② 증감 원인 분해','op',wf+'<div style="height:10px"></div>'+brg+'<div style="height:10px"></div>'+flags+itp);
+ // C. 상담사별 증감 (인원 조정·이탈 점검) — 실데이터
+ var st=(D.staff||[]).map(function(p){return {n:p.name,a:p.q_prev|0,b:p.q_cur|0,d:(p.q_cur|0)-(p.q_prev|0)};}).filter(function(p){return p.a>0||p.b>0;});
+ var drops=st.filter(function(p){return p.d<0;}).sort(function(x,y){return x.d-y.d;}).slice(0,10);
+ var zeroN=st.filter(function(p){return p.a>0&&p.b===0;}).length;
+ var zeroSum=st.filter(function(p){return p.a>0&&p.b===0;}).reduce(function(a,p){return a+p.a;},0);
+ var stf='<div class="inslbl">C. 상담사별 증감 ('+mi+'→'+(mi+1)+'월 · 전체 개통) — 인원 조정·이탈 점검</div>';
+ if(drops.length){
+  stf+='<table class="insdt"><tr><th>상담사</th><th>'+mi+'월</th><th>'+(mi+1)+'월</th><th>증감</th></tr>'+
+   drops.map(function(p){var z=(p.b===0);return '<tr><td>'+(window.HM&&HM.esc?HM.esc(p.n):p.n)+(z?' <span style="color:#f87171;font-weight:800">·0건</span>':'')+'</td><td>'+nf(p.a)+'</td><td'+(z?' style="color:#f87171;font-weight:800"':'')+'>'+nf(p.b)+'</td><td style="color:#93c5fd;font-weight:700">'+insSg(p.d)+'</td></tr>';}).join('')+'</table>';
+  if(zeroN)stf+='<div class="insflag" style="margin-top:8px"><span>🧮</span><div><b>'+(mi+1)+'월 개통 0건 '+zeroN+'명</b> (빨강) — '+mi+'월 합계 '+nf(zeroSum)+'건이 빠졌습니다. 근무표 인원 조정·이탈로 보이면 정상 감소입니다.</div></div>';
+ } else { stf+='<div style="font-size:12.5px;color:#8591a8">전월 대비 하락한 상담사가 없습니다.</div>'; }
+ var note='<div class="insflag" style="margin-top:8px"><span>🏷️</span><div><b>단가·세일·프로모</b>는 건수 데이터로는 못 봅니다 → 영업/프로모 일정과 대조해 "그 외 요인"을 해석하세요.</div>';
+ var itp='<div class="insbr" style="margin-top:10px"><div class="h">해석</div>'+(mi+1)+'월 무선 <b style="color:#93c5fd">'+insSg(dT)+'건</b> 중 인원·영업일로 설명되는 건 <b>'+insSg(bHead+bDay)+'건</b>, 나머지 <b style="color:#fca5a5">'+insSg(bRest)+'건은 데이터 밖 요인</b>입니다. 단가·세일·정책은 건수만으론 못 가르니 위 상담사 증감과 영업 일정을 함께 보세요.</div>';
+ return insSec('🔍 ② 증감 원인 분해','op',wf+'<div style="height:10px"></div>'+brg+'<div style="height:12px"></div>'+stf+note+itp);
 }
 function insTrendHTML(isOp,GOAL){
  var D=INS_DATA,W=820,H=200,pad=26,i;
@@ -1725,7 +1730,11 @@ function insAlertHTML(isOp,isMg,mi,GOAL){
  var d1=D.daily[fmt(y1)]||0,d2=D.daily[fmt(y2)]||0;
  if(d2>0){var ch=Math.round((d1-d2)/d2*100);items.push({c:ch<=-15?'warn':'ok',ic:ch<=-15?'📉':'📈',t:'<b>전일 대비 '+(ch>=0?'+':'')+ch+'%</b> — 어제 무선 '+nf(d1)+'건 (그제 '+nf(d2)+'건)'});}
  // 마감 대사 (ops+mgr)
- if(D.recon){var R=D.recon,rm=(D.reconMi+1)+'월';if(R.piv<=0)items.push({c:'warn',ic:'🕗',t:'<b>'+rm+' 대사 대기</b> — 전산 피벗 미업로드. 업로드 후 대조됩니다'});else if(R.piv===R.per)items.push({c:'ok',ic:'✅',t:'<b>'+rm+' 마감 정상</b> — 전산 대사 일치, 월 마감 확정(잠금) 가능'});else items.push({c:'bad',ic:'⚠️',t:'<b>'+rm+' 대사 불일치</b> — 피벗 '+nf(R.piv)+' vs 입력 '+nf(R.per)+' ('+insSg(R.per-R.piv)+')'});}
+ if(D.recon){var R=D.recon,rm=(D.reconMi+1)+'월',pv=R.piv|0,pr=R.per|0;
+  if(pr===0)items.push({c:'warn',ic:'🕗',t:'<b>'+rm+' 대사 대기</b> — 개인 실시간 입력 누적 전입니다(현재 전산 피벗만 존재). 실시간 입력이 쌓이면 자동 대조됩니다'});
+  else if(pv===0)items.push({c:'warn',ic:'🕗',t:'<b>'+rm+' 대사 대기</b> — 전산 피벗 미업로드. 업로드 후 대조됩니다'});
+  else if(pv===pr)items.push({c:'ok',ic:'✅',t:'<b>'+rm+' 마감 정상</b> — 전산 대사 일치, 월 마감 확정(잠금) 가능'});
+  else items.push({c:'bad',ic:'⚠️',t:'<b>'+rm+' 대사 불일치</b> — 피벗 '+nf(pv)+' vs 입력 '+nf(pr)+' ('+insSg(pr-pv)+')'});}
  var note='<div class="insnote">※ "미입력 상담사"는 여기 안 뜨고, 해당 상담사 본인 홈 코치로 리마인드가 갑니다.</div>';
  return insSec('🔔 ④ 운영 알림',isOp?'op':'mg',(items.length?items.map(function(a){return '<div class="insalert '+a.c+'"><span>'+a.ic+'</span><div>'+a.t+'</div></div>';}).join(''):'<div style="color:#8591a8;font-size:12.5px">표시할 알림이 없습니다.</div>')+note);
 }
