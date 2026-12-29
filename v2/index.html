@@ -323,6 +323,43 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 <h2>📊 월간 채널별 집계 <span class="badge" style="background:#2F6B4F">운영 전용</span></h2>
 <div id="maBody"></div>
 </section></div>
+<div id="pgInsight" class="hide"><section>
+<h2>🧠 실적 인사이트 <span class="badge" style="background:#2F6B4F">운영/관리자</span></h2>
+<div style="font-size:11.5px;color:#8591a8;margin-bottom:8px">전월 대비 증감을 측정 가능한 요인 + 그 외 요인으로 분해. 단가·세일·프로모처럼 건수로 못 보는 건 "확인 필요"로 표시합니다.</div>
+<style>
+#insBody .inssec{background:#141b2b;border:1px solid #27324a;border-radius:12px;padding:14px;margin-bottom:14px}
+#insBody .insh{font-size:15px;font-weight:800;margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:#e8edf5}
+#insBody .inswho{font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 7px}
+#insBody .inswho.op{background:#3a1d3a;color:#f0abfc}#insBody .inswho.mg{background:#13324d;color:#7dd3fc}
+#insBody .insbr{background:#0f1626;border:1px solid #223049;border-radius:10px;padding:12px;line-height:1.7;font-size:13px;color:#dbe2ef}
+#insBody .insbr .h{font-size:14px;font-weight:800;margin-bottom:6px}
+#insBody .insbr .t{font-size:11px;color:#8591a8;background:#141b2b;border:1px solid #2a3447;border-radius:6px;padding:1px 6px;margin-left:4px}
+#insBody .insbr ul{margin:6px 0 0;padding-left:18px}#insBody .insbr li{margin:3px 0}
+#insBody .inslbl{font-size:12px;color:#8591a8;font-weight:700;margin:4px 0}
+#insBody .inswf{display:flex;align-items:flex-end;gap:3px;height:210px;border-bottom:1px solid #2a3447;padding-top:12px;margin:6px 0}
+#insBody .inswf .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+#insBody .inswf .b{width:76%;border-radius:3px 3px 0 0;position:relative}
+#insBody .inswf .v{position:absolute;top:-14px;font-size:9px;font-weight:700;white-space:nowrap}
+#insBody .inswf .cap{font-size:9px;color:#8591a8;margin-top:3px;text-align:center;line-height:1.15;white-space:nowrap}
+#insBody .insbrk{display:flex;align-items:center;gap:9px;margin:6px 0}
+#insBody .insbrk .k{width:40%;font-size:12px;line-height:1.25}#insBody .insbrk .k b{display:block}#insBody .insbrk .k span{color:#8591a8;font-size:10px}
+#insBody .insbrk .bt{flex:1;background:#0f1626;border-radius:5px;height:16px;overflow:hidden}#insBody .insbrk .bf{height:100%}
+#insBody .insbrk .bv{width:58px;text-align:right;font-size:12px;font-weight:700}
+#insBody .insflag{display:flex;gap:8px;background:#0f1626;border:1px solid #223049;border-radius:9px;padding:8px 10px;margin-bottom:6px;font-size:12px;line-height:1.5;color:#dbe2ef}
+#insBody .insalert{display:flex;gap:9px;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:12.5px}
+#insBody .insalert.bad{background:#3a1d1d;border:1px solid #7f1d1d;color:#fecaca}
+#insBody .insalert.warn{background:#3a2e14;border:1px solid #a16207;color:#fde68a}
+#insBody .insalert.ok{background:#14331f;border:1px solid #166534;color:#bbf7d0}
+#insBody .insdt{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+#insBody .insdt th,#insBody .insdt td{border:1px solid #2a3447;padding:5px 7px;text-align:right}#insBody .insdt th{background:#0f1626;color:#8591a8}#insBody .insdt td:first-child,#insBody .insdt th:first-child{text-align:left}
+#insBody .insedit{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12px;color:#8591a8;flex-wrap:wrap}
+#insBody .insedit input{background:#0f1626;color:#e8edf5;border:1px solid #2a3447;border-radius:8px;padding:6px 9px;width:90px;font:inherit}
+#insBody .insedit button{background:#17305a;border:1px solid #3b6bd6;color:#dbe7ff;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
+#insBody .inslg{font-size:11px;color:#8591a8;display:flex;gap:12px;margin-top:6px;flex-wrap:wrap}#insBody .inslg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px}
+#insBody .insnote{font-size:11px;color:#8591a8;margin-top:8px;line-height:1.5;border-top:1px dashed #2a3447;padding-top:8px}
+</style>
+<div id="insBody"></div>
+</section></div>
 <div id="pgActual" class="hide"><section>
 <h2>📊 개통실적 <span class="badge" style="background:#2F6B4F">전체</span></h2>
 <div style="font-size:11.5px;color:#8591a8;margin-bottom:8px">오늘 마감 기준 · 통신사별 금일/월 누적. 저장된 실적이 그대로 반영됩니다.</div>
@@ -497,6 +534,7 @@ const MENU_BASE=[
  {k:'Board',id:'Board',ic:'👥',t:'전체 실적',d:'상담사 전원 당일·누적',roles:['staff','mgr','ops'],grp:'내 업무'},
  {k:'Join',id:'Join',ic:'📇',t:'가입기준 조회',d:'출생연도 → 가입 가능 판정',roles:['staff','mgr','ops'],grp:'내 업무'},
  {k:'MonthAgg',id:'MonthAgg',ic:'📊',t:'월간 채널별 집계',d:'통신사·유형·유선 월 합계',roles:['ops'],grp:'운영 전용'},
+ {k:'Insight',id:'Insight',ic:'🧠',t:'실적 인사이트',d:'AI 브리핑·증감 원인·추이',roles:['mgr','ops'],grp:'운영 전용'},
  {k:'Schedule',id:'Schedule',ic:'📅',t:'근무표',d:'주간 근무·휴무 · 전체 공개',roles:['staff','mgr','ops'],grp:'내 업무'},
  {k:'Report',id:'Report',ic:'🧾',t:'개통실적 · 보고',d:'15시/마감·전산대조·브리핑',roles:['mgr','ops'],grp:'관리자'},
  {k:'Prod',id:'Prod',ic:'📊',t:'개통 생산성 상세',d:'무선·유선·합산·드릴다운',roles:['ops'],grp:'운영 전용'},
@@ -697,7 +735,7 @@ function renderHome(){
  if(ROLE==='admin'){renderAdmin();return;}
  document.body.classList.toggle('nobadge',badgeHidden());
  const items=effMenu().filter(m=>!m.hidden && m.roles.indexOf(ROLE)>=0);
- let h='';if(ROLE==='staff'||ROLE==='mgr')h+=myWorkCardHTML();h+='<section>';
+ let h='';if(ROLE==='staff')h+=coachRemindHTML();if(ROLE==='staff'||ROLE==='mgr')h+=myWorkCardHTML();h+='<section>';
  GRP_ORDER.forEach(g=>{const gi=items.filter(m=>m.grp===g);if(!gi.length)return;
   h+=`<div class="sec">${GRP_LABEL[g]}</div><div class="grid">`+gi.map(m=>card(m.id,m.ic,m.t,m.d,m.accent?'accent':'')).join('')+`</div>`;});
  h+='</section>';
@@ -1576,9 +1614,142 @@ function renderTrendNow(){
 
 // ---- 내비 ----
 const TITLES={Input:'실적 입력',Report:'실적 보고',Board:'전체 실적',Trend:'시간대별 개통 추이',Prod:'개통 생산성 상세',Actual:'개통실적',Recruit:'채용 보드',Interview:'면담 기록지',Schedule:'근무표',Eval:'면접평가서',IntRec:'면접 기록',Review:'면담 집계·관리',Mind:'마인드맵'};
-function go(pg){if(PAGE==='Input'&&pg!=='Input'&&typeof changed==='function'&&changed()){if(!confirm('저장하지 않은 입력이 있습니다. 저장 없이 이동할까요?'))return;}PAGE=pg;['Home','Input','Report','Board','Trend','Prod','Actual','Recruit','Interview','Schedule','Eval','IntRec','Review','Mind','MonthAgg','Join'].forEach(k=>$('pg'+k).classList.toggle('hide',k!==pg));
+// ====== 🧠 실적 인사이트 (운영총괄/관리자) ======
+var INS_DATA=null, INS_GOAL=null;
+function insNet(ty){return (ty==='단품'||ty==='번들')?'유선':'무선';}
+function insDefaultGoal(){if(INS_DATA&&INS_DATA.WL){var a=[],i;for(i=0;i<INS_DATA.lastMi;i++){if(INS_DATA.WL[i])a.push(INS_DATA.WL[i]);}if(a.length){var s=a.reduce(function(x,y){return x+y;},0);return Math.max(100,Math.round(s/a.length/100)*100);}}return 7500;}
+function insGoalSave(v){INS_GOAL=v;if(!(window.HM&&HM.afetch))return;HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_insight',data:{goalWL:v}}])}).catch(function(){});}
+function renderInsight(){
+ var box=document.getElementById('insBody');if(!box)return;
+ if(!(window.HM&&HM.afetch)){box.innerHTML='<div style="color:#f87171;padding:16px">데이터 연결이 필요합니다.</div>';return;}
+ var y=(new Date()).getFullYear();
+ if(INS_DATA&&INS_DATA.year===y&&INS_GOAL!=null){insDraw();return;}
+ box.innerHTML='<div style="color:#8591a8;padding:16px">불러오는 중…</div>';
+ Promise.all([
+  HM.afetch('/tally_entries?d=gte.'+y+'-01-01&d=lte.'+y+'-12-31&select=d,ch,ty,qty,note').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];}),
+  HM.afetch('/tally_entries?d=gte.'+(y-1)+'-01-01&d=lte.'+(y-1)+'-12-31&select=d,ty,qty').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];}),
+  (INS_GOAL!=null)?Promise.resolve(null):HM.afetch('/mindmap_docs?id=eq._insight&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];})
+ ]).then(function(res){
+  var rows=res[0]||[], ly=res[1]||[], gj=res[2];
+  var WL=[],WR=[],WLly=[],WRly=[],i;for(i=0;i<12;i++){WL[i]=0;WR[i]=0;WLly[i]=0;WRly[i]=0;}
+  var daily={};
+  rows.forEach(function(x){var mi=(+(''+x.d).slice(5,7))-1;if(mi<0||mi>11)return;var q=x.qty|0;if(insNet(x.ty)==='유선')WR[mi]+=q;else{WL[mi]+=q;daily[x.d]=(daily[x.d]||0)+q;}});
+  ly.forEach(function(x){var mi=(+(''+x.d).slice(5,7))-1;if(mi<0||mi>11)return;var q=x.qty|0;if(insNet(x.ty)==='유선')WRly[mi]+=q;else WLly[mi]+=q;});
+  var lastMi=-1,m;for(m=0;m<12;m++){if(WL[m]||WR[m])lastMi=m;}if(lastMi<0)lastMi=(new Date()).getMonth();
+  function cmix(mi){var o={SKT:[0,0,0],KT:[0,0,0],'LGU+':[0,0,0]};rows.forEach(function(x){if(((+(''+x.d).slice(5,7))-1)!==mi)return;if(insNet(x.ty)!=='무선')return;var ci=MT.indexOf(x.ty);if(ci<0||!o[x.ch])return;o[x.ch][ci]+=(x.qty|0);});return o;}
+  // 대사(직전 완료월): 피벗(hist/histY) vs 개인입력(note 빈값)
+  function recon(mi){var piv=0,per=0;rows.forEach(function(x){if(((+(''+x.d).slice(5,7))-1)!==mi)return;var n=x.note||'';if(n==='hist'||n==='histY')piv+=(x.qty|0);else per+=(x.qty|0);});return {piv:piv,per:per};}
+  INS_DATA={year:y,WL:WL,WR:WR,WLly:WLly,WRly:WRly,daily:daily,lastMi:lastMi,
+   curMix:cmix(lastMi),prevMix:(lastMi>0?cmix(lastMi-1):null),
+   hasLy:(WLly.reduce(function(a,b){return a+b;},0)>0),
+   recon:(lastMi>0?recon(lastMi-1):null),reconMi:lastMi-1};
+  if(INS_GOAL==null){INS_GOAL=(gj&&gj[0]&&gj[0].data&&gj[0].data.goalWL)||insDefaultGoal();}
+  insDraw();
+ }).catch(function(){box.innerHTML='<div style="color:#f87171;padding:16px">불러오기 실패 — 새로고침</div>';});
+}
+function insWho(w){return w==='op'?'<span class="inswho op">운영총괄</span>':(w==='mg'?'<span class="inswho mg">관리자</span>':'');}
+function insSec(title,who,inner){return '<div class="inssec"><div class="insh">'+title+' '+insWho(who)+'</div>'+inner+'</div>';}
+function insSg(v){return (v>=0?'+':'')+nf(v);}
+function insHC(mi){return (typeof HC_MON!=='undefined'&&HC_MON[mi])?HC_MON[mi]:(STAFF?STAFF.length:12);}
+function insBD(mi){return (typeof WD_MON!=='undefined'&&WD_MON[mi])?WD_MON[mi]:22;}
+function insBriefHTML(mi){
+ var D=INS_DATA,lbl=(mi+1)+'월';
+ if(mi<=0||(!D.WL[mi-1]&&!D.WR[mi-1]))return insSec('🧠 ① AI 실적 브리핑','op','<div class="insbr">'+lbl+' — 비교할 전월 데이터가 아직 없습니다.</div>');
+ var cur=D.WL[mi]+D.WR[mi],prev=D.WL[mi-1]+D.WR[mi-1],dTot=cur-prev,dWL=D.WL[mi]-D.WL[mi-1],dWR=D.WR[mi]-D.WR[mi-1];
+ var hcP=insHC(mi-1),hc=insHC(mi),bdP=insBD(mi-1),bd=insBD(mi),ppd=prev/(hcP*bdP);
+ var eHead=Math.round((hc-hcP)*bdP*ppd),eDay=Math.round(hc*(bd-bdP)*ppd),eRest=dTot-eHead-eDay;
+ var col=dTot>=0?'#fca5a5':'#93c5fd',word=dTot>=0?'증가':'감소',big=Math.abs(eRest)>=Math.abs(eHead)+Math.abs(eDay);
+ var b='<div class="insbr"><div class="h">'+lbl+' 실적 브리핑 <span class="t">전월 대비</span></div>';
+ b+='총 개통 <b style="color:'+col+'">'+nf(cur)+'건</b> ('+insSg(dTot)+', '+(prev?Math.round(dTot/prev*1000)/10:0)+'%) — 전월 대비 <b style="color:'+col+'">'+word+'</b>.';
+ b+='<ul><li>무선 '+nf(D.WL[mi])+'건 ('+insSg(dWL)+'), 유선 '+nf(D.WR[mi])+'건 ('+insSg(dWR)+')</li>';
+ b+='<li><b>측정 가능 요인</b> — 인원 '+insSg(eHead)+'건('+hcP+'→'+hc+'명), 영업일 '+insSg(eDay)+'건('+bdP+'→'+bd+'일)</li>';
+ b+='<li><b style="color:#fca5a5">그 외 요인 '+insSg(eRest)+'건</b> — 데이터로 분리 불가: 실수요·프로모션·단가·통신사 정책 등</li>';
+ b+='<li>→ '+(big?'<b>대부분 데이터 밖 요인</b> — 아래 "확인 필요" 점검':'<b>인원·영업일로 대체로 설명</b>')+'</li></ul></div>';
+ return insSec('🧠 ① AI 실적 브리핑','op',b);
+}
+function insDecompHTML(mi){
+ var D=INS_DATA;if(mi<=0||!D.prevMix)return '';
+ var start=D.WL[mi-1],end=D.WL[mi],parts=[];
+ CH.forEach(function(ch){MT.forEach(function(ty,t){parts.push({k:ch+' '+ty,v:(D.curMix[ch][t]-D.prevMix[ch][t])});});});
+ var seq=[{k:(mi)+'월',abs:start,base:1}],run=start;
+ parts.forEach(function(p){seq.push({k:p.k,v:p.v,from:run,to:run+p.v});run+=p.v;});
+ seq.push({k:(mi+1)+'월',abs:end,base:1});
+ var max=Math.max(start,end,1)*1.08,H=185;
+ var wf='<div class="inslbl">A. 채널·유형 믹스 ('+mi+'→'+(mi+1)+'월 무선)</div><div class="inswf">'+seq.map(function(s){
+  if(s.base){var h=s.abs/max*H;return '<div class="c"><div class="b" style="height:'+h+'px;background:#64748b"><span class="v" style="color:#cbd5e1">'+nf(s.abs)+'</span></div><div class="cap"><b>'+s.k+'</b></div></div>';}
+  var up=s.v>=0,top=Math.max(s.from,s.to),bot=Math.min(s.from,s.to),h=(top-bot)/max*H,yy=(max-top)/max*H;
+  return '<div class="c"><div style="height:'+yy+'px"></div><div class="b" style="height:'+Math.max(h,2)+'px;background:'+(up?'#ef4444':'#3b82f6')+'"><span class="v" style="color:'+(up?'#fca5a5':'#93c5fd')+'">'+(up?'+':'')+s.v+'</span></div><div class="cap">'+s.k+'</div></div>';
+ }).join('')+'</div><div class="inslg"><span><i style="background:#ef4444"></i>증가</span><span><i style="background:#3b82f6"></i>감소</span><span><i style="background:#64748b"></i>월합</span></div>';
+ var dT=end-start,hcP=insHC(mi-1),hc=insHC(mi),bdP=insBD(mi-1),bd=insBD(mi),ppd=start/(hcP*bdP);
+ var bHead=Math.round((hc-hcP)*bdP*ppd),bDay=Math.round(hc*(bd-bdP)*ppd),bRest=dT-bHead-bDay;
+ var rows=[{k:'인원 효과',s:hcP+'→'+hc+'명',v:bHead,m:1},{k:'영업일 효과',s:bdP+'→'+bd+'일',v:bDay,m:1},{k:'그 외 요인',s:'실수요·프로모·단가·정책 등 — 분리 불가',v:bRest,m:0}];
+ var mx=Math.max.apply(null,rows.map(function(r){return Math.abs(r.v);}))||1;
+ var brg='<div class="inslbl">B. 물량 브리지 ('+insSg(dT)+'건 요인별)</div>'+rows.map(function(r){var up=r.v>=0,w=Math.abs(r.v)/mx*100,c=r.m?(up?'#ef4444':'#3b82f6'):'#a16207';return '<div class="insbrk"><div class="k"><b>'+r.k+'</b><span>'+r.s+'</span></div><div class="bt"><div class="bf" style="width:'+w+'%;background:'+c+'"></div></div><div class="bv" style="color:'+(up?'#fca5a5':'#93c5fd')+'">'+insSg(r.v)+'</div></div>';}).join('');
+ var flags='<div class="inslbl">C. 확인 필요 <span style="font-weight:400">(데이터 밖 원인 후보)</span></div>'+[
+  ['📉','<b>특정 통신사·유형 급감</b> → 통신사 지원금/정책 변동 가능성. <u>프로모 캘린더·정책 공지 확인</u>'],
+  ['🏷️','<b>특정 주 변동</b> → 매장 세일·단가 변경 겹쳤는지 <u>영업/매장 일정 확인</u>'],
+  ['🙋','<b>특정 상담사 급락</b> → 결근·전환배치·시스템 이슈인지 <u>근무표·장애 이력 대조</u>']
+ ].map(function(f){return '<div class="insflag"><span>'+f[0]+'</span><div>'+f[1]+'</div></div>';}).join('');
+ var itp='<div class="insbr" style="margin-top:10px"><div class="h">해석</div>'+(mi+1)+'월 무선 <b style="color:#93c5fd">'+insSg(dT)+'건</b> 중 인원·영업일로 설명되는 건 <b>'+insSg(bHead+bDay)+'건</b>, 나머지 <b style="color:#fca5a5">'+insSg(bRest)+'건은 데이터 밖 요인</b>입니다. 단가·세일·정책은 건수만으론 못 가르니 "확인 필요"를 사람이 점검하세요.</div>';
+ return insSec('🔍 ② 증감 원인 분해','op',wf+'<div style="height:10px"></div>'+brg+'<div style="height:10px"></div>'+flags+itp);
+}
+function insTrendHTML(isOp,GOAL){
+ var D=INS_DATA,W=820,H=200,pad=26,i;
+ var maxv=Math.max(Math.max.apply(null,D.WL.concat(D.WR)),GOAL)*1.1||1;
+ function X(i){return pad+i*(W-2*pad)/11;}function Y(v){return H-pad-v/maxv*(H-2*pad);}
+ function path(a){return a.map(function(v,i){return (i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);}).join(' ');}
+ var g='';
+ g+='<line x1="'+pad+'" y1="'+Y(GOAL).toFixed(1)+'" x2="'+(W-pad)+'" y2="'+Y(GOAL).toFixed(1)+'" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5 4"/>';
+ g+='<text x="'+(W-pad)+'" y="'+(Y(GOAL)-5).toFixed(1)+'" font-size="10" fill="#fbbf24" text-anchor="end">목표 '+nf(GOAL)+'</text>';
+ if(isOp&&D.hasLy)g+='<path d="'+path(D.WLly)+'" fill="none" stroke="#5fd38a" stroke-width="1.5" stroke-dasharray="4 3" opacity=".5"/>';
+ g+='<path d="'+path(D.WL)+'" fill="none" stroke="#5fd38a" stroke-width="2.5"/>';
+ g+='<path d="'+path(D.WR)+'" fill="none" stroke="#38bdf8" stroke-width="2.5"/>';
+ for(i=0;i<12;i++){g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(D.WL[i]).toFixed(1)+'" r="2.5" fill="#5fd38a"/><circle cx="'+X(i).toFixed(1)+'" cy="'+Y(D.WR[i]).toFixed(1)+'" r="2.5" fill="#38bdf8"/>';g+='<text x="'+X(i).toFixed(1)+'" y="'+(H-6)+'" font-size="9" fill="#8591a8" text-anchor="middle">'+(i+1)+'</text>';}
+ var sv='<div style="height:200px"><svg viewBox="0 0 820 200" preserveAspectRatio="none" style="width:100%;height:100%;overflow:visible">'+g+'</svg></div>';
+ var lg='<div class="inslg"><span><i style="background:#5fd38a"></i>무선</span><span><i style="background:#38bdf8"></i>유선</span><span><i style="background:#fbbf24"></i>목표</span>'+(isOp&&D.hasLy?'<span><i style="background:#5fd38a;opacity:.5"></i>작년 무선</span>':'')+'</div>';
+ var inner=sv+lg;
+ if(isOp){
+  var mi=D.lastMi,mix=D.curMix;
+  var tbl='<div class="inslbl" style="margin-top:14px">채널 드릴다운 ('+(mi+1)+'월 무선)</div><table class="insdt"><tr><th>통신사</th><th>신규</th><th>번이</th><th>기변</th><th>계</th></tr>'+
+   CH.map(function(c){var a=mix[c],s=a[0]+a[1]+a[2];return '<tr><td>'+c+'</td><td>'+nf(a[0])+'</td><td>'+nf(a[1])+'</td><td>'+nf(a[2])+'</td><td><b>'+nf(s)+'</b></td></tr>';}).join('')+'</table>';
+  inner+=tbl+'<div class="insedit">목표(무선/월) <input type="number" id="insGoalIn" value="'+GOAL+'"> <button id="insGoalBtn">적용</button> <span>운영총괄만 수정</span></div>';
+ }
+ return insSec('📈 ③ 추이 · 목표',isOp?'op':'mg',inner);
+}
+function insAlertHTML(isOp,isMg,mi,GOAL){
+ var D=INS_DATA,items=[];
+ if(isOp){var wl=D.WL[mi],rate=GOAL?Math.round(wl/GOAL*100):0;items.push({c:rate<100?'bad':'ok',ic:rate<100?'⛔':'✅',t:'<b>'+(rate<100?'목표 미달':'목표 달성')+'</b> — '+(mi+1)+'월 무선 '+nf(wl)+'건, 목표 '+nf(GOAL)+' 대비 '+rate+'%'});}
+ // 전일 대비 (ops+mgr)
+ var y1=new Date(Date.now()-86400000),y2=new Date(Date.now()-172800000);
+ function fmt(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+ var d1=D.daily[fmt(y1)]||0,d2=D.daily[fmt(y2)]||0;
+ if(d2>0){var ch=Math.round((d1-d2)/d2*100);items.push({c:ch<=-15?'warn':'ok',ic:ch<=-15?'📉':'📈',t:'<b>전일 대비 '+(ch>=0?'+':'')+ch+'%</b> — 어제 무선 '+nf(d1)+'건 (그제 '+nf(d2)+'건)'});}
+ // 마감 대사 (ops+mgr)
+ if(D.recon){var R=D.recon,rm=(D.reconMi+1)+'월';if(R.piv<=0)items.push({c:'warn',ic:'🕗',t:'<b>'+rm+' 대사 대기</b> — 전산 피벗 미업로드. 업로드 후 대조됩니다'});else if(R.piv===R.per)items.push({c:'ok',ic:'✅',t:'<b>'+rm+' 마감 정상</b> — 전산 대사 일치, 월 마감 확정(잠금) 가능'});else items.push({c:'bad',ic:'⚠️',t:'<b>'+rm+' 대사 불일치</b> — 피벗 '+nf(R.piv)+' vs 입력 '+nf(R.per)+' ('+insSg(R.per-R.piv)+')'});}
+ var note='<div class="insnote">※ "미입력 상담사"는 여기 안 뜨고, 해당 상담사 본인 홈 코치로 리마인드가 갑니다.</div>';
+ return insSec('🔔 ④ 운영 알림',isOp?'op':'mg',(items.length?items.map(function(a){return '<div class="insalert '+a.c+'"><span>'+a.ic+'</span><div>'+a.t+'</div></div>';}).join(''):'<div style="color:#8591a8;font-size:12.5px">표시할 알림이 없습니다.</div>')+note);
+}
+function insDraw(){
+ var box=document.getElementById('insBody');if(!box||!INS_DATA)return;
+ var isOp=(ROLE==='ops'||ROLE==='admin'),isMg=(ROLE==='mgr'),mi=INS_DATA.lastMi,GOAL=INS_GOAL||7500,h='';
+ if(isOp){h+=insBriefHTML(mi)+insDecompHTML(mi);}
+ h+=insTrendHTML(isOp,GOAL);
+ h+=insAlertHTML(isOp,isMg,mi,GOAL);
+ box.innerHTML=h;
+ var gb=document.getElementById('insGoalBtn');if(gb)gb.onclick=function(){var v=parseInt(document.getElementById('insGoalIn').value,10);if(v>0){insGoalSave(v);insDraw();}};
+}
+// 상담사 홈 — 미입력 리마인드
+function coachRemindHTML(){
+ if(ROLE!=='staff')return '';
+ var td=(typeof v2Today==='function')?v2Today():REP_DATE;
+ try{if(typeof schStatusOn==='function'&&schStatusOn(ME,td)==='휴무')return '';}catch(e){}
+ if(window.MY_DAILY&&(MY_DAILY[td]|0)>0)return '';
+ if(!window.MY_DAILY)return '';
+ return '<section><div style="background:#3a2e14;border:1px solid #a16207;color:#fde68a;border-radius:10px;padding:11px 13px;font-size:13px">📝 오늘 아직 <b>개통 미입력</b>이에요. 마감 전 <b>실적 입력</b>에서 등록해 주세요.</div></section>';
+}
+function go(pg){if(PAGE==='Input'&&pg!=='Input'&&typeof changed==='function'&&changed()){if(!confirm('저장하지 않은 입력이 있습니다. 저장 없이 이동할까요?'))return;}PAGE=pg;['Home','Input','Report','Board','Trend','Prod','Actual','Recruit','Interview','Schedule','Eval','IntRec','Review','Mind','MonthAgg','Insight','Join'].forEach(k=>$('pg'+k).classList.toggle('hide',k!==pg));
  $('crumb').classList.add('hide');if(pg!=='Home'){var _sec=$('pg'+pg).querySelector('h2');var _hb=$('home');if(_sec&&_hb&&_hb.parentNode!==_sec)_sec.appendChild(_hb);}
- if(pg==='Input')renderInput();if(pg==='Report')renderReport();if(pg==='Board')renderBoard();if(pg==='Trend')renderTrend();if(pg==='Actual')renderActual();if(pg==='Prod')renderProd();if(pg==='Recruit')renderRecruit();if(pg==='Interview')renderInterview();if(pg==='Schedule')renderSchedule();if(pg==='Eval')renderEval();if(pg==='IntRec')renderIntRec();if(pg==='Review')renderReview();if(pg==='Mind')renderMind();if(pg==='MonthAgg')renderMonthAgg();if(pg==='Join')renderJoin();
+ if(pg==='Input')renderInput();if(pg==='Report')renderReport();if(pg==='Board')renderBoard();if(pg==='Trend')renderTrend();if(pg==='Actual')renderActual();if(pg==='Prod')renderProd();if(pg==='Recruit')renderRecruit();if(pg==='Interview')renderInterview();if(pg==='Schedule')renderSchedule();if(pg==='Eval')renderEval();if(pg==='IntRec')renderIntRec();if(pg==='Review')renderReview();if(pg==='Mind')renderMind();if(pg==='MonthAgg')renderMonthAgg();if(pg==='Insight')renderInsight();if(pg==='Join')renderJoin();
  window.scrollTo(0,0);
  if(!window._navPop){try{if(pg==='Home')history.replaceState({pg:'Home'},'');else history.pushState({pg:pg},'');}catch(e){}}}
 $('home').onclick=()=>go('Home');
