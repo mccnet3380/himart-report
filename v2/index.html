@@ -1759,6 +1759,14 @@ function insAlertHTML(isOp,isMg,mi,GOAL){
 }
 // ⑤ 플래그십 사전예약/개통 정리 (운영총괄) — 제조사·모델 자유, 등급 탭, 사전예약·실개통 통신사×유형
 var PO_TYPES=['기변','번이','신규'],PO_MAKERS=['삼성','애플','기타'];
+// 현재 플래그십 라인업 프리셋 (이름·등급은 선택 후 자유 수정)
+var PO_PRESETS=[
+ {maker:'삼성',label:'갤럭시 S26',grades:['S26','S26+','S26 울트라']},
+ {maker:'삼성',label:'갤럭시 Z 폴드8',grades:['폴드8','폴드8 울트라']},
+ {maker:'삼성',label:'갤럭시 Z 플립8',grades:['플립8']},
+ {maker:'애플',label:'아이폰 18',grades:['18','18 Air','18 Pro','18 Pro Max','Duo(폴더블)']},
+ {maker:'애플',label:'아이폰 17',grades:['17','17 Air','17 Pro','17 Pro Max']}
+];
 function poArr(g,kind,ch){return (g&&g[kind]&&g[kind][ch])||[0,0,0];}
 function poSumG(g,kind){var t=0;CH.forEach(function(ch){var r=poArr(g,kind,ch);t+=(r[0]|0)+(r[1]|0)+(r[2]|0);});return t;}
 function poSumC(c,kind){var t=0;(c.grades||[]).forEach(function(g){t+=poSumG(g,kind);});return t;}
@@ -1776,7 +1784,8 @@ function insPreorderHTML(){
  var cps=INS_PO||[],sel=INS_PO_SEL||0;if(sel>=cps.length)sel=cps.length-1;if(sel<0)sel=0;INS_PO_SEL=sel;
  var cur=cps[sel],E=(window.HM&&HM.esc)?HM.esc:function(x){return x==null?'':''+x;};
  var h='<div class="insnote" style="border-top:0;margin-top:0;padding-top:0">모델·등급 이름은 <b>기본값(베이스)일 뿐 언제든 수정</b>할 수 있습니다. 모델을 추가하고(갤럭시·폴드·아이폰·에어·듀오 등), 모델 안 <b>등급 탭</b>을 자유롭게 이름 바꿔(폴드/플립/Pro Max…) <b>사전예약·실개통</b>(통신사×유형)을 적으세요. 전환율 자동 계산.</div>';
- h+='<div class="insedit" style="margin:6px 0 8px"><select id="poSel">'+(cps.length?cps.map(function(c,i){return '<option value="'+i+'"'+(i===sel?' selected':'')+'>'+E((c.maker?'['+c.maker+'] ':'')+(c.label||c.model||('모델'+(i+1))))+'</option>';}).join(''):'<option>— 없음 —</option>')+'</select><button id="poNew">+ 새 모델</button>'+(cur?'<button id="poDel" style="background:#4a1f1f;border-color:#7f1d1d;color:#fecaca">모델 삭제</button>':'')+'</div>';
+ h+='<div class="insedit" style="margin:6px 0 8px"><select id="poSel">'+(cps.length?cps.map(function(c,i){return '<option value="'+i+'"'+(i===sel?' selected':'')+'>'+E((c.maker?'['+c.maker+'] ':'')+(c.label||c.model||('모델'+(i+1))))+'</option>';}).join(''):'<option>— 없음 —</option>')+'</select><button id="poNew">+ 직접 입력</button>'+(cur?'<button id="poDel" style="background:#4a1f1f;border-color:#7f1d1d;color:#fecaca">모델 삭제</button>':'')+'</div>';
+ h+='<div class="insedit" style="margin:0 0 8px">빠른 추가 <select id="poPreset"><option value="">— 플래그십 프리셋 선택 —</option>'+PO_PRESETS.map(function(p,i){return '<option value="'+i+'">['+p.maker+'] '+p.label+'</option>';}).join('')+'</select> <span style="color:#8591a8">고르면 등급까지 자동 생성</span></div>';
  if(!cur){h+='<div style="color:#8591a8;font-size:12.5px">아직 등록된 모델이 없습니다. <b>+ 새 모델</b>로 추가하세요 (예: 갤럭시 S26, 아이폰 17 Pro).</div>';return insSec('📱 ⑤ 플래그십 사전예약·개통 정리','op',h);}
  insPoEnsure(cur);var gi=cur.gsel||0,g=cur.grades[gi];
  h+='<div class="insedit" style="margin-bottom:6px">제조사 <select id="poMaker">'+PO_MAKERS.map(function(m){return '<option'+((cur.maker||'삼성')===m?' selected':'')+'>'+m+'</option>';}).join('')+'</select> 모델명 <input id="poLabel" value="'+E(cur.label||'')+'" style="width:200px" placeholder="예: 갤럭시 S26 / 아이폰 17 Pro"></div>';
@@ -1815,6 +1824,7 @@ function insPoSave(){var m=document.getElementById('poMsg');insPoCollect();if(m)
 function insPoWire(){
  var s=document.getElementById('poSel');if(s)s.onchange=function(){insPoCollect();insPoPersist();INS_PO_SEL=+this.value;insDraw();};
  var n=document.getElementById('poNew');if(n)n.onclick=function(){var nm=prompt('모델명 (예: 갤럭시 S26 / 아이폰 17 Pro)');if(nm){if(INS_PO.length)insPoCollect();var mk=insPoGuessMaker(nm);INS_PO.push({id:'po'+Date.now(),maker:mk,label:nm,model:nm,note:'',grades:insPoDefGrades(mk),gsel:0});INS_PO_SEL=INS_PO.length-1;insPoPersist();insDraw();}};
+ var pp=document.getElementById('poPreset');if(pp)pp.onchange=function(){if(this.value==='')return;var p=PO_PRESETS[+this.value];if(INS_PO.length)insPoCollect();INS_PO.push({id:'po'+Date.now(),maker:p.maker,label:p.label,model:p.label,note:'',grades:p.grades.map(function(n){return {name:n,book:{},act:{}};}),gsel:0});INS_PO_SEL=INS_PO.length-1;insPoPersist();insDraw();};
  var d=document.getElementById('poDel');if(d)d.onclick=function(){if(confirm('이 모델을 삭제할까요?')){INS_PO.splice(INS_PO_SEL,1);INS_PO_SEL=0;insPoPersist();insDraw();}};
  var mk=document.getElementById('poMaker');if(mk)mk.onchange=function(){var c=INS_PO[INS_PO_SEL];if(c){c.maker=this.value;insPoPersist();insDraw();}};
  document.querySelectorAll('.potab').forEach(function(b){b.onclick=function(){insPoCollect();var c=INS_PO[INS_PO_SEL];c.gsel=+this.dataset.gi;insPoPersist();insDraw();};});
