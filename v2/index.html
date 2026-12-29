@@ -1775,14 +1775,14 @@ function poGrid(g,kind,title){
 function insPreorderHTML(){
  var cps=INS_PO||[],sel=INS_PO_SEL||0;if(sel>=cps.length)sel=cps.length-1;if(sel<0)sel=0;INS_PO_SEL=sel;
  var cur=cps[sel],E=(window.HM&&HM.esc)?HM.esc:function(x){return x==null?'':''+x;};
- var h='<div class="insnote" style="border-top:0;margin-top:0;padding-top:0">모델을 자유롭게 추가하고(갤럭시·폴더블·아이폰 등), 모델 안에서 <b>등급 탭</b>으로 S/S+/울트라를 나눠 <b>사전예약·실개통</b>(통신사×유형)을 적으세요. 전환율은 자동 계산됩니다.</div>';
+ var h='<div class="insnote" style="border-top:0;margin-top:0;padding-top:0">모델·등급 이름은 <b>기본값(베이스)일 뿐 언제든 수정</b>할 수 있습니다. 모델을 추가하고(갤럭시·폴드·아이폰·에어·듀오 등), 모델 안 <b>등급 탭</b>을 자유롭게 이름 바꿔(폴드/플립/Pro Max…) <b>사전예약·실개통</b>(통신사×유형)을 적으세요. 전환율 자동 계산.</div>';
  h+='<div class="insedit" style="margin:6px 0 8px"><select id="poSel">'+(cps.length?cps.map(function(c,i){return '<option value="'+i+'"'+(i===sel?' selected':'')+'>'+E((c.maker?'['+c.maker+'] ':'')+(c.label||c.model||('모델'+(i+1))))+'</option>';}).join(''):'<option>— 없음 —</option>')+'</select><button id="poNew">+ 새 모델</button>'+(cur?'<button id="poDel" style="background:#4a1f1f;border-color:#7f1d1d;color:#fecaca">모델 삭제</button>':'')+'</div>';
  if(!cur){h+='<div style="color:#8591a8;font-size:12.5px">아직 등록된 모델이 없습니다. <b>+ 새 모델</b>로 추가하세요 (예: 갤럭시 S26, 아이폰 17 Pro).</div>';return insSec('📱 ⑤ 플래그십 사전예약·개통 정리','op',h);}
  insPoEnsure(cur);var gi=cur.gsel||0,g=cur.grades[gi];
  h+='<div class="insedit" style="margin-bottom:6px">제조사 <select id="poMaker">'+PO_MAKERS.map(function(m){return '<option'+((cur.maker||'삼성')===m?' selected':'')+'>'+m+'</option>';}).join('')+'</select> 모델명 <input id="poLabel" value="'+E(cur.label||'')+'" style="width:200px" placeholder="예: 갤럭시 S26 / 아이폰 17 Pro"></div>';
  // 등급 탭
  h+='<div class="inslbl">등급 (세부 모델)</div><div class="insedit" style="margin-bottom:2px">'+cur.grades.map(function(gr,ix){return '<button class="potab" data-gi="'+ix+'" style="'+(ix===gi?'background:#17305a;border-color:#3b6bd6;color:#dbe7ff':'')+'">'+E(gr.name)+'</button>';}).join('')+'<button id="poGAdd">+ 등급</button></div>';
- h+='<div class="insedit" style="margin:0 0 4px"><button id="poGRen" style="padding:4px 9px">등급명 변경</button>'+(cur.grades.length>1?'<button id="poGDel" style="padding:4px 9px;background:#4a1f1f;border-color:#7f1d1d;color:#fecaca">등급 삭제</button>':'')+'<span style="color:#8591a8">현재 등급: <b style="color:#dbe7ff">'+E(g.name)+'</b></span></div>';
+ h+='<div class="insedit" style="margin:0 0 4px">현재 등급명 <input id="poGName" value="'+E(g.name)+'" style="width:150px"> <span style="color:#8591a8">(자유 수정 — 폴드/플립/에어/듀오 등)</span>'+(cur.grades.length>1?' <button id="poGDel" style="padding:4px 9px;background:#4a1f1f;border-color:#7f1d1d;color:#fecaca">등급 삭제</button>':'')+'</div>';
  h+=poGrid(g,'book','🎫 사전예약 ('+E(g.name)+' · 통신사×유형)');
  h+=poGrid(g,'act','📶 실개통 ('+E(g.name)+' · 통신사×유형)');
  h+='<div class="insedit" style="margin-top:6px"><span id="poConv" style="font-weight:800;color:#9ec1ff">전환율 —</span></div>';
@@ -1818,8 +1818,9 @@ function insPoWire(){
  var d=document.getElementById('poDel');if(d)d.onclick=function(){if(confirm('이 모델을 삭제할까요?')){INS_PO.splice(INS_PO_SEL,1);INS_PO_SEL=0;insPoPersist();insDraw();}};
  var mk=document.getElementById('poMaker');if(mk)mk.onchange=function(){var c=INS_PO[INS_PO_SEL];if(c){c.maker=this.value;insPoPersist();insDraw();}};
  document.querySelectorAll('.potab').forEach(function(b){b.onclick=function(){insPoCollect();var c=INS_PO[INS_PO_SEL];c.gsel=+this.dataset.gi;insPoPersist();insDraw();};});
- var ga=document.getElementById('poGAdd');if(ga)ga.onclick=function(){var nm=prompt('등급명 (예: 기본 / S+ / 울트라 / Pro Max)');if(nm){insPoCollect();var c=INS_PO[INS_PO_SEL];c.grades.push({name:nm,book:{},act:{}});c.gsel=c.grades.length-1;insPoPersist();insDraw();}};
- var gr=document.getElementById('poGRen');if(gr)gr.onclick=function(){var c=INS_PO[INS_PO_SEL],g=c.grades[c.gsel||0];var nm=prompt('등급명 변경',g.name);if(nm){insPoCollect();g.name=nm;insPoPersist();insDraw();}};
+ var ga=document.getElementById('poGAdd');if(ga)ga.onclick=function(){var nm=prompt('등급명 (예: 기본 / S+ / 울트라 / 폴드 / 에어 / Pro Max)');if(nm){insPoCollect();var c=INS_PO[INS_PO_SEL];c.grades.push({name:nm,book:{},act:{}});c.gsel=c.grades.length-1;insPoPersist();insDraw();}};
+ var gn=document.getElementById('poGName');if(gn)gn.onchange=function(){insPoCollect();var c=INS_PO[INS_PO_SEL];c.grades[c.gsel||0].name=this.value||c.grades[c.gsel||0].name;insPoPersist();insDraw();};
+ var lb=document.getElementById('poLabel');if(lb)lb.onchange=function(){var c=INS_PO[INS_PO_SEL];if(c){c.label=this.value;insPoPersist();insDraw();}};
  var gd=document.getElementById('poGDel');if(gd)gd.onclick=function(){var c=INS_PO[INS_PO_SEL];if(c.grades.length>1&&confirm('현재 등급을 삭제할까요?')){c.grades.splice(c.gsel||0,1);c.gsel=0;insPoPersist();insDraw();}};
  var sv=document.getElementById('poSave');if(sv)sv.onclick=insPoSave;
  document.querySelectorAll('.poin').forEach(function(inp){inp.oninput=insPoRecalc;});insPoRecalc();}
