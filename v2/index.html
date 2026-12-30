@@ -272,9 +272,6 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 <div class="rep" id="repCard"></div>
 <div style="display:flex;gap:8px;margin:9px 0 2px"><button id="repSaveJpg" class="repbtn">📷 이미지 저장(JPG)</button><button id="repCopyImg" class="repbtn">📋 이미지 복사</button></div>
 <div class="note">📷 이 화면이 그대로 이미지(JPG)로 저장·전송됩니다 — 기존 보고 양식 유지. ① 인원현황(근무표) · ② 통신사별 신규/번이/기변·유선 수량 · ③ 데일리 브리핑.</div>
-<div class="rep" id="staffCard" style="margin-top:14px"></div>
-<div style="display:flex;gap:8px;margin:9px 0 2px"><button id="staffSaveJpg" class="repbtn">📷 상담사별 저장(JPG)</button><button id="staffCopyImg" class="repbtn">📋 상담사별 복사</button></div>
-<div class="note">📷 상담사별 개통 — 해당일 수량·기여도와 월 누적·누적 기여도. 상담사 각자의 '실적 입력'이 자동 집계됩니다.</div>
 </section></div>
 
 <!-- 전체 실적 조회 -->
@@ -369,6 +366,13 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 <div id="pgPreorder" class="hide"><section>
 <h2>📱 플래그십 사전예약·개통 <span class="badge" style="background:#2F6B4F">운영 전용</span></h2>
 <div id="poBody" class="insbox"></div>
+</section></div>
+<div id="pgStaffRep" class="hide"><section>
+<h2>👥 상담사별 개통 실적 <span class="badge" style="background:#2F6B4F">운영 전용</span></h2>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span style="font-size:12px;color:#8591a8;font-weight:700">📅 날짜</span><input type="date" id="staffDate" style="font-size:13px;padding:7px 9px;border:2px solid #2F6B4F;border-radius:9px;font-weight:700;color:#e8edf5"><button id="staffTodayBtn" style="font-size:12px;font-weight:700;border:1px solid #2a3447;background:#171d2b;color:#2F6B4F;border-radius:8px;padding:8px 12px;cursor:pointer">오늘</button></div>
+<div class="rep" id="staffCard"></div>
+<div style="display:flex;gap:8px;margin:9px 0 2px"><button id="staffSaveJpg" class="repbtn">📷 이미지 저장(JPG)</button><button id="staffCopyImg" class="repbtn">📋 이미지 복사</button></div>
+<div class="note">📷 상담사별 개통 — 해당일 수량·기여도와 월 누적·누적 기여도. 상담사 각자의 '실적 입력'이 자동 집계됩니다. (운영총괄 전용)</div>
 </section></div>
 <div id="pgActual" class="hide"><section>
 <h2>📊 개통실적 <span class="badge" style="background:#2F6B4F">전체</span></h2>
@@ -524,6 +528,7 @@ if(!PEOPLE.some(function(p){return p.n===ME;})){var _np={n:ME,mon:0,day:0,dayY:0
 if(!LOG[ME]){LOG[ME]=[];LOGc[ME]=[];Wc[ME]=blankW();HRc[ME]=logToHr([]);}
 const REP_DATE=v2Today(); // 보고 기준일(오늘 동적)
 let REP_SEL_DATE=((typeof v2Today==='function')?v2Today():REP_DATE); // 보고 선택 날짜(기본 오늘)
+let STF_DATE=((typeof v2Today==='function')?v2Today():REP_DATE); // 상담사별 실적 선택 날짜
 
 // ---- 공통 집계 ----
 function edited(n){return LOGc[n].length>0;}
@@ -546,6 +551,7 @@ const MENU_BASE=[
  {k:'MonthAgg',id:'MonthAgg',ic:'📊',t:'월간 채널별 집계',d:'통신사·유형·유선 월 합계',roles:['ops'],grp:'운영 전용'},
  {k:'Insight',id:'Insight',ic:'💡',t:'실적 인사이트',d:'AI 브리핑·증감 원인·추이',roles:['mgr','ops'],grp:'운영 전용'},
  {k:'Preorder',id:'Preorder',ic:'📱',t:'플래그십 사전예약',d:'사전예약·실개통·전환율 관리',roles:['ops'],grp:'운영 전용'},
+ {k:'StaffRep',id:'StaffRep',ic:'👥',t:'상담사별 개통 실적',d:'당일·누적 수량·기여도 (JPG)',roles:['ops'],grp:'운영 전용'},
  {k:'Schedule',id:'Schedule',ic:'📅',t:'근무표',d:'주간 근무·휴무 · 전체 공개',roles:['staff','mgr','ops'],grp:'내 업무'},
  {k:'Report',id:'Report',ic:'🧾',t:'개통실적 · 보고',d:'15시/마감·전산대조·브리핑',roles:['mgr','ops'],grp:'관리자'},
  {k:'Prod',id:'Prod',ic:'📊',t:'개통 생산성 상세',d:'무선·유선·합산·드릴다운',roles:['ops'],grp:'운영 전용'},
@@ -982,12 +988,19 @@ function renderReport(){
   var cum={SKT:0,KT:0,'LGU+':0,'유선':0},tot=0;(res[2]||[]).forEach(function(e){var w=(e.ty==='단품'||e.ty==='번들');if(w)cum['유선']+=(e.qty|0);else if(cum[e.ch]!=null)cum[e.ch]+=(e.qty|0);tot+=(e.qty|0);});
   REP_CUM=cum;REP_MONTOT=tot;
   if(res[3]&&res[3][0]&&res[3][0].data&&res[3][0].data.days)REP_BRIEF=res[3][0].data.days;
-  renderReportNow();repBriefFill();renderStaffReport();
+  renderReportNow();repBriefFill();
  }).catch(function(){renderReportNow();});
+}
+function renderStaffPage(){
+ var _td=(typeof v2Today==='function')?v2Today():REP_DATE;
+ var di=document.getElementById('staffDate');if(di){di.value=STF_DATE;di.max=_td;di.onchange=function(){STF_DATE=this.value||_td;renderStaffReport();};}
+ var tb=document.getElementById('staffTodayBtn');if(tb)tb.onclick=function(){STF_DATE=_td;var d=document.getElementById('staffDate');if(d)d.value=_td;renderStaffReport();};
+ if(window.HM&&HM.afetch&&!SCH_DATA_REAL){HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){if(j&&j[0]&&j[0].data&&j[0].data.people){SCH_DATA=j[0].data;SCH_DATA_REAL=true;v2SyncStaff();if(PAGE==='StaffRep')renderStaffReport();}}).catch(function(){});}
+ renderStaffReport();
 }
 function renderStaffReport(){
  var box=document.getElementById('staffCard');if(!box)return;
- var date=REP_SEL_DATE,E=(window.HM&&HM.esc)?HM.esc:function(x){return x;};
+ var date=STF_DATE,E=(window.HM&&HM.esc)?HM.esc:function(x){return x;};
  var p=date.split('-'),dl=(+p[1])+'/'+(+p[2]);
  if(!(window.HM&&HM.afetch)){box.innerHTML='<div style="color:#8591a8;padding:14px">데이터 연결 필요</div>';return;}
  // 관리자 제외용 집합
@@ -1996,9 +2009,9 @@ function coachRemindHTML(){
  if(!window.MY_DAILY)return '';
  return '<section><div style="background:#3a2e14;border:1px solid #a16207;color:#fde68a;border-radius:10px;padding:11px 13px;font-size:13px">📝 오늘 아직 <b>개통 미입력</b>이에요. 마감 전 <b>실적 입력</b>에서 등록해 주세요.</div></section>';
 }
-function go(pg){if(PAGE==='Input'&&pg!=='Input'&&typeof changed==='function'&&changed()){if(!confirm('저장하지 않은 입력이 있습니다. 저장 없이 이동할까요?'))return;}PAGE=pg;['Home','Input','Report','Board','Trend','Prod','Actual','Recruit','Interview','Schedule','Eval','IntRec','Review','Mind','MonthAgg','Insight','Preorder','Join'].forEach(k=>$('pg'+k).classList.toggle('hide',k!==pg));
+function go(pg){if(PAGE==='Input'&&pg!=='Input'&&typeof changed==='function'&&changed()){if(!confirm('저장하지 않은 입력이 있습니다. 저장 없이 이동할까요?'))return;}PAGE=pg;['Home','Input','Report','Board','Trend','Prod','Actual','Recruit','Interview','Schedule','Eval','IntRec','Review','Mind','MonthAgg','Insight','Preorder','StaffRep','Join'].forEach(k=>$('pg'+k).classList.toggle('hide',k!==pg));
  $('crumb').classList.add('hide');if(pg!=='Home'){var _sec=$('pg'+pg).querySelector('h2');var _hb=$('home');if(_sec&&_hb&&_hb.parentNode!==_sec)_sec.appendChild(_hb);}
- if(pg==='Input')renderInput();if(pg==='Report')renderReport();if(pg==='Board')renderBoard();if(pg==='Trend')renderTrend();if(pg==='Actual')renderActual();if(pg==='Prod')renderProd();if(pg==='Recruit')renderRecruit();if(pg==='Interview')renderInterview();if(pg==='Schedule')renderSchedule();if(pg==='Eval')renderEval();if(pg==='IntRec')renderIntRec();if(pg==='Review')renderReview();if(pg==='Mind')renderMind();if(pg==='MonthAgg')renderMonthAgg();if(pg==='Insight')renderInsight();if(pg==='Preorder')renderPreorder();if(pg==='Join')renderJoin();
+ if(pg==='Input')renderInput();if(pg==='Report')renderReport();if(pg==='Board')renderBoard();if(pg==='Trend')renderTrend();if(pg==='Actual')renderActual();if(pg==='Prod')renderProd();if(pg==='Recruit')renderRecruit();if(pg==='Interview')renderInterview();if(pg==='Schedule')renderSchedule();if(pg==='Eval')renderEval();if(pg==='IntRec')renderIntRec();if(pg==='Review')renderReview();if(pg==='Mind')renderMind();if(pg==='MonthAgg')renderMonthAgg();if(pg==='Insight')renderInsight();if(pg==='Preorder')renderPreorder();if(pg==='StaffRep')renderStaffPage();if(pg==='Join')renderJoin();
  window.scrollTo(0,0);
  if(!window._navPop){try{if(pg==='Home')history.replaceState({pg:'Home'},'');else history.pushState({pg:pg},'');}catch(e){}}}
 $('home').onclick=()=>go('Home');
