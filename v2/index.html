@@ -1493,30 +1493,45 @@ function schTrHTML(){
  var names=trStaffNames();
  if(!TR_DATESEL)TR_DATESEL=trToday();
  var selStyle='background:#0f1626;color:#e8edf5;border:1px solid #2a3447;border-radius:9px;padding:8px 9px;font:inherit;font-size:13px';
- // A. 교육생(신규) 지정
- var pool=names.filter(function(n){return TR_SET.indexOf(n)<0;});
- var chips=TR_SET.length?TR_SET.map(function(n){return '<span class="trchip">🎓 '+E(n)+' <button class="trDel" data-n="'+E(n)+'">×</button></span>';}).join(''):'<span class="schhint">지정된 교육중 상담사가 없습니다.</span>';
- var h='<details class="schsum" style="margin-top:10px"><summary>🎓 교육중 상담사 ('+TR_SET.length+'명) · 교육 담당 배정</summary><div style="padding:8px 2px">';
- h+='<div style="font-size:12px;font-weight:800;color:#cbd5e1;margin-bottom:5px">① 교육생(신규) 지정</div>';
- h+='<div id="trChips">'+chips+'</div>';
- h+='<div style="display:flex;gap:6px;margin-top:8px"><select id="trAddSel" style="flex:1;'+selStyle+'">'+trOpts(pool,'','+ 교육생 추가')+'</select><button id="trAdd" class="schup">추가</button></div>';
- // B. 날짜별 교육자(멘토) 배정
- h+='<div style="font-size:12px;font-weight:800;color:#cbd5e1;margin:14px 0 5px">② 교육 담당 배정 <span style="font-weight:600;color:#8591a8">(날짜별 — 매일 바뀌어도 됨)</span></div>';
+ var h='<details class="schsum" style="margin-top:10px"><summary>🎓 교육 담당 배정 · 교육중 '+TR_SET.length+'명</summary><div style="padding:8px 2px">';
+ // ① 배정: 교육자 ▶ 교육생
+ h+='<div style="font-size:12px;font-weight:800;color:#cbd5e1;margin-bottom:5px">① 교육 배정 <span style="font-weight:600;color:#8591a8">(교육자 ▶ 교육생 · 날짜별 — 매일 바뀌어도 됨)</span></div>';
  h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">날짜 <input type="date" id="trDate" value="'+TR_DATESEL+'" style="'+selStyle+'"></div>';
- if(!TR_SET.length){h+='<div class="schhint">먼저 ①에서 교육생을 지정하세요.</div>';}
- else{h+='<table class="sumtbl" style="margin-top:2px"><thead><tr><th class="nm">교육생</th><th style="text-align:left">교육자(멘토)</th></tr></thead><tbody>';
-  TR_SET.forEach(function(n){var cur=trMentor(n,TR_DATESEL);h+='<tr><td class="nm">🎓 '+E(n)+'</td><td style="text-align:left"><select class="trMenSel" data-n="'+E(n)+'" style="'+selStyle+';min-width:150px">'+trOpts(names,cur,'(미지정)')+'</select></td></tr>';});
+ if(!names.length){h+='<div class="schhint">근무표 명단을 먼저 불러온 뒤 배정하세요.</div>';}
+ else{
+  h+='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'
+   +'<select id="trMentorSel" style="'+selStyle+';min-width:120px">'+trOpts(names,'','교육자 선택')+'</select>'
+   +'<span style="color:#60a5fa;font-weight:900">▶</span>'
+   +'<select id="trTraineeSel" style="'+selStyle+';min-width:120px">'+trOpts(names,'','교육생 선택')+'</select>'
+   +'<button id="trPairAdd" class="schup">추가</button></div>';
+ }
+ // 그 날짜 배정 목록
+ var men=TR_MEN[TR_DATESEL]||{},ks=Object.keys(men);
+ if(ks.length){h+='<table class="sumtbl" style="margin-top:8px"><thead><tr><th style="text-align:left">교육자</th><th style="text-align:left">교육생</th><th></th></tr></thead><tbody>';
+  ks.forEach(function(t){h+='<tr><td class="nm">'+E(men[t])+'</td><td style="text-align:left">🎓 '+E(t)+'</td><td><button class="trPairDel" data-t="'+E(t)+'" style="padding:2px 8px;background:#2a1113;border:1px solid #7f1d1d;color:#fecaca;border-radius:6px;cursor:pointer;font-size:11px">삭제</button></td></tr>';});
   h+='</tbody></table>';}
- h+='<div class="schhint" style="margin-top:6px">지정하면 근무표·실적·인사이트에 🎓교육중으로 표시되고, 인사이트 급락·하위 경고에서는 제외됩니다. 교육이 끝나면 ①에서 × 로 해제하세요.</div>';
+ else{h+='<div class="schhint" style="margin-top:6px">이 날짜에 배정된 교육이 없습니다.</div>';}
+ // ② 현재 교육중 전체
+ h+='<div style="font-size:12px;font-weight:800;color:#cbd5e1;margin:14px 0 5px">② 현재 교육중 (전체)</div>';
+ var chips=TR_SET.length?TR_SET.map(function(n){return '<span class="trchip">🎓 '+E(n)+' <button class="trDel" data-n="'+E(n)+'">×</button></span>';}).join(''):'<span class="schhint">교육중인 상담사가 없습니다.</span>';
+ h+='<div id="trChips">'+chips+'</div>';
+ h+='<div class="schhint" style="margin-top:6px">배정하면 교육생이 근무표·실적·인사이트에 🎓교육중으로 표시되고, 인사이트 급락·하위 경고에서는 제외됩니다. 교육이 끝나면 ②에서 × 로 해제하세요.</div>';
  h+='</div></details>';
  return h;
 }
 function schTrWire(){
- var add=document.getElementById('trAdd');
- if(add)add.onclick=function(){var el=document.getElementById('trAddSel'),n=((el&&el.value)||'').trim();if(!n)return;if(TR_SET.indexOf(n)<0)TR_SET.push(n);trSave(function(){renderSchedule();});};
- Array.prototype.forEach.call(document.querySelectorAll('.trDel'),function(b){b.onclick=function(){var n=this.getAttribute('data-n');TR_SET=TR_SET.filter(function(x){return x!==n;});trSave(function(){renderSchedule();});};});
  var dt=document.getElementById('trDate');if(dt)dt.onchange=function(){TR_DATESEL=this.value||trToday();renderSchedule();};
- Array.prototype.forEach.call(document.querySelectorAll('.trMenSel'),function(s){s.onchange=function(){var n=this.getAttribute('data-n'),v=this.value;if(!TR_MEN[TR_DATESEL])TR_MEN[TR_DATESEL]={};if(v)TR_MEN[TR_DATESEL][n]=v;else delete TR_MEN[TR_DATESEL][n];trSave(function(){});};});
+ var add=document.getElementById('trPairAdd');
+ if(add)add.onclick=function(){
+  var m=((document.getElementById('trMentorSel')||{}).value||'').trim(),t=((document.getElementById('trTraineeSel')||{}).value||'').trim();
+  if(!m||!t){alert('교육자와 교육생을 모두 선택하세요.');return;}
+  if(m===t){alert('교육자와 교육생이 같습니다.');return;}
+  if(TR_SET.indexOf(t)<0)TR_SET.push(t);
+  if(!TR_MEN[TR_DATESEL])TR_MEN[TR_DATESEL]={};TR_MEN[TR_DATESEL][t]=m;
+  trSave(function(){renderSchedule();});
+ };
+ Array.prototype.forEach.call(document.querySelectorAll('.trPairDel'),function(b){b.onclick=function(){var t=this.getAttribute('data-t');if(TR_MEN[TR_DATESEL])delete TR_MEN[TR_DATESEL][t];trSave(function(){renderSchedule();});};});
+ Array.prototype.forEach.call(document.querySelectorAll('.trDel'),function(b){b.onclick=function(){var n=this.getAttribute('data-n');if(!confirm('"'+n+'" 교육을 종료할까요? (교육중 표시 해제)'))return;TR_SET=TR_SET.filter(function(x){return x!==n;});trSave(function(){renderSchedule();});};});
 }
 function renderSchedule(){trLoad(function(){renderScheduleNow();});}
 function renderScheduleNow(){
