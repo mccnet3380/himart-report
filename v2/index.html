@@ -531,11 +531,11 @@ let REP_SEL_DATE=((typeof v2Today==='function')?v2Today():REP_DATE); // 보고 �
 let STF_DATE=((typeof v2Today==='function')?v2Today():REP_DATE); // 상담사별 실적 선택 날짜
 
 // ---- 공통 집계 ----
-function edited(n){return LOGc[n].length>0;}
+function edited(n){return !!(LOGc[n]&&LOGc[n].length>0);}
 function hrTot(st,n){return HRS.reduce((a,h)=>a+st[n][h],0);}
-function dayM(n){return edited(n)?CH.reduce((a,c)=>a+Wc[n].m[c].reduce((x,y)=>x+y,0),0):PEOPLE.find(p=>p.n===n).day;}
+function dayM(n){if(edited(n)&&Wc[n])return CH.reduce((a,c)=>a+Wc[n].m[c].reduce((x,y)=>x+y,0),0);var p=PEOPLE.find(p=>p.n===n);return p?p.day:0;}
 function sumY(y){return CH.reduce((a,c)=>a+(y[c]?y[c][0]+y[c][1]:0),0);}
-function dayY(n){return edited(n)?sumY(Wc[n].y):PEOPLE.find(p=>p.n===n).dayY;}
+function dayY(n){if(edited(n)&&Wc[n])return sumY(Wc[n].y);var p=PEOPLE.find(p=>p.n===n);return p?p.dayY:0;}
 function dTot(n){return dayM(n)+dayY(n);}
 function d15(n){return edited(n)?HRS.filter(h=>h<15).reduce((a,h)=>a+HRc[n][h],0):Math.round(dTot(n)*0.62);}
 
