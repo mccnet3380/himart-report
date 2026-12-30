@@ -939,7 +939,7 @@ function repCardHTML(slot,editable,date){
  h+=`<div class="repleg" style="margin-top:8px"><span style="color:#8591a8;font-weight:800;margin-right:2px">유선</span><span><i style="background:#0ea5e9"></i>단품</span><span><i style="background:#f59e0b"></i>번들</span></div>`;const ycol=["#0ea5e9","#f59e0b"];const ymx=Math.max(Yc.SKT[0]+Yc.SKT[1],Yc.KT[0]+Yc.KT[1],Yc["LGU+"][0]+Yc["LGU+"][1],1);CH.forEach(c=>{const yp=Yc[c];const yt=yp[0]+yp[1];h+=`<div class="chrow"><div class="nm" style="color:${CHC[c]}">${c}<span style="font-size:10px;color:#8591a8;font-weight:600"> 유선</span></div><div class="sbar" style="width:100%">`+yp.map((v,i)=>v>0?`<i style="width:${(v/ymx*100).toFixed(1)}%;background:${ycol[i]}">${v}</i>`:"").join("")+`</div><div class="rt"><b>${yt}건</b></div></div>`;});h+=`<div class="chrow"><div class="nm" style="color:#7c3aed">유선 계</div><div class="sbar" style="width:100%;background:transparent"></div><div class="rt"><b>${Y}건</b><div class="ac">누적 ${nf(REP_CUM?(REP_CUM["유선"]||0):ACC["유선"])}</div></div></div>`;
  h+=`<div class="repmon">월 누적 ${nf(REP_CUM?REP_MONTOT:(6091+grand))}건</div>`;
  h+=`<div class="sec" style="color:#93c5fd;margin-top:14px">③ 데일리 브리핑</div>`;
- if(editable) h+=`<div style="font-size:12px;color:#cbd5e1">1. 특이사항<input class="bf" placeholder="-"></div><div style="font-size:12px;color:#cbd5e1;margin-top:6px">2. 전산 이슈<input class="bf" placeholder="-"></div><div style="font-size:12px;color:#cbd5e1;margin-top:6px">3. 기타 이슈<input class="bf" placeholder="-"></div>`;
+ if(editable) h+=`<div style="font-size:12px;color:#cbd5e1">1. 특이사항<input class="bf" id="repBf1" placeholder="-"></div><div style="font-size:12px;color:#cbd5e1;margin-top:6px">2. 전산 이슈<input class="bf" id="repBf2" placeholder="-"></div><div style="font-size:12px;color:#cbd5e1;margin-top:6px">3. 기타 이슈<input class="bf" id="repBf3" placeholder="-"></div>`;
  else h+=`<div style="font-size:12px;color:#cbd5e1">1. 특이사항: - · 2. 전산 이슈: - · 3. 기타 이슈: -</div>`;
  h+=`<div style="text-align:center;color:#8591a8;font-size:11px;margin-top:12px">SF오프라인 개통센터 · ${date}</div></div>`;
  return {h:h,grand:grand};
@@ -951,6 +951,16 @@ function renderReportNow(){
  const p=$('portal').value, st=$('reconSt');
  if(p===''){st.textContent='';}else if(+p===r.grand){st.textContent='✅ 전산 일치';st.className='okm';}else{st.textContent='❌ 불일치 (차 '+nf(+p-r.grand)+')';st.className='badm';}
 }
+var REP_BRIEF={};
+function repBriefFill(){
+ var d=REP_SEL_DATE,v=REP_BRIEF[d]||{};
+ var a=document.getElementById('repBf1'),b=document.getElementById('repBf2'),c=document.getElementById('repBf3');
+ if(a)a.value=v.t1||'';if(b)b.value=v.t2||'';if(c)c.value=v.t3||'';
+ function sv(){REP_BRIEF[d]={t1:((a&&a.value)||'').trim(),t2:((b&&b.value)||'').trim(),t3:((c&&c.value)||'').trim()};
+  if(!REP_BRIEF[d].t1&&!REP_BRIEF[d].t2&&!REP_BRIEF[d].t3)delete REP_BRIEF[d];
+  if(window.HM&&HM.afetch)HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_dailybrief',data:{days:REP_BRIEF}}])}).catch(function(){});}
+ [a,b,c].forEach(function(el){if(el)el.onchange=sv;});
+}
 function renderReport(){
  var date=REP_SEL_DATE;
  if(!(window.HM&&HM.afetch)){renderReportNow();return;}
@@ -958,13 +968,15 @@ function renderReport(){
  Promise.all([
   SCH_DATA_REAL?Promise.resolve(null):HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}),
   HM.afetch('/tally_entries?d=eq.'+date+'&select=ch,ty,qty,hr').then(function(r){return r.ok?r.json():[];}),
-  HM.afetch('/tally_entries?d=gte.'+mon+'-01&d=lte.'+date+'&select=ch,ty,qty').then(function(r){return r.ok?r.json():[];})
+  HM.afetch('/tally_entries?d=gte.'+mon+'-01&d=lte.'+date+'&select=ch,ty,qty').then(function(r){return r.ok?r.json():[];}),
+  HM.afetch('/mindmap_docs?id=eq._dailybrief&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];})
  ]).then(function(res){
   if(res[0]&&res[0][0]&&res[0][0].data&&res[0][0].data.people){SCH_DATA=res[0][0].data;SCH_DATA_REAL=true;v2SyncStaff();}
   REP_DATA={date:date,rows:res[1]||[]};
   var cum={SKT:0,KT:0,'LGU+':0,'유선':0},tot=0;(res[2]||[]).forEach(function(e){var w=(e.ty==='단품'||e.ty==='번들');if(w)cum['유선']+=(e.qty|0);else if(cum[e.ch]!=null)cum[e.ch]+=(e.qty|0);tot+=(e.qty|0);});
   REP_CUM=cum;REP_MONTOT=tot;
-  renderReportNow();
+  if(res[3]&&res[3][0]&&res[3][0].data&&res[3][0].data.days)REP_BRIEF=res[3][0].data.days;
+  renderReportNow();repBriefFill();
  }).catch(function(){renderReportNow();});
 }
 function renderActual(){
@@ -1620,7 +1632,7 @@ function renderTrendNow(){
 // ---- 내비 ----
 const TITLES={Input:'실적 입력',Report:'실적 보고',Board:'전체 실적',Trend:'시간대별 개통 추이',Prod:'개통 생산성 상세',Actual:'개통실적',Recruit:'채용 보드',Interview:'면담 기록지',Schedule:'근무표',Eval:'면접평가서',IntRec:'면접 기록',Review:'면담 집계·관리',Mind:'마인드맵'};
 // ====== 🧠 실적 인사이트 (운영총괄/관리자) ======
-var INS_DATA=null, INS_GOAL=null, INS_PO=null, INS_PO_SEL=0, INS_ISSUES=null;
+var INS_DATA=null, INS_GOAL=null, INS_PO=null, INS_PO_SEL=0, INS_BRIEF=null;
 function insNet(ty){return (ty==='단품'||ty==='번들')?'유선':'무선';}
 function insDefaultGoal(){if(INS_DATA&&INS_DATA.WL){var a=[],i;for(i=0;i<INS_DATA.lastMi;i++){if(INS_DATA.WL[i])a.push(INS_DATA.WL[i]);}if(a.length){var s=a.reduce(function(x,y){return x+y;},0);return Math.max(100,Math.round(s/a.length/100)*100);}}return 7500;}
 function insGoalSave(v){INS_GOAL=v;if(!(window.HM&&HM.afetch))return;HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_insight',data:{goalWL:v}}])}).catch(function(){});}
@@ -1628,17 +1640,16 @@ function renderInsight(){
  var box=document.getElementById('insBody');if(!box)return;
  if(!(window.HM&&HM.afetch)){box.innerHTML='<div style="color:#f87171;padding:16px">데이터 연결이 필요합니다.</div>';return;}
  var y=(new Date()).getFullYear();
- if(INS_DATA&&INS_DATA.year===y&&INS_GOAL!=null){insDraw();return;}
  box.innerHTML='<div style="color:#8591a8;padding:16px">불러오는 중…</div>';
  Promise.all([
   HM.afetch('/rpc/ins_dashboard',{method:'POST',body:JSON.stringify({yr:y})}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}),
   (INS_GOAL!=null)?Promise.resolve(null):HM.afetch('/mindmap_docs?id=eq._insight&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];}),
   HM.afetch('/mindmap_docs?id=eq._preorders&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];}),
-  HM.afetch('/mindmap_docs?id=eq._issues&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];})
+  HM.afetch('/mindmap_docs?id=eq._dailybrief&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];})
  ]).then(function(res){
-  var J=res[0],gj=res[1],pj=res[2],iq=res[3];
+  var J=res[0],gj=res[1],pj=res[2],bq=res[3];
   if(INS_PO==null){INS_PO=(pj&&pj[0]&&pj[0].data&&pj[0].data.campaigns)||[];}
-  if(INS_ISSUES==null){INS_ISSUES=(iq&&iq[0]&&iq[0].data&&iq[0].data.items)||[];}
+  INS_BRIEF=(bq&&bq[0]&&bq[0].data&&bq[0].data.days)||{};
   if(!J){box.innerHTML='<div style="color:#f87171;padding:16px">불러오기 실패 — 새로고침</div>';return;}
   var WL=[],WR=[],WLly=[],WRly=[],i;for(i=0;i<12;i++){WL[i]=0;WR[i]=0;WLly[i]=0;WRly[i]=0;}
   (J.months||[]).forEach(function(x){var mi=(x.m|0)-1;if(mi>=0&&mi<12){WL[mi]=x.wl|0;WR[mi]=x.wr|0;}});
@@ -1669,7 +1680,7 @@ function insStaffSplit(){
  var dTot=(D.WL[mi]+D.WR[mi])-(D.WL[mi-1]+D.WR[mi-1]);
  return {leave:leave,leaveN:leaveN,join:join,joinN:joinN,keep:keep,keepN:keepN,misc:dTot-(leave+join+keep),dTot:dTot};
 }
-function insIssuesFor(mi){var D=INS_DATA,pre=D.year+'-'+('0'+(mi+1)).slice(-2);return (INS_ISSUES||[]).filter(function(x){return (x.date||'').slice(0,7)===pre;}).sort(function(a,b){return (a.date<b.date)?-1:1;});}
+function insIssuesFor(mi){var D=INS_DATA,pre=D.year+'-'+('0'+(mi+1)).slice(-2),B=INS_BRIEF||{},out=[];Object.keys(B).forEach(function(d){if(d.slice(0,7)!==pre)return;var v=B[d]||{},p=[];if(v.t1)p.push('특이사항: '+v.t1);if(v.t2)p.push('전산: '+v.t2);if(v.t3)p.push('기타: '+v.t3);if(p.length)out.push({date:d,text:p.join(' · ')});});out.sort(function(a,b){return (a.date<b.date)?-1:1;});return out;}
 function insBriefHTML(mi){
  var D=INS_DATA,c=D.cmp||{},lbl=(c.cur_m||mi+1)+'월',E=(window.HM&&HM.esc)?HM.esc:function(x){return x;};
  var cur=(c.cur_wl|0)+(c.cur_wr|0),prev=(c.prev_wl|0)+(c.prev_wr|0);
@@ -1845,20 +1856,14 @@ function insPoWire(){
  var sv=document.getElementById('poSave');if(sv)sv.onclick=insPoSave;
  document.querySelectorAll('.poin').forEach(function(inp){inp.oninput=insPoRecalc;});insPoRecalc();}
 // 📌 이슈 사항 (마감 보고용) — 운영총괄/관리자 입력, 그 달 브리핑에 자동 반영
-function insIssueSave(cb){HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_issues',data:{items:INS_ISSUES}}])}).then(function(){cb&&cb(true);}).catch(function(){cb&&cb(false);});}
 function insIssueHTML(isOp,isMg){
- var D=INS_DATA,mi=D.lastMi,E=(window.HM&&HM.esc)?HM.esc:function(x){return x;},can=(isOp||isMg);
- var lbl=(mi+1)+'월',iss=insIssuesFor(mi),td=(typeof v2Today==='function')?v2Today():(D.year+'-'+('0'+(mi+1)).slice(-2)+'-01');
- var h='<div class="insnote" style="border-top:0;margin-top:0;padding-top:0">마감 보고용 이슈를 날짜와 함께 적어두면, 그 달 브리핑 특이사항에 자동으로 붙습니다.</div>';
+ var D=INS_DATA,mi=D.lastMi,E=(window.HM&&HM.esc)?HM.esc:function(x){return x;};
+ var lbl=(mi+1)+'월',iss=insIssuesFor(mi);
+ var h='<div class="insnote" style="border-top:0;margin-top:0;padding-top:0">실적 보고 → 데일리 브리핑(특이사항·전산 이슈·기타 이슈)에 적은 내용이 그 날짜로 여기와 브리핑 특이사항에 자동 반영됩니다.</div>';
  h+='<div class="inslbl">'+lbl+' 이슈</div>';
- if(iss.length){h+='<table class="insdt"><tr><th>날짜</th><th style="text-align:left">내용</th>'+(can?'<th></th>':'')+'</tr>'+iss.map(function(x){return '<tr><td>'+x.date.slice(5)+'</td><td style="text-align:left">'+E(x.text)+'</td>'+(can?'<td><button class="isqDel" data-id="'+x.id+'" style="padding:2px 8px;background:#4a1f1f;border:1px solid #7f1d1d;color:#fecaca;border-radius:6px;cursor:pointer">삭제</button></td>':'')+'</tr>';}).join('')+'</table>';}
- else{h+='<div style="font-size:12.5px;color:#8591a8">이 달 등록된 이슈가 없습니다.</div>';}
- if(can){h+='<div class="insedit" style="margin-top:8px"><input type="date" id="isqDate" value="'+td+'"> <input id="isqText" placeholder="이슈 내용 (예: 성탄절 연휴로 개통 급감)" style="min-width:220px;flex:1"> <button id="isqAdd">추가</button> <span id="isqMsg"></span></div>';}
+ if(iss.length){h+='<table class="insdt"><tr><th>날짜</th><th style="text-align:left">내용</th></tr>'+iss.map(function(x){return '<tr><td>'+x.date.slice(5)+'</td><td style="text-align:left">'+E(x.text)+'</td></tr>';}).join('')+'</table>';}
+ else{h+='<div style="font-size:12.5px;color:#8591a8">이 달 보고에 적힌 이슈가 없습니다. (실적 보고 데일리 브리핑에 입력)</div>';}
  return insSec('📌 이슈 사항',isOp?'op':'mg',h);
-}
-function insIssueWire(){
- var a=document.getElementById('isqAdd');if(a)a.onclick=function(){var dt=(document.getElementById('isqDate')||{}).value,tx=((document.getElementById('isqText')||{}).value||'').trim();if(!dt||!tx)return;INS_ISSUES.push({id:'is'+Date.now(),date:dt,text:tx});var m=document.getElementById('isqMsg');if(m){m.textContent='저장 중…';m.style.color='#8591a8';}insIssueSave(function(ok){if(m){m.textContent=ok?'✔ 저장됨':'저장 실패';m.style.color=ok?'#86efac':'#f87171';}if(ok)insDraw();});};
- document.querySelectorAll('.isqDel').forEach(function(bt){bt.onclick=function(){var id=this.dataset.id;if(!confirm('이 이슈를 삭제할까요?'))return;INS_ISSUES=INS_ISSUES.filter(function(x){return x.id!==id;});insIssueSave(function(){insDraw();});};});
 }
 function insDraw(){
  var box=document.getElementById('insBody');if(!box||!INS_DATA)return;
@@ -1869,7 +1874,6 @@ function insDraw(){
  if(isOp||isMg){h+=insIssueHTML(isOp,isMg);}
  box.innerHTML=h;
  var gb=document.getElementById('insGoalBtn');if(gb)gb.onclick=function(){var v=parseInt(document.getElementById('insGoalIn').value,10);if(v>0){insGoalSave(v);insDraw();}};
- if(isOp||isMg)insIssueWire();
 }
 // 📱 플래그십 사전예약 — 독립 페이지(운영 전용)
 function renderPreorder(){
