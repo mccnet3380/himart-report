@@ -157,6 +157,9 @@ input.bf{width:100%;border:1px solid #2a3447;border-radius:8px;padding:8px;font:
 #schWrap .p .nt{opacity:.7;font-size:11px}
 #schWrap .badge{font-size:10px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:4px;display:inline-block}
 #schWrap .b_KT{background:#13233a;color:#93c5fd}#schWrap .b_SKT{background:#1a2a14;color:#bbf7a0}#schWrap .b_LG{background:#2a1430;color:#e4a0f7}#schWrap .b_mgr{background:#3a2a10;color:#fcd34d}
+.trbadge{display:inline-block;background:#1e3a5f;color:#93c5fd;font-size:9px;font-weight:900;border-radius:5px;padding:1px 5px;margin-left:3px;vertical-align:1px;white-space:nowrap}
+.trchip{display:inline-flex;align-items:center;gap:5px;background:#17233a;border:1px solid #2a3f6b;color:#cbd5e1;font-size:12px;border-radius:999px;padding:3px 6px 3px 10px;margin:3px 4px 0 0}
+.trchip button{background:#2a1113;border:1px solid #7f1d1d;color:#fca5a5;border-radius:50%;width:18px;height:18px;line-height:1;cursor:pointer;font-weight:900;padding:0}
 #schWrap .sub{color:var(--sub)}
 #schWrap .gwrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
 #schWrap table{border-collapse:collapse;font-size:12px;white-space:nowrap}
@@ -1392,7 +1395,13 @@ var SWD=['일','월','화','수','목','금','토'];
 function schWd(ds){var p=ds.split('-');return new Date(+p[0],+p[1]-1,+p[2]).getDay();}
 function schIsWork(v){return !!v&&v.charAt(0)==='A';}
 function schIsOff(v){return !!v&&v.slice(0,3)==='OFF';}
-function schNetBadge(p){if(p.mgr)return '<span class="badge b_mgr">관리자</span>';if(p.net)return '<span class="badge b_'+p.net+'">'+p.net+'</span>';return '';}
+// 🎓 교육중(신규입사) 상담사 — 근무표·실적·인사이트 공용
+var TR_SET=[];
+function trHas(n){return TR_SET.indexOf(n)>=0;}
+function trBadge(n){return trHas(n)?' <span class="trbadge">🎓교육중</span>':'';}
+function trLoad(cb){if(!(window.HM&&HM.afetch)){cb&&cb();return;}HM.afetch('/mindmap_docs?id=eq._training&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){TR_SET=(j&&j[0]&&j[0].data&&j[0].data.names)||[];cb&&cb();}).catch(function(){cb&&cb();});}
+function trSave(cb){if(!(window.HM&&HM.afetch)){cb&&cb(false);return;}HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_training',title:'교육중 상담사',data:{names:TR_SET}}])}).then(function(r){cb&&cb(r&&r.ok);}).catch(function(){cb&&cb(false);});}
+function schNetBadge(p){var b=p.mgr?'<span class="badge b_mgr">관리자</span>':(p.net?'<span class="badge b_'+p.net+'">'+p.net+'</span>':'');return b+trBadge(p.name);}
 function schActive(p){for(var d in p.days){if(schIsWork(p.days[d])||schIsOff(p.days[d]))return true;}return false;}
 var schTab='day', schEdit=false;
 function schCanEdit(){return ROLE==='ops'||ROLE==='mgr';}
@@ -1474,14 +1483,28 @@ function schWireUpload(){
   rd.readAsArrayBuffer(f);ev.target.value='';
  };
 }
-function renderSchedule(){
- if(window.HM&&HM.afetch&&!SCH_DATA_REAL){HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){if(j&&j[0]&&j[0].data&&j[0].data.people&&j[0].data.dates){SCH_DATA=j[0].data;SCH_DATA_REAL=true;v2SyncStaff();if(PAGE==='Schedule')renderSchedule();}}).catch(function(){});}
+function schTrHTML(){
+ var chips=TR_SET.length?TR_SET.map(function(n){return '<span class="trchip">🎓 '+((window.HM&&HM.esc)?HM.esc(n):n)+' <button class="trDel" data-n="'+((window.HM&&HM.esc)?HM.esc(n):n)+'">×</button></span>';}).join(''):'<span class="schhint">지정된 교육중 상담사가 없습니다.</span>';
+ return '<details class="schsum" style="margin-top:10px"><summary>🎓 교육중 상담사 지정 ('+TR_SET.length+'명)</summary><div style="padding:8px 2px">'
+  +'<div id="trChips">'+chips+'</div>'
+  +'<div style="display:flex;gap:6px;margin-top:8px"><input id="trIn" placeholder="상담사 이름 (근무표와 동일하게)" style="flex:1;background:#0f1626;color:#e8edf5;border:1px solid #2a3447;border-radius:9px;padding:9px 10px;font:inherit;font-size:13px"><button id="trAdd" class="schup">추가</button></div>'
+  +'<div class="schhint" style="margin-top:6px">지정하면 근무표·실적·인사이트에 🎓교육중으로 표시되고, 인사이트 급락·하위 경고에서는 제외됩니다. 교육이 끝나면 × 로 해제하세요.</div>'
+  +'</div></details>';
+}
+function schTrWire(){
+ var add=document.getElementById('trAdd');
+ if(add)add.onclick=function(){var el=document.getElementById('trIn'),n=((el&&el.value)||'').trim();if(!n)return;if(TR_SET.indexOf(n)<0)TR_SET.push(n);trSave(function(){renderSchedule();});};
+ Array.prototype.forEach.call(document.querySelectorAll('.trDel'),function(b){b.onclick=function(){var n=this.getAttribute('data-n');TR_SET=TR_SET.filter(function(x){return x!==n;});trSave(function(){renderSchedule();});};});
+}
+function renderSchedule(){trLoad(function(){renderScheduleNow();});}
+function renderScheduleNow(){
+ if(window.HM&&HM.afetch&&!SCH_DATA_REAL){HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){if(j&&j[0]&&j[0].data&&j[0].data.people&&j[0].data.dates){SCH_DATA=j[0].data;SCH_DATA_REAL=true;v2SyncStaff();if(PAGE==='Schedule')renderScheduleNow();}}).catch(function(){});}
  // 권한: 상담사=읽기 전용 / 센터장·실장·운영=엑셀 업로드·셀 편집
  var canEdit=schCanEdit();
  $('schTop').innerHTML=canEdit
-  ? '<div class="schbar"><button id="schUpBtn" class="schup">⬆ 엑셀 업로드</button><span class="schhint">센터장·실장 전용 — 엑셀 업로드 또는 전체표에서 셀 직접 수정</span></div>'
+  ? '<div class="schbar"><button id="schUpBtn" class="schup">⬆ 엑셀 업로드</button><span class="schhint">센터장·실장 전용 — 엑셀 업로드 또는 전체표에서 셀 직접 수정</span></div>'+schTrHTML()
   : '<div class="schbar"><span class="schhint">👁 상담사는 근무표 열람만 가능합니다 (수정은 센터장·실장).</span></div>';
- if(canEdit) schWireUpload();
+ if(canEdit){schWireUpload();schTrWire();}
  Array.prototype.forEach.call(document.querySelectorAll('#schWrap .tabs button'),function(b){b.onclick=function(){schShow(b.getAttribute('data-t'));};});
  schShow(schTab);
 }
@@ -1645,11 +1668,13 @@ function renderInsight(){
   HM.afetch('/rpc/ins_dashboard',{method:'POST',body:JSON.stringify({yr:y})}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}),
   (INS_GOAL!=null)?Promise.resolve(null):HM.afetch('/mindmap_docs?id=eq._insight&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];}),
   HM.afetch('/mindmap_docs?id=eq._preorders&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];}),
-  HM.afetch('/mindmap_docs?id=eq._dailybrief&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];})
+  HM.afetch('/mindmap_docs?id=eq._dailybrief&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];}),
+  HM.afetch('/mindmap_docs?id=eq._training&select=data').then(function(r){return r.ok?r.json():[];}).catch(function(){return[];})
  ]).then(function(res){
-  var J=res[0],gj=res[1],pj=res[2],bq=res[3];
+  var J=res[0],gj=res[1],pj=res[2],bq=res[3],tq=res[4];
   if(INS_PO==null){INS_PO=(pj&&pj[0]&&pj[0].data&&pj[0].data.campaigns)||[];}
   INS_BRIEF=(bq&&bq[0]&&bq[0].data&&bq[0].data.days)||{};
+  TR_SET=(tq&&tq[0]&&tq[0].data&&tq[0].data.names)||[];
   if(!J){box.innerHTML='<div style="color:#f87171;padding:16px">불러오기 실패 — 새로고침</div>';return;}
   var WL=[],WR=[],WLly=[],WRly=[],i;for(i=0;i<12;i++){WL[i]=0;WR[i]=0;WLly[i]=0;WRly[i]=0;}
   (J.months||[]).forEach(function(x){var mi=(x.m|0)-1;if(mi>=0&&mi<12){WL[mi]=x.wl|0;WR[mi]=x.wr|0;}});
@@ -1692,9 +1717,10 @@ function insBriefHTML(mi){
  if(mi>=2&&TOT[mi-1]>0&&TOT[mi-2]>0){var e1=TOT[mi]-TOT[mi-1],e2=TOT[mi-1]-TOT[mi-2];trend=(e1<0&&e2>=0)?'증가하다 이번 달 <b>감소 전환</b>':(e1>=0&&e2<0)?'감소하다 이번 달 <b>증가 전환</b>':(e1<0)?'<b>2개월 연속 감소</b>':'<b>2개월 연속 증가</b>';}
  var chR=CH.map(function(ch){var cv=D.curMix[ch][0]+D.curMix[ch][1]+D.curMix[ch][2],pv=D.prevMix?(D.prevMix[ch][0]+D.prevMix[ch][1]+D.prevMix[ch][2]):0;return ch+' '+insSg(cv-pv);});
  var tyD=[0,0,0];if(D.prevMix){CH.forEach(function(ch){MT.forEach(function(t,ti){tyD[ti]+=(D.curMix[ch][ti]-D.prevMix[ch][ti]);});});}
- var st=(D.staff||[]).map(function(p){return {n:p.name,d:(p.q_cur|0)-(p.q_prev|0),cur:(p.q_cur|0)};}).filter(function(p){return p.cur>0||p.d!==0;});
- var up=st.filter(function(p){return p.d>0;}).sort(function(a,b){return b.d-a.d;}).slice(0,3);
- var dn=st.filter(function(p){return p.d<0;}).sort(function(a,b){return a.d-b.d;}).slice(0,3);
+ var st=(D.staff||[]).map(function(p){return {n:p.name,d:(p.q_cur|0)-(p.q_prev|0),cur:(p.q_cur|0),tr:trHas(p.name)};}).filter(function(p){return p.cur>0||p.d!==0;});
+ var up=st.filter(function(p){return p.d>0&&!p.tr;}).sort(function(a,b){return b.d-a.d;}).slice(0,3);
+ var dn=st.filter(function(p){return p.d<0&&!p.tr;}).sort(function(a,b){return a.d-b.d;}).slice(0,3);
+ var trl=st.filter(function(p){return p.tr;}).sort(function(a,b){return b.cur-a.cur;});
  function nm(a){return a.map(function(p){return E(p.n)+' '+insSg(p.d);}).join(', ');}
  var b='<div class="insbr"><div class="h">'+lbl+' 실적 브리핑 <span class="t">전월('+plbl+') 대비</span></div>';
  b+='<b>요약</b> — 총 개통 <b style="color:'+col+'">'+nf(cur)+'건</b> ('+insSg(dTot)+', '+(prev?Math.round(dTot/prev*1000)/10:0)+'%), 전월 대비 <b style="color:'+col+'">'+word+'</b>'+(trend?'. 추세: '+trend:'')+'.';
@@ -1704,6 +1730,7 @@ function insBriefHTML(mi){
  b+='<li><b>유형별(무선)</b> — 신규 '+insSg(tyD[0])+', 번이 '+insSg(tyD[1])+', 기변 '+insSg(tyD[2])+'</li>';
  if(up.length)b+='<li><b>증가 상위</b> — '+nm(up)+'</li>';
  if(dn.length)b+='<li><b>감소 상위</b> — '+nm(dn)+' <span style="color:#8591a8">(근태·인원조정 참고, 실적원인 아님)</span></li>';
+ if(trl.length)b+='<li><b style="color:#93c5fd">🎓 교육중</b> — '+trl.map(function(p){return E(p.n)+' '+nf(p.cur)+'건';}).join(', ')+' <span style="color:#8591a8">(신규 교육 중 — 급락·하위 집계 제외)</span></li>';
  var iss=insIssuesFor(mi);
  if(iss.length)b+='<li><b style="color:#fcd34d">특이사항</b><ul>'+iss.map(function(x){return '<li>'+x.date.slice(5)+' · '+E(x.text)+'</li>';}).join('')+'</ul></li>';
  b+='<li style="color:#fca5a5">※ 실적 증감의 원인은 인원이 아니라 단가·세일·프로모·통신사 정책·실수요 — 건수로는 분리 불가.</li>';
