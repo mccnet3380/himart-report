@@ -272,6 +272,9 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 <div class="rep" id="repCard"></div>
 <div style="display:flex;gap:8px;margin:9px 0 2px"><button id="repSaveJpg" class="repbtn">📷 이미지 저장(JPG)</button><button id="repCopyImg" class="repbtn">📋 이미지 복사</button></div>
 <div class="note">📷 이 화면이 그대로 이미지(JPG)로 저장·전송됩니다 — 기존 보고 양식 유지. ① 인원현황(근무표) · ② 통신사별 신규/번이/기변·유선 수량 · ③ 데일리 브리핑.</div>
+<div class="rep" id="staffCard" style="margin-top:14px"></div>
+<div style="display:flex;gap:8px;margin:9px 0 2px"><button id="staffSaveJpg" class="repbtn">📷 상담사별 저장(JPG)</button><button id="staffCopyImg" class="repbtn">📋 상담사별 복사</button></div>
+<div class="note">📷 상담사별 개통 — 해당일 수량·기여도와 월 누적·누적 기여도. 상담사 각자의 '실적 입력'이 자동 집계됩니다.</div>
 </section></div>
 
 <!-- 전체 실적 조회 -->
@@ -979,8 +982,44 @@ function renderReport(){
   var cum={SKT:0,KT:0,'LGU+':0,'유선':0},tot=0;(res[2]||[]).forEach(function(e){var w=(e.ty==='단품'||e.ty==='번들');if(w)cum['유선']+=(e.qty|0);else if(cum[e.ch]!=null)cum[e.ch]+=(e.qty|0);tot+=(e.qty|0);});
   REP_CUM=cum;REP_MONTOT=tot;
   if(res[3]&&res[3][0]&&res[3][0].data&&res[3][0].data.days)REP_BRIEF=res[3][0].data.days;
-  renderReportNow();repBriefFill();
+  renderReportNow();repBriefFill();renderStaffReport();
  }).catch(function(){renderReportNow();});
+}
+function renderStaffReport(){
+ var box=document.getElementById('staffCard');if(!box)return;
+ var date=REP_SEL_DATE,E=(window.HM&&HM.esc)?HM.esc:function(x){return x;};
+ var p=date.split('-'),dl=(+p[1])+'/'+(+p[2]);
+ if(!(window.HM&&HM.afetch)){box.innerHTML='<div style="color:#8591a8;padding:14px">데이터 연결 필요</div>';return;}
+ // 관리자 제외용 집합
+ var mgrSet={};if(SCH_DATA&&SCH_DATA.people)SCH_DATA.people.forEach(function(x){if(x&&x.mgr&&x.name)mgrSet[x.name]=1;});
+ HM.afetch('/rpc/staff_report',{method:'POST',body:JSON.stringify({d:date})}).then(function(r){return r.ok?r.json():null;}).then(function(J){
+  var rows=((J&&J.rows)||[]).filter(function(x){return x.name && !mgrSet[x.name] && !(typeof isTestName==='function'&&isTestName(x.name));});
+  rows.sort(function(a,b){return (b.day|0)-(a.day|0)||(b.mtd|0)-(a.mtd|0);});
+  var dayTot=0,mtdTot=0;rows.forEach(function(x){dayTot+=(x.day|0);mtdTot+=(x.mtd|0);});
+  var h='<div style="font-weight:800;color:#93c5fd;font-size:15px;margin-bottom:2px">👥 상담사별 개통 실적</div>';
+  h+='<div style="font-size:11px;color:#8591a8;margin-bottom:8px">'+date+' ('+dl+') 기준 · 상담사 실시간 입력 집계 · 기여도=상담사 합계 대비</div>';
+  if(!rows.length){h+='<div style="color:#8591a8;font-size:12.5px;padding:10px 2px">해당일 상담사 실시간 입력이 아직 없습니다. 상담사들이 \'실적 입력\'을 하면 자동으로 채워집니다.</div>';}
+  else{
+   h+='<table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="color:#cbd5e1">'
+    +'<th style="padding:6px 4px;text-align:left;border-bottom:1px solid #2a3447">근무자</th>'
+    +'<th style="padding:6px 4px;border-bottom:1px solid #2a3447">'+dl+' 개통</th>'
+    +'<th style="padding:6px 4px;border-bottom:1px solid #2a3447">기여도</th>'
+    +'<th style="padding:6px 4px;border-bottom:1px solid #2a3447">월 누적</th>'
+    +'<th style="padding:6px 4px;border-bottom:1px solid #2a3447">누적 기여도</th></tr></thead><tbody>';
+   rows.forEach(function(x){var dp=dayTot?Math.round(x.day/dayTot*1000)/10:0,mp=mtdTot?Math.round(x.mtd/mtdTot*1000)/10:0;
+    h+='<tr><td style="padding:6px 4px;text-align:left;font-weight:700;color:#e8edf5;border-bottom:1px solid #202a3d">'+E(x.name)+trBadge(x.name)+'</td>'
+     +'<td style="padding:6px 4px;text-align:center;font-weight:800;color:#86efac;border-bottom:1px solid #202a3d">'+nf(x.day|0)+'</td>'
+     +'<td style="padding:6px 4px;text-align:center;color:#93c5fd;border-bottom:1px solid #202a3d">'+dp+'%</td>'
+     +'<td style="padding:6px 4px;text-align:center;font-weight:700;color:#e8edf5;border-bottom:1px solid #202a3d">'+nf(x.mtd|0)+'</td>'
+     +'<td style="padding:6px 4px;text-align:center;color:#8591a8;border-bottom:1px solid #202a3d">'+mp+'%</td></tr>';});
+   h+='<tr style="font-weight:900"><td style="padding:7px 4px;text-align:left;color:#cbd5e1">합계 ('+rows.length+'명)</td>'
+    +'<td style="padding:7px 4px;text-align:center;color:#86efac">'+nf(dayTot)+'</td><td style="padding:7px 4px;text-align:center;color:#8591a8">100%</td>'
+    +'<td style="padding:7px 4px;text-align:center;color:#e8edf5">'+nf(mtdTot)+'</td><td style="padding:7px 4px;text-align:center;color:#8591a8">100%</td></tr>';
+   h+='</tbody></table>';
+  }
+  h+='<div style="text-align:center;color:#8591a8;font-size:11px;margin-top:10px">SF오프라인 개통센터 · '+date+'</div>';
+  box.innerHTML=h;
+ }).catch(function(){box.innerHTML='<div style="color:#f87171;padding:12px;font-size:12.5px">상담사별 집계 불러오기 실패 — 새로고침</div>';});
 }
 function renderActual(){
  if(!(window.HM&&HM.afetch)){$('actualCard').innerHTML=repCardHTML('fin',false).h;return;}
@@ -2033,11 +2072,14 @@ function renderMind(){showF("mapFrame",MAP_HTML,true);}
 </script>
 <script>
 (function(){
-function repCanvas(scale){var card=document.getElementById("repCard");if(!card||!card.offsetWidth)return Promise.reject(new Error("no card"));var orig=card.querySelectorAll("input,textarea,select");return html2canvas(card,{backgroundColor:"#0f1420",scale:scale||2,useCORS:true,logging:false,onclone:function(doc){var cc=doc.getElementById("repCard");if(!cc)return;var cl=cc.querySelectorAll("input,textarea,select");for(var i=0;i<cl.length;i++){var o=orig[i],c=cl[i];if(!o)continue;var v=(o.value!=null?(""+o.value).trim():"");if(!v)v=(c.getAttribute("placeholder")||"-");var d=doc.createElement("div");d.textContent=v;var cs=card.ownerDocument.defaultView.getComputedStyle(o);d.style.cssText="width:100%;border:1px solid #2a3447;border-radius:8px;padding:8px;font-size:13px;margin-top:4px;color:#e8edf5;background:#0f1626;min-height:16px;box-sizing:border-box;white-space:pre-wrap;word-break:break-word";if(c.parentNode)c.parentNode.replaceChild(d,c);}}});}
-function fname(){var d=new Date();return '실적보고_'+d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)+'.jpg';}
-var sv=document.getElementById('repSaveJpg'),cp=document.getElementById('repCopyImg');
-if(sv)sv.onclick=function(){repCanvas(2).then(function(c){c.toBlob(function(bl){if(!bl)return alert('이미지 생성 실패 — 스크린샷을 이용하세요');var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=fname();document.body.appendChild(a);a.click();a.remove();},'image/jpeg',0.95);}).catch(function(){alert('이미지 저장이 안 되면 휴대폰 스크린샷을 이용하세요.');});};
-if(cp)cp.onclick=function(){try{var blobP=repCanvas(2).then(function(c){return new Promise(function(res){c.toBlob(res,'image/png');});});navigator.clipboard.write([new ClipboardItem({'image/png':blobP})]).then(function(){alert('보고 이미지를 복사했습니다. 붙여넣기 하세요.');},function(){alert('이 화면(미리보기)에서는 복사가 막혀 있습니다. 실제 허브에서는 바로 복사됩니다. 지금은 「이미지 저장(JPG)」을 이용하세요.');});}catch(e){alert('이 화면(미리보기)에서는 복사가 막혀 있습니다. 실제 허브에서는 바로 복사됩니다. 지금은 「이미지 저장(JPG)」을 이용하세요.');}};
+function capCanvas(id,scale){var card=document.getElementById(id);if(!card||!card.offsetWidth)return Promise.reject(new Error("no card"));var orig=card.querySelectorAll("input,textarea,select");return html2canvas(card,{backgroundColor:"#0f1420",scale:scale||2,useCORS:true,logging:false,onclone:function(doc){var cc=doc.getElementById(id);if(!cc)return;var cl=cc.querySelectorAll("input,textarea,select");for(var i=0;i<cl.length;i++){var o=orig[i],c=cl[i];if(!o)continue;var v=(o.value!=null?(""+o.value).trim():"");if(!v)v=(c.getAttribute("placeholder")||"-");var d=doc.createElement("div");d.textContent=v;d.style.cssText="width:100%;border:1px solid #2a3447;border-radius:8px;padding:8px;font-size:13px;margin-top:4px;color:#e8edf5;background:#0f1626;min-height:16px;box-sizing:border-box;white-space:pre-wrap;word-break:break-word";if(c.parentNode)c.parentNode.replaceChild(d,c);}}});}
+function repCanvas(scale){return capCanvas("repCard",scale);}
+function fname(pre){var d=new Date();return (pre||'실적보고')+'_'+d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)+'.jpg';}
+function capWire(btnSave,btnCopy,cardId,pre){var sv=document.getElementById(btnSave),cp=document.getElementById(btnCopy);
+ if(sv)sv.onclick=function(){capCanvas(cardId,2).then(function(c){c.toBlob(function(bl){if(!bl)return alert('이미지 생성 실패 — 스크린샷을 이용하세요');var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=fname(pre);document.body.appendChild(a);a.click();a.remove();},'image/jpeg',0.95);}).catch(function(){alert('이미지 저장이 안 되면 휴대폰 스크린샷을 이용하세요.');});};
+ if(cp)cp.onclick=function(){try{var blobP=capCanvas(cardId,2).then(function(c){return new Promise(function(res){c.toBlob(res,'image/png');});});navigator.clipboard.write([new ClipboardItem({'image/png':blobP})]).then(function(){alert('이미지를 복사했습니다. 붙여넣기 하세요.');},function(){alert('이 화면(미리보기)에서는 복사가 막혀 있습니다. 실제 허브에서는 바로 복사됩니다. 지금은 「이미지 저장(JPG)」을 이용하세요.');});}catch(e){alert('이 화면(미리보기)에서는 복사가 막혀 있습니다. 실제 허브에서는 바로 복사됩니다. 지금은 「이미지 저장(JPG)」을 이용하세요.');}};}
+capWire('repSaveJpg','repCopyImg','repCard','실적보고');
+capWire('staffSaveJpg','staffCopyImg','staffCard','상담사별실적');
 })();
 </script>
 </body></html>
