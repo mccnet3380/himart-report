@@ -257,7 +257,7 @@ input[type=date],input[type=month],input[type=time],input[type=text],input[type=
 <details style="margin-top:8px"><summary style="font-size:12px;color:#8591a8;font-weight:700;cursor:pointer">집계·로그 자세히 보기</summary>
 <div class="gt"><span class="tag">무선</span> 통신사 × 유형 (자동)</div>
 <div style="overflow-x:auto"><table id="wmT"></table></div>
-<div class="gt"><span class="tag y">유선</span> 단품 / 번들 (자동)</div>
+<div class="gt"><span class="tag y">유선</span> 통신사별 수량</div>
 <div style="overflow-x:auto"><table id="wyT"></table></div>
 <div class="gt">📋 오늘 로그 <span style="color:#8591a8;font-weight:600;font-size:10.5px">최근순 · ✕ 삭제</span></div>
 <div class="logList" id="logList"></div></details>
@@ -806,21 +806,28 @@ function chipColor(ch){return ch==='유선'?'#7c3aed':CHC[ch];}
 function recHour(){return hourMode==='auto'?liveHour():curHour;}
 // 버튼 숫자 = '지금 기록 중인 그 시간대'의 입력분만 (시간 바뀌면 자동 0부터). 오늘 전체 누적은 상단 '현재 누적'에 표시.
 function comboCount(net,ch,ty){const h=recHour();return curList().filter(e=>e.net===net&&e.ch===ch&&e.ty===ty&&e.h===h).reduce((a,e)=>a+e.q,0);}
+function yCount(ch){const h=recHour();return curList().filter(e=>e.net==='유선'&&e.ch===ch&&e.h===h).reduce((a,e)=>a+e.q,0);}
 function tap(net,ch,ty,d){
  const h=hourMode==='auto'?liveHour():curHour;
  if(d>0){LOG[ME].push({h:h,net:net,ch:ch,ty:ty,q:1});}
- else{for(let i=LOG[ME].length-1;i>=0;i--){const e=LOG[ME][i];if(e.net===net&&e.ch===ch&&e.ty===ty&&e.h===h){LOG[ME].splice(i,1);break;}}}
+ else{for(let i=LOG[ME].length-1;i>=0;i--){const e=LOG[ME][i];var m=(net==='유선')?(e.net==='유선'&&e.ch===ch&&e.h===h):(e.net===net&&e.ch===ch&&e.ty===ty&&e.h===h);if(m){LOG[ME].splice(i,1);break;}}}
  renderInputBody();markDirty();
 }
 function renderTap(){
- const groups=[['무선','SKT',MT],['무선','KT',MT],['무선','LGU+',MT],['유선','SKT',YT],['유선','KT',YT],['유선','LGU+',YT]];
+ const groups=[['무선','SKT',MT],['무선','KT',MT],['무선','LGU+',MT],['유선','SKT'],['유선','KT'],['유선','LGU+']];
  let h='', lastNet='';
  groups.forEach(function(g){const net=g[0],ch=g[1],tys=g[2];
-  if(net!==lastNet){h+=`<div style="font-size:13px;font-weight:800;color:${net==='유선'?'#7c3aed':'#e8edf5'};margin:${lastNet?'14':'4'}px 0 4px;border-top:${lastNet?'1px solid #1b2336':'0'};padding-top:${lastNet?'10':'0'}px">${net==='유선'?'🟣 유선 (통신사별)':'🟢 무선 (통신사별)'}</div>`;lastNet=net;}
-  h+=`<div style="font-size:11.5px;font-weight:800;color:${chipColor(ch)};margin:7px 0 4px">${ch}</div><div class="tapgrid" style="grid-template-columns:repeat(${tys.length},1fr)">`;
-  tys.forEach(function(ty){const c=comboCount(net,ch,ty);
-   h+=`<button class="tapbtn" data-net="${net}" data-ch="${ch}" data-ty="${ty}">${c>0?`<span class="mn" data-net="${net}" data-ch="${ch}" data-ty="${ty}">−</span>`:''}<span class="bn">${ty}</span><span class="bc">${c}</span></button>`;});
-  h+='</div>';});
+  if(net!==lastNet){h+=`<div style="font-size:13px;font-weight:800;color:${net==='유선'?'#7c3aed':'#e8edf5'};margin:${lastNet?'14':'4'}px 0 4px;border-top:${lastNet?'1px solid #1b2336':'0'};padding-top:${lastNet?'10':'0'}px">${net==='유선'?'🟣 유선 (통신사별 · 수량)':'🟢 무선 (통신사별)'}</div>`;lastNet=net;}
+  if(net==='유선'){const c=yCount(ch);
+   h+=`<div style="font-size:11.5px;font-weight:800;color:${chipColor(ch)};margin:7px 0 4px">${ch}</div><div class="tapgrid" style="grid-template-columns:1fr">`;
+   h+=`<button class="tapbtn" data-net="유선" data-ch="${ch}" data-ty="단품">${c>0?`<span class="mn" data-net="유선" data-ch="${ch}" data-ty="단품">−</span>`:''}<span class="bn">수량</span><span class="bc">${c}</span></button>`;
+   h+='</div>';
+  }else{
+   h+=`<div style="font-size:11.5px;font-weight:800;color:${chipColor(ch)};margin:7px 0 4px">${ch}</div><div class="tapgrid" style="grid-template-columns:repeat(${tys.length},1fr)">`;
+   tys.forEach(function(ty){const c=comboCount(net,ch,ty);
+    h+=`<button class="tapbtn" data-net="${net}" data-ch="${ch}" data-ty="${ty}">${c>0?`<span class="mn" data-net="${net}" data-ch="${ch}" data-ty="${ty}">−</span>`:''}<span class="bn">${ty}</span><span class="bc">${c}</span></button>`;});
+   h+='</div>';
+  }});
  $('tapArea').innerHTML=h;
  $('tapArea').querySelectorAll('.tapbtn').forEach(function(b){b.onclick=function(e){if(e.target.classList.contains('mn'))return;tap(b.dataset.net,b.dataset.ch,b.dataset.ty,1);};});
  $('tapArea').querySelectorAll('.mn').forEach(function(x){x.onclick=function(e){e.stopPropagation();tap(x.dataset.net,x.dataset.ch,x.dataset.ty,-1);};});
@@ -841,10 +848,10 @@ function wmTable(){
 }
 function wyTable(){
  const a=draftW().y;
- let h='<thead><tr><th class="lab y">유선</th><th class="y">단품</th><th class="y">번들</th><th>소계</th></tr></thead><tbody>';
- CH.forEach(c=>{const yp=a[c]||[0,0];h+=`<tr><td class="lab" style="color:${CHC[c]}">${c}</td><td>${yp[0]||'·'}</td><td>${yp[1]||'·'}</td><td class="sum">${yp[0]+yp[1]}</td></tr>`;});
- const d=CH.reduce((x,c)=>x+(a[c]?a[c][0]:0),0),bd=CH.reduce((x,c)=>x+(a[c]?a[c][1]:0),0);
- h+=`<tr><td class="lab sum">합계</td><td class="sum">${d}</td><td class="sum">${bd}</td><td class="sum">${d+bd}</td></tr></tbody>`;return h;
+ let h='<thead><tr><th class="lab y">유선</th><th>수량</th></tr></thead><tbody>';
+ CH.forEach(c=>{const yp=a[c]||[0,0];const s=yp[0]+yp[1];h+=`<tr><td class="lab" style="color:${CHC[c]}">${c}</td><td class="sum">${s||'·'}</td></tr>`;});
+ const tot=CH.reduce((x,c)=>x+(a[c]?a[c][0]+a[c][1]:0),0);
+ h+=`<tr><td class="lab sum">합계</td><td class="sum">${tot}</td></tr></tbody>`;return h;
 }
 function hrMini(){
  const o=draftHr(),vals=HRS.map(h=>o[h]),mx=Math.max(...vals,1),pk=vals.indexOf(mx);
