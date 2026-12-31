@@ -178,6 +178,8 @@ function parseRoster(rows){
   return {month:month,dates:dates,alldates:alld,people:people};
 }
 function saveRoster(d){ return HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates',body:JSON.stringify([{id:'_roster',data:d,title:'근무표'}])}); }
+// 새 달 업로드 전, 현재 _roster를 _roster_YYYY-MM 으로 자동 보관(과거 달 열람용)
+function archiveCurrentRoster(){ return HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){ var d=j&&j[0]&&j[0].data; if(!(d&&d.month))return null; return HM.afetch('/mindmap_docs',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify([{id:'_roster_'+d.month,title:'근무표 '+d.month,data:d}])}); }).catch(function(){return null;}); }
 // 근무표 → 개통실적용 인원수(이름 제외) 집계를 _actuals에 동기화
 function rhcFrom(d){ var ppl=(d&&d.people)||[],map={};
   function iw(v){return !!v&&v.charAt(0)==='A';} function io(v){return !!v&&v.slice(0,3)==='OFF';}
@@ -209,8 +211,8 @@ function wireUpload(){
       if(!parsed.people.length){ alert('근무 데이터를 찾지 못했습니다. 양식을 확인하세요.'); return; }
       if(!confirm(monLabel(parsed.month)+' 근무표 · '+parsed.people.length+'명 · '+parsed.dates.length+'일\n\n⚠ 엑셀로 덮어쓰면 화면에서 수동으로 바꾼 근/휴가 모두 사라지고 엑셀 기준으로 교체됩니다.\n적용할까요? (전원에게 공유됩니다)')) return;
       bt.disabled=true; bt.textContent='저장 중…';
-      saveRoster(parsed).then(function(r){ bt.disabled=false; bt.textContent='⬆ 엑셀 업로드';
-        if(r.ok){ DATA=parsed; setTitle(); show(curTab); syncRosterHC(parsed); alert('근무표가 업데이트되었습니다. (개통실적 인원현황에도 반영됩니다)'); }
+      archiveCurrentRoster().then(function(){ return saveRoster(parsed); }).then(function(r){ bt.disabled=false; bt.textContent='⬆ 엑셀 업로드';
+        if(r.ok){ DATA=parsed; setTitle(); show(curTab); syncRosterHC(parsed); alert('근무표가 업데이트되었습니다. 이전 달은 자동 보관되어 허브 근무표의 "월 선택"에서 볼 수 있습니다. (개통실적 인원현황에도 반영)'); }
         else alert('저장 실패 — 업로드 권한이 없습니다(관리자 전용).'); });
     }catch(err){ alert('엑셀을 읽지 못했습니다: '+err.message); } };
     rd.readAsArrayBuffer(f); ev.target.value='';

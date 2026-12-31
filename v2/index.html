@@ -1465,8 +1465,11 @@ function trSave(cb){if(!(window.HM&&HM.afetch)){cb&&cb(false);return;}HM.afetch(
 function schNetBadge(p){var b=p.mgr?'<span class="badge b_mgr">관리자</span>':(p.net?'<span class="badge b_'+p.net+'">'+p.net+'</span>':'');return b+trBadge(p.name);}
 function schActive(p){for(var d in p.days){if(schIsWork(p.days[d])||schIsOff(p.days[d]))return true;}return false;}
 var schTab='day', schEdit=false;
-function schCanEdit(){return ROLE==='ops'||ROLE==='mgr';}
-function schCounts(name){var p=SCH_DATA.people.find(function(x){return x.name===name;});var w=0,o=0;if(p){SCH_DATA.dates.forEach(function(d){if(schIsWork(p.days[d]))w++;else if(schIsOff(p.days[d]))o++;});}return {work:w,off:o};}
+var SCH_VIEW_DATA=null, SCH_VIEW_YM='', SCH_ARCHMONTHS=null;
+function schViewing(){return !!SCH_VIEW_DATA;}
+function SDV(){return SCH_VIEW_DATA||SCH_DATA;}
+function schCanEdit(){return (ROLE==='ops'||ROLE==='mgr')&&!schViewing();}
+function schCounts(name){var _d=SDV();var p=_d.people.find(function(x){return x.name===name;});var w=0,o=0;if(p){_d.dates.forEach(function(d){if(schIsWork(p.days[d]))w++;else if(schIsOff(p.days[d]))o++;});}return {work:w,off:o};}
 function schStatusOn(name,ds){var p=SCH_DATA.people.find(function(x){return x.name===name;});if(!p)return '-';var v=p.days[ds];return schIsWork(v)?'근무':(schIsOff(v)?'휴무':'-');}
 function schNextOff(name,fromDs){var p=SCH_DATA.people.find(function(x){return x.name===name;});if(!p)return null;var r=SCH_DATA.dates.filter(function(d){return d>=fromDs&&schIsOff(p.days[d]);});return r.length?r[0]:null;}
 function schWeekWork(name,ds){var p=SCH_DATA.people.find(function(x){return x.name===name;});if(!p)return 0;var dt=new Date(ds+'T00:00:00'),day=dt.getDay(),mon=new Date(dt);mon.setDate(dt.getDate()-((day+6)%7));var c=0;for(var i=0;i<7;i++){var d=new Date(mon);d.setDate(mon.getDate()+i);var k=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);if(schIsWork(p.days[k]))c++;}return c;}
@@ -1476,7 +1479,7 @@ function schHC(dstr){var ppl=SCH_DATA.people,nets={KT:{w:0,o:0},SKT:{w:0,o:0},LG
  ppl.forEach(function(p){var v=(p.days||{})[dstr],wk=schIsWork(v),of=schIsOff(v);if(wk)w++;else if(of)o++;if(p.net&&nets[p.net]){if(wk)nets[p.net].w++;else if(of)nets[p.net].o++;}if(p.mgr){mt++;if(wk)mw++;}});
  return {work:w,off:o,mgrWork:mw,mgrTot:mt,nets:nets};}
 function schRenderDay(sel){
- var dates=SCH_DATA.dates,people=SCH_DATA.people;
+ var _d=SDV();var dates=_d.dates,people=_d.people;
  var today=new Date().toISOString().slice(0,10);
  var cur=sel||(dates.indexOf(today)>=0?today:dates[0]);
  var h='<div class="days">'+dates.map(function(d){var w=schWd(d),we=(w===0||w===6);var day=+d.split('-')[2];return '<div class="dchip'+(d===cur?' on':'')+(we?' we':'')+'" data-d="'+d+'"><div class="d">'+day+'</div><div class="w">'+SWD[w]+'</div></div>';}).join('')+'</div>';
@@ -1493,11 +1496,11 @@ function schRenderDay(sel){
  Array.prototype.forEach.call(document.querySelectorAll('#schWrap .dchip'),function(c){c.onclick=function(){schRenderDay(c.getAttribute('data-d'));};});
 }
 function schRenderGrid(){
- var dates=SCH_DATA.dates,people=SCH_DATA.people.filter(schActive),canEdit=schCanEdit();
+ var _d=SDV();var dates=_d.dates,people=_d.people.filter(schActive),canEdit=schCanEdit();
  var tool='';
  if(canEdit){tool='<div class="gtool"><button id="schEdBtn" class="edbtn'+(schEdit?' on':'')+'">'+(schEdit?'✓ 편집 종료':'✏️ 편집')+'</button><span class="edhint">'+(schEdit?'셀을 눌러 근 ↔ 휴 전환 (프로토타입: 화면에만)':'편집을 켜면 셀 탭으로 근/휴를 바꿀 수 있어요')+'</span><span id="schEdStat" class="edstat"></span></div>';}
  var h=tool+'<div class="gwrap"><table><thead><tr><th class="nm">성명</th>'+dates.map(function(d){var w=schWd(d),we=(w===0||w===6);return '<th class="'+(we?'we':'')+'">'+(+d.split('-')[2])+'<br><span style="font-weight:400;color:var(--sub)">'+SWD[w]+'</span></th>';}).join('')+'</tr></thead><tbody>';
- people.forEach(function(p){var pi=SCH_DATA.people.indexOf(p);var meR=(p.name===ME);h+='<tr'+(meR?' class="merow"':'')+'><td class="nm">'+(meR?'<span class="meflag">나</span> ':'')+p.name+schNetBadge(p)+'</td>'+dates.map(function(d){var v=p.days[d],w=schWd(d),we=(w===0||w===6),wk=schIsWork(v),of=schIsOff(v);var cls=wk?'on':(of?'of':'');var canTog=schEdit&&(wk||of);var ed=canTog?' ed':'';var attr=canTog?(' data-pi="'+pi+'" data-d="'+d+'"'):'';var t=wk?'근':(of?'휴':'');return '<td class="'+cls+(we?' we':'')+ed+'"'+attr+'>'+t+'</td>';}).join('')+'</tr>';});
+ people.forEach(function(p){var pi=_d.people.indexOf(p);var meR=(p.name===ME);h+='<tr'+(meR?' class="merow"':'')+'><td class="nm">'+(meR?'<span class="meflag">나</span> ':'')+p.name+schNetBadge(p)+'</td>'+dates.map(function(d){var v=p.days[d],w=schWd(d),we=(w===0||w===6),wk=schIsWork(v),of=schIsOff(v);var cls=wk?'on':(of?'of':'');var canTog=schEdit&&(wk||of);var ed=canTog?' ed':'';var attr=canTog?(' data-pi="'+pi+'" data-d="'+d+'"'):'';var t=wk?'근':(of?'휴':'');return '<td class="'+cls+(we?' we':'')+ed+'"'+attr+'>'+t+'</td>';}).join('')+'</tr>';});
  h+='</tbody></table></div><div class="leg">근=근무 · 휴=휴무 · 주말 테두리'+(schEdit?' · <b style="color:#93b4ff">편집 중: 셀 탭하여 전환</b>':'')+' · 좌우로 스크롤</div>';
  if(ROLE==='ops')h+=schSummaryHTML(people);
  $('schView').innerHTML=h;
@@ -1591,15 +1594,36 @@ function schTrWire(){
  Array.prototype.forEach.call(document.querySelectorAll('.trPairDel'),function(b){b.onclick=function(){var t=this.getAttribute('data-t');if(TR_MEN[TR_DATESEL])delete TR_MEN[TR_DATESEL][t];trSave(function(){renderSchedule();});};});
  Array.prototype.forEach.call(document.querySelectorAll('.trDel'),function(b){b.onclick=function(){var n=this.getAttribute('data-n');if(!confirm('"'+n+'" 교육을 종료할까요? (교육중 표시 해제)'))return;TR_SET=TR_SET.filter(function(x){return x!==n;});trSave(function(){renderSchedule();});};});
 }
+// 월 선택(과거 달 열람 전용) — 업로드 시 이전 달이 _roster_YYYY-MM 으로 자동 보관됨
+function schMonthPickerHTML(){
+ var cur=(SCH_DATA&&SCH_DATA.month)||'';
+ var months=(SCH_ARCHMONTHS||[]).filter(function(m){return m&&m!==cur;});
+ var opts='<option value="">'+schMonLabel(cur)+' (현재)</option>';
+ months.sort().reverse().forEach(function(m){opts+='<option value="'+m+'"'+(m===SCH_VIEW_YM?' selected':'')+'>'+schMonLabel(m)+'</option>';});
+ return '<div class="schbar" style="gap:8px;align-items:center"><span class="schhint" style="margin:0 2px 0 0">📅 월 선택</span><select id="schMonSel" style="background:#0f1626;color:#e8edf5;border:1px solid #2a3447;border-radius:9px;padding:8px 9px;font:inherit;font-size:13px;font-weight:700">'+opts+'</select></div>';
+}
+function schLoadArchMonths(cb){
+ if(SCH_ARCHMONTHS!==null){cb&&cb();return;}
+ if(!(window.HM&&HM.afetch)){SCH_ARCHMONTHS=[];cb&&cb();return;}
+ HM.afetch('/mindmap_docs?id=like._roster_2*&select=id').then(function(r){return r.ok?r.json():[];}).then(function(j){var a=[];(j||[]).forEach(function(x){var m=/^_roster_(\d{4}-\d{2})$/.exec(x.id||'');if(m)a.push(m[1]);});SCH_ARCHMONTHS=a;cb&&cb();}).catch(function(){SCH_ARCHMONTHS=[];cb&&cb();});
+}
+function schSelectMonth(ym){
+ if(!ym){SCH_VIEW_DATA=null;SCH_VIEW_YM='';renderScheduleNow();return;}
+ HM.afetch('/mindmap_docs?id=eq._roster_'+ym+'&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){var d=j&&j[0]&&j[0].data;if(d&&d.people&&d.dates){SCH_VIEW_DATA=d;SCH_VIEW_YM=ym;}else{alert('해당 월 근무표를 찾지 못했습니다.');SCH_VIEW_DATA=null;SCH_VIEW_YM='';}renderScheduleNow();}).catch(function(){alert('과거 근무표 불러오기 실패');});
+}
 function renderSchedule(){trLoad(function(){renderScheduleNow();});}
 function renderScheduleNow(){
  if(window.HM&&HM.afetch&&!SCH_DATA_REAL){HM.afetch('/mindmap_docs?id=eq._roster&select=data').then(function(r){return r.ok?r.json():[];}).then(function(j){if(j&&j[0]&&j[0].data&&j[0].data.people&&j[0].data.dates){SCH_DATA=j[0].data;SCH_DATA_REAL=true;v2SyncStaff();if(PAGE==='Schedule')renderScheduleNow();}}).catch(function(){});}
- // 권한: 상담사=읽기 전용 / 센터장·실장·운영=엑셀 업로드·셀 편집
- var canEdit=schCanEdit();
- $('schTop').innerHTML=canEdit
-  ? '<div class="schbar"><button id="schUpBtn" class="schup">⬆ 엑셀 업로드</button><span class="schhint">센터장·실장 전용 — 엑셀 업로드 또는 전체표에서 셀 직접 수정</span></div>'+schTrHTML()
-  : '<div class="schbar"><span class="schhint">👁 상담사는 근무표 열람만 가능합니다 (수정은 센터장·실장).</span></div>';
- if(canEdit){schWireUpload();schTrWire();}
+ if(SCH_ARCHMONTHS===null){schLoadArchMonths(function(){if(PAGE==='Schedule')renderScheduleNow();});}
+ // 권한: 상담사=읽기 전용 / 센터장·실장·운영=엑셀 업로드·셀 편집 / 과거 달=전원 열람 전용
+ var viewing=schViewing(), canEdit=schCanEdit();
+ var top=schMonthPickerHTML();
+ if(viewing){ top+='<div class="schbar"><span class="schhint">👁 '+schMonLabel(SCH_VIEW_DATA.month)+' · 과거 근무표 (열람 전용) — 현재 달로 돌아가려면 월 선택에서 "현재"를 고르세요.</span></div>'; }
+ else if(canEdit){ top+='<div class="schbar"><button id="schUpBtn" class="schup">⬆ 엑셀 업로드</button><span class="schhint">센터장·실장 전용 — 엑셀 업로드 또는 전체표에서 셀 직접 수정</span></div>'+schTrHTML(); }
+ else { top+='<div class="schbar"><span class="schhint">👁 상담사는 근무표 열람만 가능합니다 (수정은 센터장·실장).</span></div>'; }
+ $('schTop').innerHTML=top;
+ var ms=$('schMonSel'); if(ms)ms.onchange=function(){schSelectMonth(this.value);};
+ if(!viewing&&canEdit){schWireUpload();schTrWire();}
  Array.prototype.forEach.call(document.querySelectorAll('#schWrap .tabs button'),function(b){b.onclick=function(){schShow(b.getAttribute('data-t'));};});
  schShow(schTab);
 }
@@ -2015,7 +2039,7 @@ function coachRemindHTML(){
  if(!window.MY_DAILY)return '';
  return '<section><div style="background:#3a2e14;border:1px solid #a16207;color:#fde68a;border-radius:10px;padding:11px 13px;font-size:13px">📝 오늘 아직 <b>개통 미입력</b>이에요. 마감 전 <b>실적 입력</b>에서 등록해 주세요.</div></section>';
 }
-function go(pg){if(PAGE==='Input'&&pg!=='Input'&&typeof changed==='function'&&changed()){if(!confirm('저장하지 않은 입력이 있습니다. 저장 없이 이동할까요?'))return;}PAGE=pg;['Home','Input','Report','Board','Trend','Prod','Actual','Recruit','Interview','Schedule','Eval','IntRec','Review','Mind','MonthAgg','Insight','Preorder','StaffRep','Join'].forEach(k=>$('pg'+k).classList.toggle('hide',k!==pg));
+function go(pg){if(PAGE==='Input'&&pg!=='Input'&&typeof changed==='function'&&changed()){if(!confirm('저장하지 않은 입력이 있습니다. 저장 없이 이동할까요?'))return;}PAGE=pg;if(pg!=='Schedule'){SCH_VIEW_DATA=null;SCH_VIEW_YM='';}['Home','Input','Report','Board','Trend','Prod','Actual','Recruit','Interview','Schedule','Eval','IntRec','Review','Mind','MonthAgg','Insight','Preorder','StaffRep','Join'].forEach(k=>$('pg'+k).classList.toggle('hide',k!==pg));
  $('crumb').classList.add('hide');if(pg!=='Home'){var _sec=$('pg'+pg).querySelector('h2');var _hb=$('home');if(_sec&&_hb&&_hb.parentNode!==_sec)_sec.appendChild(_hb);}
  if(pg==='Input')renderInput();if(pg==='Report')renderReport();if(pg==='Board')renderBoard();if(pg==='Trend')renderTrend();if(pg==='Actual')renderActual();if(pg==='Prod')renderProd();if(pg==='Recruit')renderRecruit();if(pg==='Interview')renderInterview();if(pg==='Schedule')renderSchedule();if(pg==='Eval')renderEval();if(pg==='IntRec')renderIntRec();if(pg==='Review')renderReview();if(pg==='Mind')renderMind();if(pg==='MonthAgg')renderMonthAgg();if(pg==='Insight')renderInsight();if(pg==='Preorder')renderPreorder();if(pg==='StaffRep')renderStaffPage();if(pg==='Join')renderJoin();
  window.scrollTo(0,0);
