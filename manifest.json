@@ -3,7 +3,7 @@
   "name": "SF 개통 허브",
   "short_name": "SF개통",
   "description": "SF오프라인 개통센터 운영 도구",
-  "start_url": "/himart-report/hub/",
+  "start_url": "/himart-report/v2/",
   "scope": "/himart-report/",
   "display": "standalone",
   "orientation": "any",
